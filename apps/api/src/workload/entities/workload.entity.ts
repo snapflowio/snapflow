@@ -40,6 +40,7 @@ import { GEO_COORDINATE_COLUMN } from '../../location/entities/location.columns'
 import type { Continent } from '../../location/enums/continent.enum';
 import type { WorkloadDirectives } from '../../machine/dto/contract/workload-desired-state.dto';
 import type { WorkloadSpec } from '../../machine/dto/contract/workload-spec.dto';
+import type { PlacedMachineRuntimeDto } from '../../machine/dto/placed-machine-runtime.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { CpuClass } from '../../machine/enums/cpu-class.enum';
 import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
@@ -64,6 +65,7 @@ import { WorkloadMode } from '../enums/workload-mode.enum';
 import { WorkloadOwnerKind } from '../enums/workload-owner-kind.enum';
 import { WorkloadState } from '../enums/workload-state.enum';
 import {
+	machineRuntimeSql,
 	paymentHoldLimitSql,
 	placedMachineLocationSql,
 	workloadReadySql,
@@ -394,6 +396,13 @@ export class Workload {
 	})
 	placementInterruptible = false;
 
+	@Property({
+		type: 'boolean',
+		fieldName: 'placementAllowsContainerIsolation',
+		default: false,
+	})
+	placementAllowsContainerIsolation = false;
+
 	@Property({ ...GEO_COORDINATE_COLUMN, fieldName: 'originLatitude' })
 	originLatitude: number | null = null;
 
@@ -554,6 +563,9 @@ export class Workload {
 		default: false,
 	})
 	restartLimitReached = false;
+
+	@Formula<Workload>(machineRuntimeSql, { type: 'json', nullable: true })
+	machineRuntime: PlacedMachineRuntimeDto | null = null;
 
 	@Formula<Workload>(workloadReadySql, { type: 'boolean' })
 	workloadReady = false;
@@ -928,10 +940,14 @@ export class Workload {
 		this.name = params.name || this.id;
 	}
 
-	locateOn(machine: Pick<Machine, 'country' | 'continent' | 'region'>): void {
-		this.country = machine.country;
-		this.continent = machine.continent;
-		this.region = machine.region;
+	locateOn(
+		location: Pick<Machine, 'country' | 'continent' | 'region'>,
+		runtime: PlacedMachineRuntimeDto | null
+	): void {
+		this.country = location.country;
+		this.continent = location.continent;
+		this.region = location.region;
+		this.machineRuntime = runtime;
 	}
 
 	static getBackupStateUpdate(

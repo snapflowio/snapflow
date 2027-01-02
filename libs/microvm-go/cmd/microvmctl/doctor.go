@@ -21,6 +21,7 @@ import (
 	"os"
 	"text/tabwriter"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 )
 
@@ -54,19 +55,15 @@ func doctor(ctx context.Context, arguments []string) error {
 	if err != nil {
 		return err
 	}
-	report, err := preflight.Run(ctx, preflight.Config{DataDir: dataDir})
+	isolation, err := common.selectIsolation(dataDir)
 	if err != nil {
 		return err
 	}
-	features := []doctorCheck{
-		{name: snapshotsCheck, passed: report.SnapshotAvailable},
-		{name: templatesCheck, passed: report.TemplateAvailable},
+	report, err := preflight.Run(ctx, preflight.Config{DataDir: dataDir, Isolation: isolation})
+	if err != nil {
+		return err
 	}
-	checks := make([]doctorCheck, 0, len(report.Requirements)+len(features))
-	for _, requirement := range report.Requirements {
-		checks = append(checks, doctorCheck{name: requirement.Check, passed: requirement.Met || !requirement.Required})
-	}
-	checks = append(checks, features...)
+	checks := doctorChecks(report, isolation)
 	table := tabwriter.NewWriter(os.Stdout, tableMinWidth, tableTabWidth, tablePadding, tablePadChar, 0)
 	failed := false
 	for _, check := range checks {
@@ -90,4 +87,18 @@ func doctor(ctx context.Context, arguments []string) error {
 		return errChecksFailed
 	}
 	return nil
+}
+
+func doctorChecks(report preflight.Report, isolation microvm.Isolation) []doctorCheck {
+	var checks []doctorCheck
+	for _, requirement := range report.Requirements {
+		checks = append(checks, doctorCheck{name: requirement.Check, passed: requirement.Met || !requirement.Required})
+	}
+	if isolation == microvm.IsolationGVisor {
+		return checks
+	}
+	return append(checks,
+		doctorCheck{name: snapshotsCheck, passed: report.SnapshotAvailable},
+		doctorCheck{name: templatesCheck, passed: report.TemplateAvailable},
+	)
 }

@@ -14,19 +14,35 @@ import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
 import { WorkloadErrorCode } from '../../workload/enums/workload-error-code.enum';
 
 const NO_AVAILABLE_MACHINES_MESSAGE = 'No machine has room for this now';
-const NEXT_STEP_MESSAGE =
-	'Pick another listing, widen the location, price or GPU filters, or try again in a few minutes.';
+const CONTAINER_ISOLATION_STEP = 'allow container isolation';
 const LIST_SEPARATOR = ', ';
 
 type UnmetRequest = Partial<
-	Pick<GetMachineParams, 'gpuType' | 'placement' | 'placementPolicy'>
+	Pick<GetMachineParams, 'gpu' | 'gpuType' | 'placement' | 'placementPolicy'>
 >;
 
-function unmetRequestMessage({
-	gpuType,
-	placement,
-	placementPolicy,
-}: UnmetRequest): string {
+function containerIsolationHelps({ gpu, placement }: UnmetRequest): boolean {
+	return (
+		gpu === 0 &&
+		placement?.kind === PlacementKind.FLEXIBLE &&
+		!placement.trustedMachinesOnly &&
+		!placement.allowContainerIsolation
+	);
+}
+
+function nextStepMessage(request: UnmetRequest): string {
+	const steps = [
+		'Pick another listing',
+		'widen the location, price or GPU filters',
+		...(containerIsolationHelps(request) ? [CONTAINER_ISOLATION_STEP] : []),
+		'or try again in a few minutes',
+	];
+	return `${steps.join(LIST_SEPARATOR)}.`;
+}
+
+function unmetRequestMessage(request: UnmetRequest): string {
+	const { gpuType, placement, placementPolicy } = request;
+
 	const parts = [NO_AVAILABLE_MACHINES_MESSAGE];
 	if (placementPolicy?.allowedCountries.length) {
 		parts.push(
@@ -51,7 +67,7 @@ function unmetRequestMessage({
 			`with at least ${placement.minimumGpuMemoryGiB} GiB memory per GPU`
 		);
 	}
-	return `${parts.join(' ')}. ${NEXT_STEP_MESSAGE}`;
+	return `${parts.join(' ')}. ${nextStepMessage(request)}`;
 }
 
 export class NoAvailableMachineError extends BadRequestException {

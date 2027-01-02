@@ -28,6 +28,10 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/builds/builder"
+	"github.com/snapflowio/microvm-go/internal/builds/output"
+	"github.com/snapflowio/microvm-go/internal/builds/registry"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 	"github.com/snapflowio/microvm-go/internal/fs/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/fs/scratch"
@@ -56,7 +60,7 @@ var errBuildTimedOut = errors.New("the build reached its time limit")
 
 type Manager struct {
 	config      Config
-	builders    *builderPool
+	builders    *builder.Pool
 	slots       chan struct{}
 	readerSlots chan struct{}
 	diskMu      sync.Mutex
@@ -71,10 +75,13 @@ func NewManager(config Config) (*Manager, error) {
 		return nil, errors.New("build scratch disk is required")
 	}
 	config = config.Normalize()
-	keepRegistryTokensIn(config.Paths)
+	registry.KeepRegistryTokensIn(config.Paths)
 	return &Manager{
-		config:      config,
-		builders:    newBuilderPool(config),
+		config: config,
+		builders: builder.NewPool(builder.Config{
+			BuilderImage: config.BuilderImage, Paths: config.Paths, Admission: config.Admission,
+			Filesystems: config.Filesystems, VMs: config.VMs, Logger: config.Logger,
+		}),
 		slots:       make(chan struct{}, config.MaxConcurrent),
 		readerSlots: make(chan struct{}, maxConcurrentReads),
 		diskHolds:   make(map[string]*diskHold),
@@ -82,16 +89,16 @@ func NewManager(config Config) (*Manager, error) {
 }
 
 func (m *Manager) Run(ctx context.Context) {
-	m.builders.run(ctx)
+	m.builders.Run(ctx)
 }
 
 func (m *Manager) EvictCache(ctx context.Context, usedBefore time.Time) (diskusage.Reclaimed, bool, error) {
-	return m.builders.evictState(ctx, usedBefore)
+	return m.builders.EvictState(ctx, usedBefore)
 }
 
 func (m *Manager) UnreportedAllocations() []string {
 	var ids []string
-	for _, builderID := range m.builders.unreported() {
+	for _, builderID := range m.builders.Unreported() {
 		ids = append(ids, builderID, buildDiskAllocationPrefix+builderID)
 	}
 	return ids
@@ -144,15 +151,15 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 		return images.Record{}, err
 	}
 	defer func() { resultErr = errors.Join(resultErr, workspace.Close()) }()
-	mirror, err := resolveMirrorRegistry(request.MirrorRegistry, m.config.MachineGateway)
+	mirror, err := registry.ResolveMirror(request.MirrorRegistry, m.config.MachineGateway)
 	if err != nil {
 		return images.Record{}, err
 	}
-	credentials, err := newRegistryCredentials(request.SourceRegistries, mirror)
+	credentials, err := registry.NewCredentials(request.SourceRegistries, mirror)
 	if err != nil {
 		return images.Record{}, err
 	}
-	daemonConfig, err := mirror.daemonConfig()
+	daemonConfig, err := mirror.DaemonConfig()
 	if err != nil {
 		return images.Record{}, err
 	}
@@ -170,34 +177,34 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 }
 
 type buildJob struct {
-	size         builderSize
+	size         builder.Size
 	workspace    buildWorkspace
 	request      microvm.BuildRequest
-	credentials  registryCredentials
+	credentials  registry.Credentials
 	daemonConfig []byte
 	namedPaths   []string
 }
 
 func (m *Manager) runBuild(ctx context.Context, job buildJob, phases *buildPhases) error {
 	acquiredAt := time.Now()
-	logs := newLiveLog(job.request)
+	logs := output.NewLiveLog(job.request)
 	lease, err := m.awaitBuilder(ctx, job, logs)
 	if err != nil {
 		m.reportBuilderStart(ctx, err)
 		return m.failBuild(ctx, job, logs, err)
 	}
 	phases.builder = time.Since(acquiredAt)
-	phases.cold = lease.cold
-	phases.vm = lease.builder.phases
-	phases.daemonReady = lease.builder.readyTime
+	phases.cold = lease.Cold
+	phases.vm = lease.Builder.Phases
+	phases.daemonReady = lease.Builder.ReadyTime
 	solvedAt := time.Now()
 	solveCtx, cancelSolve := context.WithTimeoutCause(ctx, m.timeout(job.request), errBuildTimedOut)
-	solveErr := buildRun{config: m.config, daemon: lease.client(), job: job, log: logs, phases: phases}.build(solveCtx)
+	solveErr := buildRun{config: m.config, daemon: lease.Client(), job: job, log: logs, phases: phases}.build(solveCtx)
 	solveErr = m.solveFailure(solveCtx, job.request, solveErr)
 	cancelSolve()
 	phases.solve = time.Since(solvedAt)
-	m.releaseDisk(lease.builder.id)
-	lease.finish(ctx, solveErr)
+	m.releaseDisk(lease.Builder.ID)
+	lease.Finish(ctx, solveErr)
 	if solveErr != nil {
 		return m.failBuild(ctx, job, logs, solveErr)
 	}
@@ -217,12 +224,12 @@ func (m *Manager) solveFailure(ctx context.Context, request microvm.BuildRequest
 		return nil
 	}
 	if errors.Is(context.Cause(ctx), errBuildTimedOut) {
-		return microvm.Errorf(microvm.CodeBuildTimedOut, operationBuildImage, "the build did not finish within %s", m.timeout(request))
+		return microvm.Errorf(microvm.CodeBuildTimedOut, sourcetree.OperationBuildImage, "the build did not finish within %s", m.timeout(request))
 	}
 	if ctx.Err() != nil {
 		return fmt.Errorf("the build was canceled: %w", ctx.Err())
 	}
-	message, redactErr := redactText(err.Error(), sensitiveValues(request))
+	message, redactErr := output.RedactText(err.Error(), output.SensitiveValues(request))
 	if redactErr != nil {
 		return fmt.Errorf("remove build values from the build error: %w", redactErr)
 	}
@@ -246,26 +253,26 @@ func baseImageHint(message string) string {
 }
 
 func (m *Manager) reportBuilderStart(ctx context.Context, err error) {
-	var failure *builderStartError
+	var failure *builder.StartError
 	if errors.As(err, &failure) {
-		m.config.Logger.ErrorContext(ctx, "builder did not start", "error", err, "console", failure.logs.Application, "vmm", failure.logs.VMM)
+		m.config.Logger.ErrorContext(ctx, "builder did not start", "error", err, "console", failure.Logs.Application, "vmm", failure.Logs.VMM)
 	}
 }
 
-func (m *Manager) failBuild(ctx context.Context, job buildJob, logs liveLog, buildErr error) error {
+func (m *Manager) failBuild(ctx context.Context, job buildJob, logs output.LiveLog, buildErr error) error {
 	m.finishLog(ctx, job, logs)
 	m.writeBuildLog(ctx, job, logs, fmt.Sprintf(buildFailureNotice, buildErr))
 	m.finishLog(ctx, job, logs)
 	return fmt.Errorf("isolated build failed: %w", buildErr)
 }
 
-func (m *Manager) finishLog(ctx context.Context, job buildJob, logs liveLog) {
-	if err := logs.finish(); err != nil {
+func (m *Manager) finishLog(ctx context.Context, job buildJob, logs output.LiveLog) {
+	if err := logs.Finish(); err != nil {
 		m.config.Logger.WarnContext(ctx, "could not finish the build log", "image", job.request.Image, "error", err)
 	}
 }
 
-func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer) (builderLease, error) {
+func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer) (builder.Lease, error) {
 	var waitingSince time.Time
 	for {
 		released := m.config.Admission.Released()
@@ -283,33 +290,33 @@ func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer
 		}
 		select {
 		case <-ctx.Done():
-			return builderLease{}, fmt.Errorf("wait for builder capacity: %w", errors.Join(err, context.Cause(ctx)))
+			return builder.Lease{}, fmt.Errorf("wait for builder capacity: %w", errors.Join(err, context.Cause(ctx)))
 		case <-released:
 		}
 	}
 }
 
-func (m *Manager) leaseBuilder(ctx context.Context, job buildJob) (builderLease, error) {
-	lease, err := m.builders.acquire(ctx, builderRequest{
-		tenant: job.request.Tenant, size: job.size, daemonConfig: job.daemonConfig, reserved: job.request.CapacityReserved,
+func (m *Manager) leaseBuilder(ctx context.Context, job buildJob) (builder.Lease, error) {
+	lease, err := m.builders.Acquire(ctx, builder.Request{
+		Tenant: job.request.Tenant, Size: job.size, DaemonConfig: job.daemonConfig, Reserved: job.request.CapacityReserved,
 	})
 	if err != nil {
-		return builderLease{}, fmt.Errorf("acquire organization builder: %w", err)
+		return builder.Lease{}, fmt.Errorf("acquire organization builder: %w", err)
 	}
-	if err := m.reserveDisk(ctx, lease.builder.id); err != nil {
-		lease.finish(ctx, nil)
-		return builderLease{}, fmt.Errorf("reserve build disk: %w", err)
+	if err := m.reserveDisk(ctx, lease.Builder.ID); err != nil {
+		lease.Finish(ctx, nil)
+		return builder.Lease{}, fmt.Errorf("reserve build disk: %w", err)
 	}
 	return lease, nil
 }
 
 func (m *Manager) importOutput(ctx context.Context, workspace buildWorkspace, request microvm.BuildRequest, phases *buildPhases) (images.Record, error) {
 	startedAt := time.Now()
-	image, err := imageFromOCILayout(workspace.oci)
+	image, err := output.ImageFromOCILayout(workspace.oci)
 	if err != nil {
 		return images.Record{}, fmt.Errorf("load BuildKit OCI output image: %w", err)
 	}
-	if image, err = withoutBuildValues(image, request); err != nil {
+	if image, err = output.WithoutBuildValues(image, request); err != nil {
 		return images.Record{}, err
 	}
 	phases.load = time.Since(startedAt)
@@ -345,7 +352,7 @@ func (m *Manager) occupySlot(ctx context.Context, slots chan struct{}, request m
 		return release, nil
 	default:
 	}
-	logs := newLiveLog(request)
+	logs := output.NewLiveLog(request)
 	m.writeBuildLog(ctx, buildJob{request: request}, logs, slotWaitNotice)
 	m.finishLog(ctx, buildJob{request: request}, logs)
 	select {

@@ -16,6 +16,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
+	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
@@ -33,6 +34,8 @@ type enrollOptions struct {
 	token     string
 	json      bool
 	version   string
+
+	acceptContainerIsolation bool
 }
 
 func newEnrollCommand(application *App) *cobra.Command {
@@ -55,6 +58,7 @@ func newEnrollCommand(application *App) *cobra.Command {
 	flags.StringVar(&options.name, nameFlag, "", text.FlagName)
 	flags.StringVar(&options.apiURL, apiURLFlag, "", text.FlagAPIURL)
 	flags.StringVar(&options.channel, channelFlag, "", text.FlagChannel)
+	flags.BoolVar(&options.acceptContainerIsolation, acceptContainerIsolationFlag, false, text.FlagAcceptContainerIsolation)
 	flags.BoolVar(&options.json, jsonFlag, false, text.FlagJSON)
 	return command
 }
@@ -71,6 +75,7 @@ func runEnroll(ctx context.Context, console *cli.Console, options enrollOptions)
 	cfg := local.EnrollConfig{
 		Profile: profile, Channel: channel, APIURL: options.apiURL, Name: options.name,
 		Token: options.token, Version: options.version, Log: console.Err,
+		AcceptContainerIsolation: options.acceptContainerIsolation,
 	}
 	if profile != deployment.Development {
 		if cfg.Service, err = local.NewServiceManager(profile); err != nil {
@@ -123,6 +128,7 @@ func enrollFailure(err error) error {
 		hint  string
 	}{
 		{cause: local.ErrHostNotReady, code: cli.ExitConfigurationError, hint: text.FailedFixPrefix + " `" + text.CommandEnroll + "`"},
+		{cause: state.ErrHoldsVirtualMachines, code: cli.ExitConfigurationError, hint: text.HoldsVirtualMachinesHint},
 		{cause: control.ErrEnrollmentKeyRequired, code: cli.ExitConfigurationError, hint: text.AddMachineHint},
 		{cause: control.ErrEnrollmentKeyInvalid, code: cli.ExitConfigurationError, hint: text.KeyInvalidHint},
 		{cause: control.ErrEnrollmentKeyUsed, code: cli.ExitConfigurationError, hint: text.KeyUsedHint},

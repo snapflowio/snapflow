@@ -66,9 +66,12 @@ func missingKVM() error {
 		return fmt.Errorf("%s is missing; the kvm module is not loaded or virtualization is disabled", kvmDevicePath)
 	case slices.Contains(flags, intelVirtualizationFlag) || slices.Contains(flags, amdVirtualizationFlag):
 		return fmt.Errorf("%s is missing although the CPU supports virtualization; the kvm module is not loaded", kvmDevicePath)
+	case slices.Contains(flags, virtualMachineFlag):
+		return fmt.Errorf("%s is missing and the CPU reports no %s or %s flag, because this is a virtual machine "+
+			"without nested virtualization", kvmDevicePath, intelVirtualizationFlag, amdVirtualizationFlag)
 	default:
-		return fmt.Errorf("%s is missing and the CPU reports no %s or %s flag, so virtualization is off in the firmware "+
-			"or not passed through to this VM", kvmDevicePath, intelVirtualizationFlag, amdVirtualizationFlag)
+		return fmt.Errorf("%s is missing and the CPU reports no %s or %s flag, so virtualization is off in the firmware",
+			kvmDevicePath, intelVirtualizationFlag, amdVirtualizationFlag)
 	}
 }
 

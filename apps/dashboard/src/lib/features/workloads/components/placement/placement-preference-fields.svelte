@@ -34,6 +34,7 @@ import {
 	ANY_TIER_LABEL,
 	TIER_OPTIONS,
 } from '#lib/features/workloads/lib/placement-form.ts';
+import ContainerIsolationField from './container-isolation-field.svelte';
 import MaxPriceField from './max-price-field.svelte';
 
 let { interruptibleDescription, field }: PlacementPreferenceFieldsProps =
@@ -83,9 +84,14 @@ const nearestLabel = $derived.by(() => {
 	<SwitchField label="Interruptible" description={interruptibleDescription} />
 {/snippet}
 
+{#snippet containerIsolation()}
+	<ContainerIsolationField />
+{/snippet}
+
 {@render field('locations', location)}
 {@render field('minimumTier', tier)}
 {@render field('maxHourlyPriceUsd', maxPrice)}
 {#if interruptibleDescription}
 	{@render field('interruptible', interruptible)}
 {/if}
+{@render field('allowContainerIsolation', containerIsolation)}

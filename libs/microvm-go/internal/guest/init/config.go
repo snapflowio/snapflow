@@ -17,18 +17,20 @@
 package guestinit
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
 )
 
 const configDeviceWaitTimeout = 2 * time.Second
 
-func readConfig() (*guestconfig.Boot, []byte, error) {
-	configDevice, err := resolveDisk(guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
+func readConfig(platform guestconfig.Platform) (*guestconfig.Boot, []byte, error) {
+	configDevice, err := mounts.ResolveDisk(context.Background(), platform, guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
 	if err != nil {
 		return nil, nil, fmt.Errorf("wait for config disk: %w", err)
 	}

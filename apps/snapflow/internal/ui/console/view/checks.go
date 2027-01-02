@@ -28,7 +28,9 @@ const (
 
 func checkTitles() map[string]string {
 	return map[string]string{
+		doctor.CheckIsolation:           text.CheckIsolation,
 		doctor.CheckKVM:                 text.CheckKVM,
+		doctor.CheckGVisor:              text.CheckGVisor,
 		doctor.CheckHyperV:              text.CheckHyperV,
 		doctor.CheckWindowsBuild:        text.CheckWindowsBuild,
 		doctor.CheckPrivateData:         text.CheckPrivateData,

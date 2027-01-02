@@ -166,6 +166,13 @@ func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
 		SystemFiles: func(ctx context.Context) error {
 			return SyncActiveSystemFiles(ctx, profile, cfg.Log)
 		},
+		PrepareEngine: func(ctx context.Context, staged install.ReleaseRecord) error {
+			command, err := install.StagedCommand(profile, staged)
+			if err != nil {
+				return err
+			}
+			return prepareReleaseEngine(ctx, profile, command)
+		},
 	}, nil
 }
 

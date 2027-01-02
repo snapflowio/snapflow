@@ -29,6 +29,7 @@ const (
 	MkfsErofs = "mkfs.erofs"
 	Ldconfig  = "ldconfig"
 
+	erofsCompression   = "-zlz4"
 	pathPrefix         = "/maintenance/"
 	operationPattern   = pathPrefix + "{operation}"
 	requestHost        = "guest"
@@ -93,10 +94,13 @@ func ToolPath(name string) string {
 	return path.Join(ToolsDirectory, name)
 }
 
-func MkfsErofsTarArguments(filesystemUUID, target string) []string {
-	return []string{
+func MkfsErofsTarArguments(filesystemUUID, target string, compress bool) []string {
+	arguments := []string{
 		"--tar=f", "--aufs", "--ovlfs-strip=1", "--quiet",
-		"-zlz4", "-T0", "--mkfs-time", "-U", filesystemUUID,
-		target,
+		"-T0", "--mkfs-time", "-U", filesystemUUID,
 	}
+	if compress {
+		arguments = append(arguments, erofsCompression)
+	}
+	return append(arguments, target)
 }

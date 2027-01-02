@@ -23,6 +23,7 @@ import (
 	"sync"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/hcs"
 	"golang.org/x/sys/windows"
@@ -73,7 +74,14 @@ func (b Backend) Monitor(socketPath string) vmm.Monitor {
 }
 
 func (b Backend) Features() microvm.Features {
-	return microvm.Features{CPUAccounting: true, ScopeCheck: true}
+	return microvm.Features{
+		GPU:            true,
+		CPUAccounting:  true,
+		ScopeCheck:     true,
+		FileAttributes: true,
+		Docker:         true,
+		IdentitySpan:   jail.SingleIdentity,
+	}
 }
 
 func (b Backend) Scope() vmm.ResourceScope {

@@ -75,11 +75,11 @@ The full message says how much the build needs: 2 vCPUs, 4 GiB of memory and 26 
 
 ## No machine has room for this now
 
-The error code is `no_available_machine`, with HTTP status 400. The message names the filters that found nothing, such as the locations or GPU types. It ends with "Pick another listing, widen the location, price or GPU filters, or try again in a few minutes."
+The error code is `no_available_machine`, with HTTP status 400. The message names the filters that found nothing, such as the locations or GPU types. It ends with what to try next, such as widening the location, price or GPU filters. It names container isolation only when allowing it can help.
 
 **Cause:** no machine that matches the [placement](/docs/get-started/glossary/#placement) of the environment has free capacity now.
 
-**Fix:** widen the locations or GPU types of the placement, or try again later. See [Machines and placement](/docs/concepts/machines-and-placement/).
+**Fix:** widen the locations or GPU types of the placement, or try again later. Allowing container isolation does not help a service whose data another machine wrote, because of the [volume rule](/docs/concepts/security-and-isolation/#volumes-and-container-isolation). See [Machines and placement](/docs/concepts/machines-and-placement/).
 
 ## The machine of this environment has no room for this workload
 

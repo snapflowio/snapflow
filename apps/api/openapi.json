@@ -15060,6 +15060,16 @@
             }
           },
           {
+            "name": "containerIsolation",
+            "required": false,
+            "in": "query",
+            "description": "false lists only machines that run virtual machines, true only machines that run containers with gVisor",
+            "schema": {
+              "description": "false lists only machines that run virtual machines, true only machines that run containers with gVisor",
+              "type": "string"
+            }
+          },
+          {
             "name": "includeUnavailable",
             "required": false,
             "in": "query",
@@ -35447,6 +35457,15 @@
             "description": "Machine the service runs on now; null when it has no replica on a machine",
             "type": "string"
           },
+          "machineRuntime": {
+            "nullable": true,
+            "description": "How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacedMachineRuntime"
+              }
+            ]
+          },
           "placementOverride": {
             "nullable": true,
             "allOf": [
@@ -35757,6 +35776,7 @@
           "deployTargetOverride",
           "machineId",
           "runningMachineId",
+          "machineRuntime",
           "placementOverride",
           "resources",
           "replicas",
@@ -39435,6 +39455,15 @@
             "description": "Machine the service runs on now; null when it has no replica on a machine",
             "type": "string"
           },
+          "machineRuntime": {
+            "nullable": true,
+            "description": "How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacedMachineRuntime"
+              }
+            ]
+          },
           "placementOverride": {
             "nullable": true,
             "allOf": [
@@ -39590,6 +39619,7 @@
           "deployTargetOverride",
           "machineId",
           "runningMachineId",
+          "machineRuntime",
           "placementOverride",
           "resources",
           "replicas",
@@ -43996,6 +44026,15 @@
             "description": "Machine the service runs on now; null when it has no replica on a machine",
             "type": "string"
           },
+          "machineRuntime": {
+            "nullable": true,
+            "description": "How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacedMachineRuntime"
+              }
+            ]
+          },
           "placementOverride": {
             "nullable": true,
             "allOf": [
@@ -44172,6 +44211,7 @@
           "deployTargetOverride",
           "machineId",
           "runningMachineId",
+          "machineRuntime",
           "placementOverride",
           "resources",
           "replicas",
@@ -53223,6 +53263,11 @@
               }
             ]
           },
+          "containerIsolation": {
+            "nullable": true,
+            "description": "Whether the machine runs workloads as containers isolated by gVisor, which is weaker than a virtual machine; null while the machine has not reported how it isolates them",
+            "type": "boolean"
+          },
           "available": {
             "type": "boolean"
           },
@@ -53369,6 +53414,7 @@
           "gpuOnly",
           "interruptibleOnly",
           "gpuConnection",
+          "containerIsolation",
           "available",
           "unavailableReason",
           "priceCardId",
@@ -54579,7 +54625,8 @@
         "type": "string",
         "enum": [
           "kvm",
-          "hyper-v"
+          "hyper-v",
+          "gvisor"
         ]
       },
       "MachineIdentityStatus": {
@@ -55098,6 +55145,11 @@
               }
             ]
           },
+          "containerIsolation": {
+            "nullable": true,
+            "description": "Whether the machine runs workloads as containers isolated by gVisor, which is weaker than a virtual machine; null while the machine has not reported how it isolates them",
+            "type": "boolean"
+          },
           "available": {
             "type": "boolean"
           },
@@ -55141,6 +55193,7 @@
           "gpuOnly",
           "interruptibleOnly",
           "gpuConnection",
+          "containerIsolation",
           "available",
           "unavailableReason",
           "priceCardId"
@@ -56360,7 +56413,7 @@
         "type": "object",
         "properties": {
           "hypervisorKind": {
-            "description": "Hypervisor the machine runs its VMs on: kvm on Linux, hyper-v on Windows (beta)",
+            "description": "What isolates the workloads of the machine: virtual machines with kvm on Linux or hyper-v on Windows (beta), or containers with gvisor on a Linux server without hardware virtualization",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineHypervisorKind"
@@ -56369,17 +56422,17 @@
           },
           "hypervisorAvailable": {
             "type": "boolean",
-            "description": "Whether the hypervisor accepts VMs on this machine"
+            "description": "Whether the machine can start isolated workloads now"
           },
           "hypervisorVersion": {
-            "description": "Cloud Hypervisor version on Linux; the full OS build with its update revision on Windows",
+            "description": "Cloud Hypervisor or gVisor version on Linux; the full OS build with its update revision on Windows",
             "type": "string",
             "minLength": 1,
             "maxLength": 64
           },
           "hypervisorIdentity": {
             "type": "string",
-            "description": "Verified SHA-256 identity of the hypervisor binary"
+            "description": "Verified SHA-256 identity of the hypervisor or gVisor binary"
           },
           "cgroupV2Available": {
             "type": "boolean"
@@ -57571,7 +57624,10 @@
           "not_qualified",
           "exposure_limited",
           "outside_placement_policy",
+          "isolation_not_allowed",
           "volume_elsewhere",
+          "volume_not_accepted",
+          "missing_feature",
           "gpu_only",
           "interruptible_only",
           "gpu_stopped"
@@ -58369,6 +58425,10 @@
             "description": "Highest all-in hourly price accepted, in micro-USD",
             "type": "string",
             "pattern": "^\\d+$"
+          },
+          "allowContainerIsolation": {
+            "description": "Also accept machines that run workloads as containers isolated by gVisor. When omitted, a named machine is accepted as it is, and the best matching machine may run containers only when the sandbox has flexible placement that allows it",
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -60346,6 +60406,27 @@
           "Withdrawn"
         ]
       },
+      "PlacedMachineRuntime": {
+        "type": "object",
+        "properties": {
+          "containerIsolation": {
+            "type": "boolean",
+            "description": "Whether the machine runs workloads as containers isolated by gVisor instead of virtual machines"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineRuntimeFeature"
+            },
+            "description": "What the machine supports: pausing needs checkpoint and forking needs fork"
+          }
+        },
+        "required": [
+          "containerIsolation",
+          "features"
+        ],
+        "additionalProperties": false
+      },
       "Placement": {
         "type": "object",
         "properties": {
@@ -60376,6 +60457,9 @@
           "interruptible": {
             "type": "boolean"
           },
+          "allowContainerIsolation": {
+            "type": "boolean"
+          },
           "minimumTier": {
             "allOf": [
               {
@@ -60401,7 +60485,8 @@
           "kind",
           "locations",
           "wholeMachine",
-          "interruptible"
+          "interruptible",
+          "allowContainerIsolation"
         ],
         "additionalProperties": false
       },
@@ -60433,13 +60518,18 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "containerIsolation": {
+            "type": "boolean",
+            "description": "Whether the machine runs workloads as containers isolated by gVisor instead of virtual machines"
           }
         },
         "required": [
           "machineId",
           "location",
           "hourlyPriceMicroUsd",
-          "reliabilityBasisPoints"
+          "reliabilityBasisPoints",
+          "containerIsolation"
         ],
         "additionalProperties": false
       },
@@ -60464,6 +60554,10 @@
             "type": "boolean",
             "description": "Run on hosts' idle capacity at the interruptible price; services stop when an on-demand workload needs the capacity"
           },
+          "allowContainerIsolation": {
+            "type": "boolean",
+            "description": "Also place services on machines without hardware virtualization, which run them as containers isolated by gVisor instead of virtual machines"
+          },
           "maxHourlyPriceMicroUsd": {
             "description": "Highest all-in hourly price accepted, in micro-USD",
             "type": "string"
@@ -60478,7 +60572,8 @@
         },
         "required": [
           "locations",
-          "interruptible"
+          "interruptible",
+          "allowContainerIsolation"
         ],
         "additionalProperties": false
       },
@@ -60501,6 +60596,11 @@
           "interruptible": {
             "default": false,
             "description": "Run on hosts' idle capacity at the interruptible price; services stop when an on-demand workload needs the capacity",
+            "type": "boolean"
+          },
+          "allowContainerIsolation": {
+            "default": false,
+            "description": "Also place services on machines without hardware virtualization, which run them as containers isolated by gVisor instead of virtual machines",
             "type": "boolean"
           },
           "maxHourlyPriceMicroUsd": {
@@ -60577,6 +60677,10 @@
           "interruptible": {
             "default": false,
             "description": "Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity or the host stops renting its GPU. A GPU that draws the screen of its host takes only interruptible work",
+            "type": "boolean"
+          },
+          "allowContainerIsolation": {
+            "description": "Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. When omitted, flexible placement does not accept them, and a pinned placement accepts the machine it names but no other",
             "type": "boolean"
           },
           "maxHourlyPriceMicroUsd": {
@@ -62760,6 +62864,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GpuType"
+            }
+          },
+          "capabilities": {
+            "description": "Guest platform capabilities it needs; only machines that supply them are quoted",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestCapability"
             }
           },
           "volumeIds": {
@@ -65124,6 +65235,15 @@
               }
             ]
           },
+          "machineRuntime": {
+            "nullable": true,
+            "description": "How the machine the sandbox is on isolates it and what it supports; null while the sandbox is on no machine or the machine has not reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacedMachineRuntime"
+              }
+            ]
+          },
           "cpu": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -65344,6 +65464,7 @@
           "networkBlockAll",
           "placement",
           "location",
+          "machineRuntime",
           "cpu",
           "cpuClass",
           "gpu",
@@ -65496,6 +65617,15 @@
             "description": "The machine ID of the sandbox",
             "example": "machine123",
             "type": "string"
+          },
+          "machineRuntime": {
+            "nullable": true,
+            "description": "How the machine the sandbox is on isolates it and what it supports; null while the sandbox is on no machine or the machine has not reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacedMachineRuntime"
+              }
+            ]
           },
           "state": {
             "description": "The state of the sandbox",
@@ -65683,6 +65813,7 @@
           "environmentNetworkConnected",
           "mode",
           "location",
+          "machineRuntime",
           "pausedForPayment",
           "pauseReason",
           "workloadReady",
@@ -66761,6 +66892,15 @@
             "description": "Machine the service runs on now; null when it has no replica on a machine",
             "type": "string"
           },
+          "machineRuntime": {
+            "nullable": true,
+            "description": "How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacedMachineRuntime"
+              }
+            ]
+          },
           "placementOverride": {
             "nullable": true,
             "allOf": [
@@ -66812,6 +66952,7 @@
           "deployTargetOverride",
           "machineId",
           "runningMachineId",
+          "machineRuntime",
           "placementOverride",
           "resources",
           "replicas",
@@ -67632,6 +67773,15 @@
             "description": "Machine the service runs on now; null when it has no replica on a machine",
             "type": "string"
           },
+          "machineRuntime": {
+            "nullable": true,
+            "description": "How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacedMachineRuntime"
+              }
+            ]
+          },
           "placementOverride": {
             "nullable": true,
             "allOf": [
@@ -67727,6 +67877,7 @@
           "deployTargetOverride",
           "machineId",
           "runningMachineId",
+          "machineRuntime",
           "placementOverride",
           "resources",
           "replicas",
@@ -69390,6 +69541,10 @@
             "description": "Highest all-in hourly price accepted, in micro-USD: replaces the maximum of a sandbox that has one, and caps the price when a pinned sandbox moves",
             "type": "string",
             "pattern": "^\\d+$"
+          },
+          "allowContainerIsolation": {
+            "description": "Whether a pinned sandbox that moves also accepts machines that run workloads as containers isolated by gVisor; it does not when omitted",
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -74024,6 +74179,11 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
+          },
+          "hostMounted": {
+            "default": false,
+            "description": "Whether the kernel of the machine mounted the disk while the workload wrote it, as with container isolation",
+            "type": "boolean"
           }
         },
         "required": [

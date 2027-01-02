@@ -103,7 +103,7 @@ Call `pause()`, `start()`, `stop()` and `archive()` on the handle:
 | --- | --- | --- |
 | Stop | Running, paused or on an unavailable machine | Processes get the grace period to exit, then end. An ephemeral sandbox is deleted |
 | Start | Stopped, paused or archived | It runs again. An archived sandbox first comes back from Snapflow storage, so it takes longer |
-| Pause | Running | Processes freeze with their memory. Not possible with a GPU or secrets |
+| Pause | Running | Processes freeze with their memory. Not possible with a GPU, with secrets or on a machine with [container isolation](/docs/concepts/security-and-isolation/#differences-from-a-microvm) |
 | Archive | Stopped | The disk moves to Snapflow storage and frees the machine |
 
 The grace period is 30 seconds unless the sandbox sets its own, and at most 300 seconds. The SDK methods wait for the new state, except `archive()`, which returns once Snapflow accepts the request.

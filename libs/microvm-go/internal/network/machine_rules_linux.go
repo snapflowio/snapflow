@@ -42,6 +42,11 @@ func (m *Manager) Maintain(ctx context.Context) error {
 	return errors.Join(firewallErr, m.reapplyBindings(ctx))
 }
 
+func (m *Manager) RemoveMachine(ctx context.Context) error {
+	m.stopResolver(ctx)
+	return errors.Join(nftrules.RemoveMachine(m.scope.MachineTable), m.firewall.remove(ctx))
+}
+
 func (m *Manager) ensureMachineReady(ctx context.Context) error {
 	if err := m.ensureMachine(ctx, false); err != nil {
 		return err
@@ -84,8 +89,8 @@ func (m *Manager) applyMachine(_ context.Context, force bool) error {
 		return err
 	}
 	machine := nftrules.Machine{
-		VethPrefix: VethPrefix, Transit: m.transit, Environments: environments,
-		ServicePorts: m.config.MachineServicePorts, ResolverPort: ResolverGuardPort, Uplinks: uplinks,
+		Table: m.scope.MachineTable, VethPrefix: m.scope.VethPrefix, Transit: m.scope.Transit, Environments: environments,
+		ServicePorts: m.config.MachineServicePorts, ResolverPort: m.scope.ResolverPort, Uplinks: uplinks,
 		Denied: protected.denied, WebOnly: protected.webOnly,
 	}
 	return errors.Join(m.applyMachineRulesLocked(machine, force), m.applyMachineUploadCapLocked(traffic, force))
@@ -104,11 +109,14 @@ func (m *Manager) applyMachineRulesLocked(machine nftrules.Machine, force bool) 
 }
 
 func (m *Manager) applyMachineUploadCapLocked(traffic microvm.TrafficPolicy, force bool) error {
+	if !m.scope.SharesUpload {
+		return nil
+	}
 	if !force && m.trafficApplied && m.appliedTraffic == traffic {
 		return nil
 	}
 	m.trafficApplied = false
-	if err := applyMachineUploadCap(traffic); err != nil {
+	if err := applyMachineUploadCap(m.scope.VethPrefix, traffic); err != nil {
 		return err
 	}
 	m.appliedTraffic, m.trafficApplied = traffic, true
@@ -116,7 +124,8 @@ func (m *Manager) applyMachineUploadCapLocked(traffic microvm.TrafficPolicy, for
 }
 
 func sameMachineRules(left, right nftrules.Machine) bool {
-	return left.VethPrefix == right.VethPrefix &&
+	return left.Table == right.Table &&
+		left.VethPrefix == right.VethPrefix &&
 		left.Transit == right.Transit &&
 		left.ResolverPort == right.ResolverPort &&
 		slices.EqualFunc(left.Environments, right.Environments, slices.Equal) &&

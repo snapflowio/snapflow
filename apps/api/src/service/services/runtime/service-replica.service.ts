@@ -18,6 +18,7 @@ import type { WorkloadImageSource } from '../../../snapshot/services/sandbox-sna
 import type { Volume } from '../../../volume/entities/volume.entity';
 import { machinesKeepingCopies } from '../../../volume/queries/kept-volume-copy.query';
 import { assertNoKeptCopy } from '../../../volume/utils/volume-home.util';
+import { grownSizeGiB } from '../../../volume/utils/volume-size.util';
 import { SERVICE_DATA_VOLUME_PATH } from '../../../workload/constants/workload-pod.constants';
 import type { PlacementRequestDto } from '../../../workload/dto/placement.dto';
 import type { WorkloadVolumeDto } from '../../../workload/dto/workload-volume.dto';
@@ -42,6 +43,10 @@ import {
 } from '../../utils/service-owner.util';
 import { rentedPlacement } from '../../utils/service-rental.util';
 import {
+	type DataMove,
+	movedVolume,
+} from '../data/service-data-volume.service';
+import {
 	type ReplicaPlacement,
 	ServicePlacementService,
 } from '../relocation/service-placement.service';
@@ -61,7 +66,7 @@ interface ServiceReplicaRequest {
 
 interface ReplacementVolume {
 	newVolumeGiB?: number;
-	movedVolumeId?: string;
+	dataMove?: DataMove | null;
 }
 
 export type ServiceReplicaPlan = Omit<
@@ -117,23 +122,31 @@ export class ServiceReplicaService {
 		replicas: number,
 		plan: ServiceReplicaPlan,
 		previous: readonly Workload[],
-		{ newVolumeGiB = 0, movedVolumeId }: ReplacementVolume = {}
+		{
+			dataMove,
+			newVolumeGiB = dataMove ? grownSizeGiB(dataMove.volume) : 0,
+		}: ReplacementVolume = {}
 	): Promise<string> {
 		const { pod, placement, dataVolume } = plan;
 		try {
 			return await this.entityManager.fork().transactional(async (manager) => {
 				const { request } = placement;
-				if (movedVolumeId && request.machineId) {
-					await assertNoKeptCopy(manager, movedVolumeId, request.machineId);
+				if (dataMove && request.machineId) {
+					await assertNoKeptCopy(
+						manager,
+						dataMove.volume.id,
+						request.machineId
+					);
 				}
 				return this.creates.assertReplaceable({
 					...workloadRequest(service, plan),
 					image: replicaImage(pod),
 					volumes: replicaVolumes(dataVolume),
 					newVolumeGiB,
-					excludedMachineIds: movedVolumeId
-						? await machinesKeepingCopies(manager, [movedVolumeId])
+					excludedMachineIds: dataMove
+						? await machinesKeepingCopies(manager, [dataMove.volume.id])
 						: [],
+					...(dataMove && movedVolume(dataMove)),
 					placement: rentedPlacement(request, plan.resources),
 					manager,
 					replicas,
@@ -154,6 +167,7 @@ export class ServiceReplicaService {
 			registries,
 			replicas,
 			machineId,
+			allowsContainerIsolation,
 			dataVolumeId,
 			deploymentId,
 		}: RestorableVersion,
@@ -172,7 +186,12 @@ export class ServiceReplicaService {
 				env,
 				resources,
 				registries,
-				placement: { request: pinned(machineId, resources.interruptible) },
+				placement: {
+					request: pinned(machineId, {
+						interruptible: resources.interruptible,
+						allowContainerIsolation: allowsContainerIsolation,
+					}),
+				},
 				dataVolume: dataVolumeId ? { id: dataVolumeId } : null,
 				deploymentId,
 			},
@@ -202,7 +221,7 @@ export class ServiceReplicaService {
 					...plan,
 					placement:
 						machineId && placement.request.kind !== PlacementKind.PINNED
-							? pinned(machineId, placement.request.interruptible)
+							? pinned(machineId, placement.request)
 							: placement.request,
 					apiKeyId: deployment ? deployment.apiKeyId : null,
 					replicaIndex,

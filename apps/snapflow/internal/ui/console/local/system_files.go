@@ -11,18 +11,29 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os/exec"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
+	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
 
 const SystemFilesCommand = "system-files"
 
 func InstallSystemFiles(ctx context.Context, profile config.Profile, version string, stdout, stderr io.Writer) error {
-	return hostservice.InstallFiles(ctx, systemInstallation(profile, version), stdout, stderr)
+	machine, err := config.Load(profile.Name)
+	if err != nil {
+		return fmt.Errorf("load Snapflow configuration: %w", err)
+	}
+	isolation, err := state.SelectIsolation(machine.Machine.StateDirectory, machine.Runtime.DataDirectory)
+	if err != nil {
+		return err
+	}
+	installation := systemInstallation(profile, version)
+	installation.ContainerIsolation = isolation == microvm.IsolationGVisor
+	return hostservice.InstallFiles(ctx, installation, stdout, stderr)
 }
 
 func systemInstallation(profile config.Profile, version string) hostservice.Installation {
@@ -34,7 +45,7 @@ func activeCommand(profile config.Profile) string {
 }
 
 func SyncActiveSystemFiles(ctx context.Context, profile config.Profile, log io.Writer) error {
-	installer := exec.CommandContext(ctx, activeCommand(profile), "release", SystemFilesCommand, "--profile", string(profile.Name))
+	installer := releaseCommand(ctx, profile, activeCommand(profile), SystemFilesCommand)
 	installer.Stdout, installer.Stderr = log, log
 	if err := installer.Run(); err != nil {
 		return fmt.Errorf("install the active release's system files: %w", err)

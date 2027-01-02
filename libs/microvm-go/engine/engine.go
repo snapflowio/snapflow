@@ -27,7 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instances"
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/instances/access"
 	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/templates"
 	"github.com/snapflowio/microvm-go/internal/vm"
@@ -38,6 +38,7 @@ const dataDirMode = 0o755
 
 type Engine struct {
 	manager   *instances.Manager
+	access    *access.Access
 	images    *images.Store
 	volumes   *volumes.Manager
 	templates *templates.Cache
@@ -61,11 +62,10 @@ func Open(ctx context.Context, cfg Config, opts ...Option) (*Engine, error) {
 	if err := trustedpath.Create(paths.DataDir(), dataDirMode); err != nil {
 		return nil, fmt.Errorf("create microvm data dir: %w", err)
 	}
-	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir())
-	if err != nil {
+	if err := adoptIsolation(paths, cfg.Assets.Isolation); err != nil {
 		return nil, err
 	}
-	launcher, err := newLauncher(cfg, paths, identities, logger)
+	launcher, err := newLauncher(cfg, paths, logger)
 	if err != nil {
 		return nil, err
 	}

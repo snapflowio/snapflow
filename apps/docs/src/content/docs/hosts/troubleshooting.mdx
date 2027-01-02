@@ -26,6 +26,8 @@ sources:
   - apps/snapflow/internal/agent/doctor/remote_checks.go
   - libs/microvm-go/preflight/machine_linux.go
   - libs/microvm-go/preflight/kvm_linux.go
+  - libs/microvm-go/preflight/gvisor_linux.go
+  - libs/microvm-go/engine/isolation.go
   - libs/microvm-go/preflight/kernel_linux.go
   - libs/microvm-go/preflight/tools_linux.go
   - libs/microvm-go/preflight/transparent_hugepage_linux.go
@@ -129,11 +131,12 @@ The doctor line reads `/dev/kvm is missing` with one of these endings:
 |---|---|
 | `the kvm module is not loaded or virtualization is disabled` | KVM is off or not loaded |
 | `although the CPU supports virtualization; the kvm module is not loaded` | The CPU can do it, but the kernel module is not loaded |
-| `the CPU reports no vmx or svm flag, so virtualization is off in the firmware or not passed through to this VM` | Virtualization is off in the BIOS or UEFI, or the machine is itself a cloud virtual machine without nested virtualization |
+| `the CPU reports no vmx or svm flag, so virtualization is off in the firmware` | Virtualization is off in the BIOS or UEFI |
+| `the CPU reports no vmx or svm flag, because this is a virtual machine without nested virtualization` | The machine is a rented VPS or another virtual machine, and its provider or hypervisor does not pass virtualization through |
 
-**Cause:** Snapflow runs every workload in a microVM, which needs hardware virtualization through `/dev/kvm`.
+**Cause:** Snapflow runs workloads in microVMs, which need hardware virtualization through `/dev/kvm`.
 
-**Fix:** turn on Intel VT-x or AMD-V in the firmware settings, then load KVM for your CPU. A cloud virtual machine needs an instance type with nested virtualization.
+**Fix:** turn on Intel VT-x or AMD-V in the firmware settings, then load KVM for your CPU. On a rented VPS, ask the provider for nested virtualization or a plan that has it, because no setting inside the server adds it. If there is none, run the install command again and accept [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization). That works only on an x86_64 server that holds no workloads or volumes from virtual machines. On your own hypervisor, turn on nested virtualization for the virtual machine. On Proxmox, set its CPU type to `host`.
 
 <CodeSample id="hosts/troubleshooting-kvm-intel" />
 
@@ -148,6 +151,8 @@ The line reads `unmitigated CPU vulnerabilities:` followed by each vulnerability
 **Fix:** install the latest CPU microcode and kernel, for example the `intel-microcode` or `amd64-microcode` package on Ubuntu and Debian, and restart. Remove `mitigations=off` from the kernel command line if it is there. This command shows each flaw and its status:
 
 <CodeSample id="hosts/troubleshooting-cpu-vulnerabilities" />
+
+On a rented server that is a virtual machine, a flaw can still say `no microcode` after that. Only the server provider can fix this, by updating the microcode and passing the new CPU features to your server. Until then, customers cannot rent the machine. An older kernel may not list the flaw, but that does not fix it.
 
 ## Landlock sandboxing fails
 
@@ -193,7 +198,11 @@ The line reads `... GiB free on /var/lib/...; at least 10.0 GiB required`.
 
 | Check | Message | Fix |
 |---|---|---|
-| **Kernel** | `kernel ... is older than 6.8, the minimum that Cloud Hypervisor supports` | Upgrade to Linux 6.8 or newer. |
+| **Kernel** | `kernel ... is older than 6.8` | Upgrade to Linux 6.8 or newer. |
+| **Workload isolation** | `read the isolation of this machine` or `look for workloads` | Check that root can read `/var/lib/snapflow`, then run `sudo snapflow doctor` again. |
+| **gVisor requirements** | `sandbox networks need /dev/net/tun` | Run `sudo modprobe tun`. |
+| **gVisor requirements** | `the kernel refuses user namespaces to unprivileged processes` | Run `sudo sysctl kernel.unprivileged_userns_clone=1`. |
+| **gVisor requirements** | `the kernel allows ... user namespaces` | Run `sudo sysctl user.max_user_namespaces=65536`. |
 | **IPv4 forwarding** | `IPv4 forwarding is disabled; set net.ipv4.ip_forward=1` | Run `sudo sysctl --system` to apply the setting Snapflow installed. |
 | **nftables network policy** | `machine network policy requires nftables netlink access` | Run `sudo modprobe nf_tables`. |
 | **Filesystem tools** | `mkfs.ext4 was not found; install e2fsprogs` | Run `sudo apt install e2fsprogs` (Debian, Ubuntu) or `sudo dnf install e2fsprogs` (Fedora, Red Hat Enterprise Linux). |
@@ -205,6 +214,8 @@ The line reads `... GiB free on /var/lib/...; at least 10.0 GiB required`.
 | **Control-plane profile** | Any message | Enroll again with the install command from the dashboard. |
 | **Snapflow API** | `cannot reach the API` or `returned HTTP ...` | Check the machine's internet access, DNS and any proxy or firewall rule for the API address shown on the line. |
 | **Guest image registry** | `look up guest image ...` | Check the machine's internet access, DNS and any proxy or firewall rule for Snapflow's image registry. |
+
+**Workload isolation** shows whether the machine runs microVMs or gVisor containers. **gVisor requirements** appears only on a machine with [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization). Its fixes are lost when the machine restarts, and Snapflow does not start without them. To keep them, put the settings, such as `user.max_user_namespaces=65536`, in a file ending in `.conf` in `/etc/sysctl.d`. Put the line `tun` in a file ending in `.conf` in `/etc/modules-load.d`.
 
 The checks for GPUs are on [GPU hosting](/docs/hosts/gpu/).
 
@@ -226,6 +237,8 @@ The checks for GPUs are on [GPU hosting](/docs/hosts/gpu/).
 **Cause:** a test workload could reach an address its network must block.
 
 **Fix:** do not run workloads on this machine. Update Snapflow and run the probe again. If it still fails, send the output of `sudo snapflow doctor --isolation --json` to support. A line that reads `guest could not reach ...` for the internet means a firewall on the machine drops traffic forwarded from `sfh*` interfaces.
+
+On a machine with container isolation, Snapflow also checks that a running test workload has no extra rights. `snapflow doctor --isolation` does not run that check. If every line of the doctor output passes but the machine still cannot be rented, update Snapflow and wait for the next check. If it fails again, send the message to support.
 
 ## Snapflow service is not running
 

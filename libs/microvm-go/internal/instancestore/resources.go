@@ -14,9 +14,12 @@
 
 package instancestore
 
+import "github.com/snapflowio/microvm-go/internal/vmm"
+
 type Disk struct {
 	Path     string
 	Serial   string
+	Format   vmm.DiskFormat
 	Readonly bool
 	Direct   bool
 	Private  bool

@@ -28,6 +28,7 @@ import { tick } from 'svelte';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { environmentQueryOptions } from '#lib/api/environments.ts';
 import type { ApiFieldErrors } from '#lib/api/errors/api-field-errors.ts';
+import { listingQueryOptions } from '#lib/api/listings.ts';
 import { projectQueryOptions } from '#lib/api/projects.ts';
 import { createSandboxMutationOptions } from '#lib/api/sandboxes/sandbox-lifecycle.ts';
 import { sandboxQuoteQueryOptions } from '#lib/api/sandboxes/sandboxes.ts';
@@ -201,6 +202,7 @@ export class SandboxCreation {
 
 	readonly #projectQuery;
 	readonly #environmentQuery;
+	readonly #machineQuery;
 	readonly #secretsQuery;
 	readonly #volumesQuery;
 	readonly #quoteRequest: Debounced<QuoteRequest | null>;
@@ -237,6 +239,19 @@ export class SandboxCreation {
 	);
 	readonly quotable = $derived(this.#validation.success);
 	readonly joinsNetwork = $derived(joinsEnvironmentNetwork(this.values));
+	readonly #machineId: string | null = $derived.by(() => {
+		if (this.joinsNetwork)
+			return this.#environmentQuery.data?.machineId ?? null;
+		const { machineId, placementKind } = this.values;
+		return placementKind === PlacementKind.Pinned && machineId !== ''
+			? machineId
+			: null;
+	});
+	readonly isolatesWithContainers: boolean = $derived.by(
+		() =>
+			this.#machineId !== null &&
+			this.#machineQuery.data?.containerIsolation === true
+	);
 	readonly envReferences: EnvReferenceSources | null = $derived.by(() =>
 		this.values.environmentId
 			? {
@@ -303,6 +318,11 @@ export class SandboxCreation {
 		this.#environmentQuery = createQuery(() => ({
 			...environmentQueryOptions(this.values.environmentId),
 			enabled: this.values.environmentId !== '',
+		}));
+		this.#machineQuery = createQuery(() => ({
+			...listingQueryOptions(this.#machineId ?? ''),
+			enabled: this.#machineId !== null,
+			retry: false,
 		}));
 		this.#secretsQuery = createQuery(() => ({
 			...allSecretsQueryOptions(),

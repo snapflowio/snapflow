@@ -9,10 +9,7 @@ package vmruntime
 
 import "github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 
-const (
-	HypervisorName     = "KVM"
-	HostHypervisorKind = apiclient.MachineHypervisorKindKvm
-)
+const releaseHypervisorKind = apiclient.MachineHypervisorKindKvm
 
 func hostHypervisorVersion(bundled string) (string, error) {
 	return bundled, nil

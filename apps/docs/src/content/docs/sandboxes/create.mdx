@@ -109,7 +109,7 @@ The **Capabilities** field adds software that the image does not need to contain
 | Capability | SDK value | What it adds |
 | --- | --- | --- |
 | **Desktop** | `GuestCapability.Desktop` | A graphical desktop for [computer use](/docs/sandboxes/computer-use/) |
-| **Docker** | `GuestCapability.Docker` | A Docker engine inside the sandbox, on `/var/run/docker.sock`. The disk must be at least 2 GiB. The default snapshot has the `docker` command with Compose and Buildx; your own image must contain a Docker client |
+| **Docker** | `GuestCapability.Docker` | A Docker engine inside the sandbox, on `/var/run/docker.sock`. The disk must be at least 2 GiB. The default snapshot has the `docker` command with Compose and Buildx; your own image must contain a Docker client. Not available on machines with [container isolation](/docs/concepts/security-and-isolation/#differences-from-a-microvm) |
 
 You cannot add a capability to a sandbox that already exists.
 

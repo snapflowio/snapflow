@@ -23,6 +23,8 @@ import (
 	"maps"
 	"slices"
 	"sync"
+
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 )
 
 const pooledHolder = ""
@@ -78,14 +80,14 @@ func (m *Manager) fillPool(ctx context.Context) {
 	}
 }
 
-func (m *Manager) buildPooledSlot(ctx context.Context, allocation Allocation) error {
+func (m *Manager) buildPooledSlot(ctx context.Context, allocation addressing.Allocation) error {
 	if err := m.ensureMachineReady(ctx); err != nil {
 		return err
 	}
 	return m.buildNamespace(ctx, pooledHolder, allocation, noNamespaceOwner, tapOwner{})
 }
 
-func (m *Manager) claimPooledSlot(ctx context.Context, id string, slot int) (*Allocation, error) {
+func (m *Manager) claimPooledSlot(ctx context.Context, id string, slot int) (*addressing.Allocation, error) {
 	m.signalRefill()
 	allocation, err := m.allocation(slot)
 	if err != nil {
@@ -115,7 +117,7 @@ func (m *Manager) drainPool() {
 	m.WaitReleased()
 }
 
-func (m *Manager) teardown(allocation Allocation) {
+func (m *Manager) teardown(allocation addressing.Allocation) {
 	m.teardowns.Go(func() {
 		if m.dismantle(allocation) {
 			m.signalRefill()
@@ -123,7 +125,7 @@ func (m *Manager) teardown(allocation Allocation) {
 	})
 }
 
-func (m *Manager) dismantle(allocation Allocation) bool {
+func (m *Manager) dismantle(allocation addressing.Allocation) bool {
 	if err := m.removeSlot(allocation); err != nil {
 		m.config.Logger.Error("could not tear down a released sandbox network; network maintenance retries it",
 			"namespace", allocation.Namespace, "error", err)
@@ -136,7 +138,7 @@ func (m *Manager) dismantle(allocation Allocation) bool {
 	return true
 }
 
-func (m *Manager) removeSlot(allocation Allocation) error {
+func (m *Manager) removeSlot(allocation addressing.Allocation) error {
 	m.teardownMu.Lock()
 	defer m.teardownMu.Unlock()
 	failures := []error{m.stopInspector(allocation.Namespace), deleteLink(allocation.MachineVeth)}
@@ -149,7 +151,7 @@ func (m *Manager) removeSlot(allocation Allocation) error {
 func (m *Manager) retryTeardowns() {
 	m.mu.Lock()
 	failed := m.failedTeardowns
-	m.failedTeardowns = make(map[int]Allocation)
+	m.failedTeardowns = make(map[int]addressing.Allocation)
 	m.mu.Unlock()
 	for _, slot := range slices.Sorted(maps.Keys(failed)) {
 		m.teardown(failed[slot])

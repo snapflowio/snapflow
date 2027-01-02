@@ -28,6 +28,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 )
 
 const (
@@ -45,7 +46,7 @@ func (s *Store) authorizeCached(ctx context.Context, imageRef string, registry *
 	if err != nil || entitled {
 		return entitled, err
 	}
-	metadata, err := Inspect(ctx, s.guard, imageRef, registry, platform)
+	metadata, err := ociregistry.Inspect(ctx, s.guard, imageRef, registry, platform)
 	if err != nil {
 		return false, fmt.Errorf("%w: %w", ErrAccessDenied, err)
 	}

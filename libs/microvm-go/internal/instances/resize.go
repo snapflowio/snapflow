@@ -22,6 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
@@ -128,7 +129,7 @@ func (m *Manager) readResizableInstance(instanceID string, request microvm.Resiz
 	if err := m.admitAssignmentGeneration(&metadata, request.AssignmentGeneration); err != nil {
 		return instancestore.Record{}, err
 	}
-	if err := validateRequestedTransition(transitionResize, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionResize, metadata.State); err != nil {
 		return instancestore.Record{}, err
 	}
 	return metadata, nil

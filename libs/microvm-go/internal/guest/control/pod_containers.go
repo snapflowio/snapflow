@@ -45,22 +45,3 @@ func (s *Server) restartContainer(c *echo.Context) error {
 	}
 	return writeReceipt(c, "restarting", request)
 }
-
-func (c *Client) PodStats(ctx context.Context, containers []string) (guest.PodStats, error) {
-	var stats guest.PodStats
-	if err := c.exchange(ctx, c.http, http.MethodGet, guest.ProtocolPath(PodStatsRoute), nil, &stats); err != nil {
-		return guest.PodStats{}, err
-	}
-	if err := stats.Validate(containers); err != nil {
-		return guest.PodStats{}, fmt.Errorf("the guest reported invalid pod stats: %w", err)
-	}
-	return stats, nil
-}
-
-func (c *Client) RestartContainer(ctx context.Context, name string) error {
-	request := guest.ContainerRestartRequest{Container: name}
-	if err := request.Validate(); err != nil {
-		return fmt.Errorf("validate container restart: %w", err)
-	}
-	return c.exchange(ctx, c.lifecycleHTTP, http.MethodPost, guest.ProtocolPath(ContainerRestartRoute), request, nil)
-}

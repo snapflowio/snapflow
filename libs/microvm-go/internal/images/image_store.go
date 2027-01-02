@@ -29,6 +29,9 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/fs/scratch"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/images/ocilayout"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"golang.org/x/sync/singleflight"
 )
@@ -42,7 +45,7 @@ type Protector interface {
 type StoreConfig struct {
 	Paths          datadir.Layout
 	Formatter      *erofs.Formatter
-	Guard          *RegistryGuard
+	Guard          *ociregistry.RegistryGuard
 	Scratch        *scratch.Store
 	Transfers      transfer.Policy
 	Pinned         []string
@@ -57,10 +60,10 @@ type Store struct {
 	paths          datadir.Layout
 	logger         *slog.Logger
 	formatter      *erofs.Formatter
-	guard          *RegistryGuard
+	guard          *ociregistry.RegistryGuard
 	scratch        *scratch.Store
 	uploader       transfer.Uploader
-	layout         *OCILayoutCache
+	layout         *ocilayout.Cache
 	slots          chan struct{}
 	flights        singleflight.Group
 	releases       sync.RWMutex
@@ -98,7 +101,7 @@ func NewStore(cfg StoreConfig) (*Store, error) {
 	if cfg.Cache == nil {
 		return nil, errors.New("image store cache index is required")
 	}
-	layoutCache, err := NewOCILayoutCache(cfg.Paths.SystemOCICache(), cfg.Logger)
+	layoutCache, err := ocilayout.NewCache(cfg.Paths.SystemOCICache(), cfg.Logger)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +129,7 @@ func NewStore(cfg StoreConfig) (*Store, error) {
 }
 
 func (s *Store) Ensure(ctx context.Context, imageRef string, registry *microvm.Registry, platform string, policy microvm.PullPolicy) (Record, error) {
-	if err := validatePullPolicy(policy); err != nil {
+	if err := imageref.ValidatePullPolicy(policy); err != nil {
 		return Record{}, err
 	}
 	record, cacheErr := s.cachedReady(imageRef, platform)
@@ -139,18 +142,18 @@ func (s *Store) Ensure(ctx context.Context, imageRef string, registry *microvm.R
 			return record, err
 		}
 	} else if policy == microvm.PullNever {
-		return Record{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, resolvedPlatformString(platform), cacheErr)
+		return Record{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, imageref.ResolvedPlatformString(platform), cacheErr)
 	}
 	return s.Materialize(ctx, imageRef, registry, platform)
 }
 
 func (s *Store) Materialize(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (Record, error) {
-	metadata, err := Inspect(ctx, s.guard, imageRef, registry, platform)
+	metadata, err := ociregistry.Inspect(ctx, s.guard, imageRef, registry, platform)
 	if err != nil {
 		return Record{}, err
 	}
 	record, err := s.materializeResolved(ctx, metadata, func(ctx context.Context) (v1.Image, error) {
-		return fetchResolved(ctx, s.guard, metadata, registry)
+		return ociregistry.FetchResolved(ctx, s.guard, metadata, registry)
 	})
 	if err != nil {
 		return Record{}, err
@@ -159,7 +162,7 @@ func (s *Store) Materialize(ctx context.Context, imageRef string, registry *micr
 }
 
 func (s *Store) resolve(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (Record, error) {
-	metadata, err := Inspect(ctx, s.guard, imageRef, registry, platform)
+	metadata, err := ociregistry.Inspect(ctx, s.guard, imageRef, registry, platform)
 	if err != nil {
 		return Record{}, err
 	}
@@ -180,11 +183,11 @@ func (s *Store) resolve(ctx context.Context, imageRef string, registry *microvm.
 }
 
 func (s *Store) ImportImage(ctx context.Context, imageRef string, image v1.Image) (Record, error) {
-	ref, err := ParseReference(imageRef)
+	ref, err := imageref.ParseReference(imageRef)
 	if err != nil {
 		return Record{}, err
 	}
-	metadata, err := metadataFromImage(ref.String(), ref.Repository(), image)
+	metadata, err := ociregistry.MetadataFromImage(ref.String(), ref.Repository(), image)
 	if err != nil {
 		return Record{}, err
 	}

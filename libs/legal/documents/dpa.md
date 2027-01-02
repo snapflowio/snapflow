@@ -116,7 +116,7 @@ Snapflow may update this DPA under the change process in section 11.1 of the Ter
 
 ## Annex 2: Technical and Organizational Measures {#annex-2}
 
-- **Workload isolation:** every Workload runs in its own hardware-isolated microVM with resource limits and per-Workload network controls. Each Workload is isolated from other Workloads and from the Host's systems.
+- **Workload isolation:** every Workload runs in its own hardware-isolated microVM or, only where the Customer allows container isolation or chooses a machine that uses it, in its own gVisor sandbox on the machine's Linux kernel, which is weaker isolation. Both have resource limits and per-Workload network controls. Each Workload is isolated from other Workloads and from the Host's systems.
 - **Encryption:** data is encrypted in transit between Snapflow, machines and users. Environment variables, secrets and credentials are stored with envelope encryption. Each volume backup is encrypted with its own data key, which is itself encrypted. Database backups are encrypted.
 - **Access control:** staff access to a customer organization needs a support access grant from an owner of that organization, or, in an emergency, the approval of a second staff member, and every session is recorded in the organization's audit log. Accounts are protected with passkeys and two-factor authentication. Secrets for Snapflow's own systems are kept in a dedicated secrets store (OpenBao).
 - **Logging and monitoring:** audit logs of actions in each organization, API logs, and monitoring of Snapflow's systems.

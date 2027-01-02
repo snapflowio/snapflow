@@ -33,7 +33,7 @@ You create a service or a sandbox in the [dashboard](/docs/get-started/glossary/
 
 The API then places the work on a machine. It filters the machines by the size you asked for and by your placement settings. It ranks the rest by location, price, reliability and load. [Machines and placement](/docs/concepts/machines-and-placement/) explains the ranking.
 
-Each machine runs [snapflowd](/docs/get-started/glossary/#snapflowd), the Snapflow service for hosts. snapflowd asks the API what should run on its machine and starts or stops [microVMs](/docs/get-started/glossary/#microvm) to match. Every service and sandbox gets its own microVM, with its own kernel, disk and network.
+Each machine runs [snapflowd](/docs/get-started/glossary/#snapflowd), the Snapflow service for hosts. snapflowd asks the API what should run on its machine and starts or stops [microVMs](/docs/get-started/glossary/#microvm) to match. Every service and sandbox gets its own microVM, with its own kernel, disk and network. Machines without hardware virtualization run [gVisor containers](/docs/concepts/security-and-isolation/#container-isolation) instead, for work that allows it.
 
 ## How traffic reaches your workload
 

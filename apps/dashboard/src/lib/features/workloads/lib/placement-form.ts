@@ -37,6 +37,7 @@ export function isMaxHourlyPrice(value: string): boolean {
 export const placementPreferenceFields = {
 	locations: z.array(z.string()).max(PLACEMENT_LOCATION_LIMIT),
 	interruptible: z.boolean(),
+	allowContainerIsolation: z.boolean(),
 	minimumTier: z.union([z.literal(ANY_TIER), z.enum(MachineTier)]),
 	maxHourlyPriceUsd: z.string().refine(isMaxHourlyPrice, INVALID_PRICE_MESSAGE),
 };
@@ -55,6 +56,7 @@ export function placementPreferenceValues(
 	return {
 		locations: preferences?.locations ?? [],
 		interruptible: preferences?.interruptible ?? false,
+		allowContainerIsolation: preferences?.allowContainerIsolation ?? false,
 		minimumTier: preferences?.minimumTier ?? ANY_TIER,
 		maxHourlyPriceUsd: preferences?.maxHourlyPriceMicroUsd
 			? formatUsdcInput(BigInt(preferences.maxHourlyPriceMicroUsd))
@@ -72,6 +74,7 @@ export function placementPreferences(
 	return {
 		locations: value.locations,
 		interruptible: value.interruptible,
+		allowContainerIsolation: value.allowContainerIsolation,
 		minimumTier: value.minimumTier || undefined,
 		maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd(value.maxHourlyPriceUsd),
 	};

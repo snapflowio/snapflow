@@ -221,7 +221,7 @@ Renames the environment, replaces its variables or changes where its services de
 | `body.expectedEnv` | `string` | No | The variables text you read before. If the stored text differs, the call fails with `SnapflowConflictError`. |
 | `body.deployTarget` | `DeployTarget` | No | `auto` lets [placement](/docs/get-started/glossary/#placement) pick a machine for the first workload and keep it. `machine` uses `machineId`. |
 | `body.machineId` | `string` or `null` | No | The machine services deploy to when `deployTarget` is `machine` |
-| `body.placement` | `PlacementPreferencesInput` | No | `locations`, `interruptible`, `maxHourlyPriceMicroUsd` and `minimumTier` for automatic placement |
+| `body.placement` | `PlacementPreferencesInput` | No | `locations`, `interruptible`, `maxHourlyPriceMicroUsd`, `minimumTier` and `allowContainerIsolation` for automatic placement. `allowContainerIsolation` also allows machines with [container isolation](/docs/concepts/security-and-isolation/#container-isolation) and defaults to `false`. |
 | `options` | `RequestOptions` | No | Request options |
 
 Returns `Promise<EnvironmentInfo>`. [Machines and placement](/docs/concepts/machines-and-placement/) explains the placement settings.

@@ -19,6 +19,9 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const (
@@ -65,7 +68,7 @@ func (s *Server) thawRootLocked() error {
 		return nil
 	}
 	err := s.filesystem.Thaw()
-	if errors.Is(err, errThawedElsewhere) {
+	if errors.Is(err, guestsystem.ErrThawedElsewhere) {
 		s.logger.Warn("guest root filesystem was thawed outside the agent before the machine resumed it", "error", err)
 		err = nil
 	}
@@ -82,7 +85,7 @@ func (s *Server) autoThawRoot(generation uint64) {
 	if generation != s.rootFreeze.generation || !s.filesystemFrozen {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), componentHookRequestTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), protocol.ComponentHookRequestTimeout)
 	defer cancel()
 	err := errors.Join(s.thawRootLocked(), s.resumeComponents(ctx))
 	s.logger.Warn("guest root filesystem thawed by the safety timer after the machine never resumed it", "error", err)

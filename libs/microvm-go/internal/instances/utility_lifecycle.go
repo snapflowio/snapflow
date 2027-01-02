@@ -26,6 +26,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
@@ -108,7 +109,7 @@ func (m *Manager) newUtilityRecord(ctx context.Context, id, platform string, req
 	request.CPUQuota = vm.UtilityVCPUs
 	request.MemoryQuota = cmp.Or(request.MemoryQuota, vm.UtilityMemoryGiB)
 	metadata := instancestore.NewRecord(request, platform, uuid.NewString())
-	if err := initializeIdentity(&metadata); err != nil {
+	if err := records.InitializeIdentity(&metadata); err != nil {
 		return instancestore.Record{}, err
 	}
 	metadata.ConfigDisk = m.paths.InstanceConfigDisk(id)
@@ -123,14 +124,14 @@ func (m *Manager) newUtilityRecord(ctx context.Context, id, platform string, req
 }
 
 func (m *Manager) writeUtilityConfig(metadata instancestore.Record, boot vm.UtilityBoot) error {
-	if err := vm.WriteUtilityConfig(vm.UtilitySpec{Spec: vmSpec(metadata), UtilityBoot: boot}); err != nil {
+	if err := vm.WriteUtilityConfig(vm.UtilitySpec{Spec: records.VMSpec(metadata), UtilityBoot: boot}); err != nil {
 		return err
 	}
 	return m.writeInstance(metadata)
 }
 
 func (m *Manager) launchUtilityVM(ctx context.Context, metadata instancestore.Record) (instancestore.Record, error) {
-	process, err := m.launcher.StartUtility(ctx, vmSpec(metadata))
+	process, err := m.launcher.StartUtility(ctx, records.VMSpec(metadata))
 	if err != nil {
 		return instancestore.Record{}, err
 	}
@@ -151,7 +152,7 @@ func (m *Manager) discardUtilityVM(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := m.launcher.VM(vmSpec(metadata)).Discard(ctx); err != nil {
+	if err := m.launcher.VM(records.VMSpec(metadata)).Discard(ctx); err != nil {
 		return err
 	}
 	if err := m.removeInstanceStateDirectories(id); err != nil {

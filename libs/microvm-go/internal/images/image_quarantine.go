@@ -18,12 +18,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 var errCorruptMetadata = errors.New("image metadata is corrupt")
 
 func (s *Store) quarantine(imageRef string, protected map[string]bool) error {
-	ref, err := ParseReference(imageRef)
+	ref, err := imageref.ParseReference(imageRef)
 	if err != nil {
 		return err
 	}
@@ -45,7 +47,7 @@ func (s *Store) quarantine(imageRef string, protected map[string]bool) error {
 	return nil
 }
 
-func (s *Store) referencedDigest(ref Reference) (string, error) {
+func (s *Store) referencedDigest(ref imageref.Reference) (string, error) {
 	if !ref.IsDigest() && ref.Tag() == "" {
 		return "", os.ErrNotExist
 	}
@@ -70,7 +72,7 @@ func (s *Store) referencedDigest(ref Reference) (string, error) {
 	return target, nil
 }
 
-func (s *Store) removeReference(ref Reference) error {
+func (s *Store) removeReference(ref imageref.Reference) error {
 	link := s.paths.ImageTagLink(ref.Repository(), ref.Tag())
 	if ref.IsDigest() {
 		link = s.paths.ImageDigestAliasLink(ref.Repository(), ref.DigestHex())

@@ -14,6 +14,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/common-go/pkg/deployment"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
@@ -83,6 +84,10 @@ const (
 	developmentRegistryFix  = "start the local registry and rerun runtime preparation"
 	productionNetworkFix    = "check this machine's internet access, DNS and any proxy or firewall rule for "
 	healthEndpoint          = "health"
+
+	microVMIsolationDetail        = "virtual machines: every workload gets its own, with its own kernel"
+	containerIsolationDetail      = "containers only: gVisor separates the workloads of different customers, which is weaker than a virtual machine for each"
+	isolationSelectionRemediation = "check that the machine state and workload directories are readable, then rerun doctor as root"
 )
 
 var (
@@ -191,15 +196,31 @@ func (report *Diagnosis) add(name string, required bool, err error, detail, reme
 	}
 }
 
-func (report *Diagnosis) addRequirements(ctx context.Context, cfg *config.Config, scope hostservice.AccountScope) {
+func (report *Diagnosis) addRequirements(
+	ctx context.Context, cfg *config.Config, isolation microvm.Isolation, scope hostservice.AccountScope,
+) {
 	requirements := append(
-		preflight.Requirements(ctx, cfg.Runtime.DataDirectory),
+		preflight.Requirements(ctx, preflight.Config{DataDir: cfg.Runtime.DataDirectory, Isolation: isolation}),
 		hostservice.IsolationRequirements(
 			scope,
 			state.PrivateDirectories(cfg.Machine.StateDirectory, cfg.Runtime.ManagementRuntimeRoot)...,
 		)...,
 	)
 	report.addAll(requirements)
+}
+
+func (report *Diagnosis) selectIsolation(cfg *config.Config) microvm.Isolation {
+	isolation, err := state.SelectIsolation(cfg.Machine.StateDirectory, cfg.Runtime.DataDirectory)
+	if err != nil {
+		report.add(CheckIsolation, true, err, "", isolationSelectionRemediation)
+		return microvm.IsolationMicroVM
+	}
+	detail := microVMIsolationDetail
+	if isolation == microvm.IsolationGVisor {
+		detail = containerIsolationDetail
+	}
+	report.add(CheckIsolation, true, nil, detail, "")
+	return isolation
 }
 
 func (report *Diagnosis) addAll(requirements []preflight.Requirement) {

@@ -33,13 +33,15 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/init/gpu"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
+	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
+	"github.com/snapflowio/microvm-go/internal/guest/init/report"
 )
 
 const (
 	maintenanceScratchMount  = "/scratch"
 	maintenanceScratchFlags  = syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
-	maintenanceFilesystem    = "ext4"
 	temporaryDirectoryEnv    = "TMPDIR="
 	fsckPreenMaximumExit     = 1
 	fsckRepairCorrectedExits = 1 | 2
@@ -54,17 +56,17 @@ const (
 	erofsMaximumBlockBits = 16
 )
 
-func runFilesystemMaintenance(bootStarted time.Time, cfg *guestconfig.Boot) error {
-	listener, err := guestcontrol.Listen(fsmaintenance.Port)
+func runFilesystemMaintenance(bootStarted time.Time, platform guestconfig.Platform, cfg *guestconfig.Boot) error {
+	listener, err := guestcontrol.Listen(platform, fsmaintenance.Port)
 	if err != nil {
 		return err
 	}
-	if err := runBootPhase(bootStarted, bootPhaseMaintenance, func() error {
-		return fsmaintenance.Serve(listener, func(operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
+	if err := report.RunBootPhase(bootStarted, report.BootPhaseMaintenance, func() error {
+		return fsmaintenance.Serve(listener, platform, func(operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
 			if operation == fsmaintenance.OperationCleanGPU {
-				return cleanGPU(request.Context(), cfg)
+				return gpu.Clean(request.Context(), platform, cfg)
 			}
-			return maintainFilesystem(operation, request)
+			return maintainFilesystem(platform, operation, request)
 		})
 	}); err != nil {
 		logging.Log("filesystem maintenance: %v", err)
@@ -73,9 +75,9 @@ func runFilesystemMaintenance(bootStarted time.Time, cfg *guestconfig.Boot) erro
 	return nil
 }
 
-func maintainFilesystem(operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
+func maintainFilesystem(platform guestconfig.Platform, operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
 	ctx := request.Context()
-	target, err := resolveDiskContext(ctx, fsmaintenance.TargetSerial, blockDeviceWaitTimeout)
+	target, err := mounts.ResolveDisk(ctx, platform, fsmaintenance.TargetSerial, mounts.BlockDeviceWaitTimeout)
 	if err != nil {
 		return fsmaintenance.Result{Error: err.Error()}
 	}
@@ -88,7 +90,7 @@ func maintainFilesystem(operation fsmaintenance.Operation, request *http.Request
 	case fsmaintenance.OperationAddJournal:
 		result = checkedTool(ctx, target, fsmaintenance.Tune2fs, "-O", hasJournalFeature, target)
 	case fsmaintenance.OperationBuildErofs:
-		result = buildErofs(request, target)
+		result = buildErofs(platform, request, target)
 	case fsmaintenance.OperationCleanGPU:
 	}
 	syscall.Sync()
@@ -119,12 +121,12 @@ func checkedTool(ctx context.Context, target, name string, arguments ...string) 
 	return fsmaintenance.Result{}
 }
 
-func buildErofs(request *http.Request, target string) fsmaintenance.Result {
+func buildErofs(platform guestconfig.Platform, request *http.Request, target string) fsmaintenance.Result {
 	filesystemUUID, err := uuid.Parse(request.Header.Get(fsmaintenance.FilesystemUUIDHeader))
 	if err != nil {
 		return fsmaintenance.Result{Error: fmt.Sprintf("invalid filesystem UUID: %v", err)}
 	}
-	if err := mountMaintenanceScratch(request.Context()); err != nil {
+	if err := mountMaintenanceScratch(request.Context(), platform); err != nil {
 		return fsmaintenance.Result{Error: err.Error()}
 	}
 	exit, output, err := runTool(
@@ -132,7 +134,7 @@ func buildErofs(request *http.Request, target string) fsmaintenance.Result {
 		request.Body,
 		[]string{temporaryDirectoryEnv + maintenanceScratchMount},
 		fsmaintenance.MkfsErofs,
-		fsmaintenance.MkfsErofsTarArguments(filesystemUUID.String(), target)...,
+		fsmaintenance.MkfsErofsTarArguments(filesystemUUID.String(), target, !platform.HostProvided)...,
 	)
 	if err != nil || exit != 0 {
 		return toolFailure("build the EROFS filesystem", exit, output, err)
@@ -147,15 +149,14 @@ func buildErofs(request *http.Request, target string) fsmaintenance.Result {
 	return fsmaintenance.Result{ImageBytes: imageBytes}
 }
 
-func mountMaintenanceScratch(ctx context.Context) error {
-	scratch, err := resolveDiskContext(ctx, fsmaintenance.ScratchSerial, blockDeviceWaitTimeout)
-	if err != nil {
-		return err
-	}
+func mountMaintenanceScratch(ctx context.Context, platform guestconfig.Platform) error {
 	if err := os.MkdirAll(maintenanceScratchMount, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", maintenanceScratchMount, err)
 	}
-	return mount(scratch, maintenanceScratchMount, maintenanceFilesystem, maintenanceScratchFlags, "")
+	return mounts.MountDisk(ctx, platform, mounts.DiskMount{
+		Serial: fsmaintenance.ScratchSerial, Target: maintenanceScratchMount, Filesystem: mounts.Ext4Filesystem,
+		Flags: maintenanceScratchFlags, Timeout: mounts.BlockDeviceWaitTimeout,
+	})
 }
 
 func runTool(ctx context.Context, stdin io.Reader, environment []string, name string, arguments ...string) (int, string, error) {

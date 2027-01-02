@@ -70,12 +70,17 @@ interface EnvironmentFields {
 	env: string;
 	deployTarget: DeployTarget;
 	machineId: string | null;
+	acceptsContainerIsolation: boolean;
 	placement: PlacementPreferences;
 }
 
 type CopiedEnvironment = Pick<
 	EnvironmentFields,
-	'env' | 'deployTarget' | 'machineId' | 'placement'
+	| 'env'
+	| 'deployTarget'
+	| 'machineId'
+	| 'acceptsContainerIsolation'
+	| 'placement'
 >;
 
 @Injectable()
@@ -210,6 +215,7 @@ export class EnvironmentService {
 				env: '',
 				deployTarget: DeployTarget.AUTO,
 				machineId: null,
+				acceptsContainerIsolation: false,
 				placement: DEFAULT_PLACEMENT_PREFERENCES,
 			});
 		});
@@ -230,6 +236,7 @@ export class EnvironmentService {
 			env: '',
 			deployTarget: DeployTarget.AUTO,
 			machineId: null,
+			acceptsContainerIsolation: false,
 			placement: DEFAULT_PLACEMENT_PREFERENCES,
 		});
 	}
@@ -327,11 +334,13 @@ export class EnvironmentService {
 	}
 
 	private copied(source: Environment): CopiedEnvironment {
-		const { deployTarget, machineId, placement } = source;
+		const { deployTarget, machineId, acceptsContainerIsolation, placement } =
+			source;
 		return {
 			env: this.cipher.open(source),
 			deployTarget,
 			machineId,
+			acceptsContainerIsolation,
 			placement,
 		};
 	}

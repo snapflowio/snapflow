@@ -22,8 +22,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 )
 
@@ -31,7 +34,12 @@ const cgroupV2Root = "/sys/fs/cgroup"
 
 const (
 	kvmRemediation = "enable hardware virtualization (Intel VT-x or AMD-V) in the firmware and load KVM " +
-		"with `sudo modprobe kvm_intel` or `sudo modprobe kvm_amd`; cloud VMs need an instance type with nested virtualization"
+		"with `sudo modprobe kvm_intel` or `sudo modprobe kvm_amd`"
+	nestedRemediation = "ask the provider for nested virtualization or a plan that has it, or accept weaker isolation in gVisor containers " +
+		"by enrolling with `--accept-container-isolation`"
+	heldRemediation = "this machine holds workloads or volumes made for virtual machines; ask the provider to turn nested virtualization back on, " +
+		"or delete them before you accept container isolation"
+	architectureRemediation  = "use a machine whose kernel offers /dev/kvm; container isolation with gVisor runs on x86-64 machines only"
 	networkPolicyRemediation = "load nftables support with `sudo modprobe nf_tables` and run Snapflow as root"
 	ipv4Remediation          = "run `sudo sysctl --system` to apply /etc/sysctl.d/60-snapflow.conf, " +
 		"or set net.ipv4.ip_forward=1"
@@ -39,7 +47,7 @@ const (
 		"or `sudo dnf install e2fsprogs` (Fedora/RHEL)"
 	cgroupRemediation = "boot with the unified cgroup v2 hierarchy (systemd.unified_cgroup_hierarchy=1) so the cpu, " +
 		"memory and pids controllers are available; development containers must run with --cgroupns=host"
-	systemdRemediation = "run Snapflow on a systemd machine with D-Bus; every microVM runs in a transient systemd scope"
+	systemdRemediation = "run Snapflow on a systemd machine with D-Bus; every workload runs in a transient systemd scope"
 	reflinkRemediation = "place the runtime data directory on XFS (reflink=1) or Btrfs for faster workload starts and backups; " +
 		"on other filesystems every volume backup pauses the writes of the workload while the whole volume is read, " +
 		"which takes minutes for a large database"
@@ -48,26 +56,51 @@ const (
 	networkPolicyDetail = "nftables is available for workload network isolation"
 	ipv4Detail          = "net.ipv4.ip_forward=1 lets workload traffic reach the uplink"
 	ext4ToolsDetail     = "mkfs.ext4 is installed"
-	cgroupDetail        = "cgroup v2 can limit every microVM's CPU, memory and processes"
-	systemdDetail       = "systemd places every microVM in its own resource-limited scope"
+	cgroupDetail        = "cgroup v2 can limit every workload's CPU, memory and processes"
+	systemdDetail       = "systemd places every workload in its own resource-limited scope"
 	reflinkDetail       = "copy-on-write clones are available for prepared workload templates and volume backups"
 )
 
 var errDataDirPending = errors.New("checked once the runtime data directory exists")
 
-func (report *Report) checkMachine(ctx context.Context) {
-	report.applyRequirements(machineRequirements(ctx, report.DataDir))
-	report.HypervisorAvailable = report.met(RequirementKVM)
+func (report *Report) checkMachine(ctx context.Context, config Config) {
+	report.applyRequirements(machineRequirements(ctx, config))
+	report.HypervisorAvailable = report.met(isolationRequirement(config).check)
 	report.CgroupV2Available = report.passes(checkCgroupV2())
 	report.warn(checkDataDirStorage(report.DataDir))
 	report.warn(CheckTransparentHugePages())
+	if config.Isolation == microvm.IsolationGVisor {
+		return
+	}
 	report.SnapshotAvailable = report.passes(CheckSnapshots(report.DataDir))
 	report.TemplateAvailable = report.SnapshotAvailable && report.met(RequirementReflink)
 }
 
-func machineRequirements(ctx context.Context, dataDir string) []Requirement {
+func isolationRequirement(config Config) requirementCheck {
+	if config.Isolation == microvm.IsolationGVisor {
+		return requirementCheck{
+			check: RequirementGVisor, required: true, detail: gvisorDetail, remediation: gvisorRemediation, run: checkGVisor,
+		}
+	}
+	return requirementCheck{check: RequirementKVM, required: true, detail: kvmDetail, remediation: virtualizationRemediation(config.DataDir), run: CheckKVM}
+}
+
+func virtualizationRemediation(dataDir string) string {
+	if runtime.GOARCH != containerArchitecture {
+		return architectureRemediation
+	}
+	if lacking, err := LacksNestedVirtualization(); err != nil || !lacking {
+		return kvmRemediation
+	}
+	if held, err := datadir.New(dataDir).HoldsWorkloads(); err == nil && held {
+		return heldRemediation
+	}
+	return nestedRemediation
+}
+
+func machineRequirements(ctx context.Context, config Config) []Requirement {
 	return evaluate([]requirementCheck{
-		{check: RequirementKVM, required: true, detail: kvmDetail, remediation: kvmRemediation, run: CheckKVM},
+		isolationRequirement(config),
 		{check: RequirementKernel, required: true, detail: kernelDetail(), remediation: kernelRemediation(), run: CheckKernel},
 		{
 			check: RequirementNetworkPolicy, required: true, detail: networkPolicyDetail,
@@ -85,17 +118,17 @@ func machineRequirements(ctx context.Context, dataDir string) []Requirement {
 		},
 		{
 			check: RequirementReflink, detail: reflinkDetail, remediation: reflinkRemediation,
-			run: func() error { return checkExistingTemplateClones(dataDir) },
+			run: func() error { return checkExistingTemplateClones(config.DataDir) },
 		},
 	})
 }
 
 func kernelDetail() string {
-	return fmt.Sprintf("Linux %d.%d+ runs the pinned Cloud Hypervisor release", MinimumKernelMajor, MinimumKernelMinor)
+	return fmt.Sprintf("Linux %d.%d+ runs the pinned workload engine", MinimumKernelMajor, MinimumKernelMinor)
 }
 
 func kernelRemediation() string {
-	return fmt.Sprintf("upgrade the machine to Linux %d.%d or newer; Cloud Hypervisor refuses older kernels",
+	return fmt.Sprintf("upgrade the machine to Linux %d.%d or newer; the workload engine refuses older kernels",
 		MinimumKernelMajor, MinimumKernelMinor)
 }
 

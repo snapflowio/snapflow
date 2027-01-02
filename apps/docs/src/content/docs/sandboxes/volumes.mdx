@@ -110,7 +110,7 @@ With scheduled backups on, Snapflow copies the volume to Snapflow storage on a s
 
 On some machines, a backup pauses writes to the volume while Snapflow reads it. `backupPausesWrites` is `true` for those volumes, and the dashboard shows a notice.
 
-When a volume's disk is gone from its machine, its state becomes `released` and its data is only in the backup. Restore it when no sandbox mounts it. Snapflow restores it onto a machine with room, and later sandboxes that mount it run there.
+When a volume's disk is gone from its machine, its state becomes `released` and its data is only in the backup. Restore it when no sandbox mounts it. Snapflow restores it onto a machine with room, and later sandboxes that mount it run there. A machine with container isolation restores only [volumes it wrote itself](/docs/concepts/security-and-isolation/#volumes-and-container-isolation).
 
 <Methods>
 <Method slot="dashboard">

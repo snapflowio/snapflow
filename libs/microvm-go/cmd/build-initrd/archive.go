@@ -15,6 +15,7 @@
 package main
 
 import (
+	"compress/gzip"
 	"errors"
 	"fmt"
 	"io"
@@ -22,6 +23,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/snapflowio/microvm-go/internal/fs/cpio"
 	"github.com/snapflowio/microvm-go/internal/fs/fsmaintenance"
 )
 
@@ -39,11 +41,11 @@ func writeInitrd(output io.Writer, guestInit []byte, tools []guestTool) error {
 	if err := validateTools(tools); err != nil {
 		return err
 	}
-	cpio, closeGzip := newCpioGzipWriter(output)
-	if err := writeArchive(cpio, guestInit, tools); err != nil {
-		return errors.Join(err, closeGzip())
+	compressed := gzip.NewWriter(output)
+	if err := writeArchive(cpio.NewWriter(compressed), guestInit, tools); err != nil {
+		return errors.Join(err, compressed.Close())
 	}
-	if err := closeGzip(); err != nil {
+	if err := compressed.Close(); err != nil {
 		return fmt.Errorf("close initrd gzip stream: %w", err)
 	}
 	return nil
@@ -66,25 +68,25 @@ func validateTools(tools []guestTool) error {
 	return nil
 }
 
-func writeArchive(cpio *cpioWriter, guestInit []byte, tools []guestTool) error {
+func writeArchive(archive *cpio.Writer, guestInit []byte, tools []guestTool) error {
 	toolsDirectory := strings.TrimPrefix(fsmaintenance.ToolsDirectory, "/")
 	for _, directory := range []string{
 		toolsDirectory, "dev", "dev/pts", "dev/shm", "mnt",
 		"proc", "run", "sys", "tmp",
 	} {
-		if err := cpio.dir(directory, initrdEntryMode); err != nil {
+		if err := archive.Directory(directory, initrdEntryMode); err != nil {
 			return fmt.Errorf("write initrd directory %s: %w", directory, err)
 		}
 	}
-	if err := cpio.file("init", initrdEntryMode, guestInit); err != nil {
+	if err := archive.File("init", initrdEntryMode, guestInit); err != nil {
 		return fmt.Errorf("write initrd init: %w", err)
 	}
 	for _, tool := range tools {
-		if err := cpio.file(path.Join(toolsDirectory, tool.Name), initrdEntryMode, tool.Executable); err != nil {
+		if err := archive.File(path.Join(toolsDirectory, tool.Name), initrdEntryMode, tool.Executable); err != nil {
 			return fmt.Errorf("write initrd tool %s: %w", tool.Name, err)
 		}
 	}
-	if err := cpio.trailer(); err != nil {
+	if err := archive.Close(); err != nil {
 		return fmt.Errorf("write initrd trailer: %w", err)
 	}
 	return nil

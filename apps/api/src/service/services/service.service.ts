@@ -189,11 +189,13 @@ export class ServiceService {
 			{
 				deployTarget: service.deployTargetOverride,
 				machineId: service.machineId,
+				acceptsContainerIsolation: service.acceptsContainerIsolation,
 			},
 			change
 		);
 		service.deployTargetOverride = next.deployTarget;
 		service.machineId = next.machineId;
+		service.acceptsContainerIsolation = next.acceptsContainerIsolation;
 	}
 
 	private async assertNameFree(

@@ -133,7 +133,7 @@ func (tree ReleaseTree) Prune(inUse []string, keep ...string) error {
 		if _, kept := retained[entry.Name()]; kept || !prunable(entry.Name()) {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(releasesRoot, entry.Name())); err != nil {
+		if err := release.Discard(filepath.Join(releasesRoot, entry.Name())); err != nil {
 			return fmt.Errorf("remove inactive release %q: %w", entry.Name(), err)
 		}
 	}

@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/moby/buildkit/client"
+	"github.com/snapflowio/microvm-go/internal/builds/builder"
 )
 
 const exportVertexPrefix = "exporting to "
@@ -29,7 +30,7 @@ type buildPhases struct {
 	context     time.Duration
 	builder     time.Duration
 	cold        bool
-	vm          Phases
+	vm          builder.Phases
 	daemonReady time.Duration
 	solve       time.Duration
 	export      time.Duration

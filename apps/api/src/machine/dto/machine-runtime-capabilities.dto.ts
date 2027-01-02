@@ -43,10 +43,10 @@ export const machineRuntimeCapabilitiesSchema = contract(
 	z.strictObject({
 		hypervisorKind: machineHypervisorKindSchema.meta({
 			description:
-				'Hypervisor the machine runs its VMs on: kvm on Linux, hyper-v on Windows (beta)',
+				'What isolates the workloads of the machine: virtual machines with kvm on Linux or hyper-v on Windows (beta), or containers with gvisor on a Linux server without hardware virtualization',
 		}),
 		hypervisorAvailable: z.boolean().meta({
-			description: 'Whether the hypervisor accepts VMs on this machine',
+			description: 'Whether the machine can start isolated workloads now',
 		}),
 		hypervisorVersion: z
 			.string()
@@ -55,10 +55,11 @@ export const machineRuntimeCapabilitiesSchema = contract(
 			.optional()
 			.meta({
 				description:
-					'Cloud Hypervisor version on Linux; the full OS build with its update revision on Windows',
+					'Cloud Hypervisor or gVisor version on Linux; the full OS build with its update revision on Windows',
 			}),
 		hypervisorIdentity: z.string().meta({
-			description: 'Verified SHA-256 identity of the hypervisor binary',
+			description:
+				'Verified SHA-256 identity of the hypervisor or gVisor binary',
 		}),
 		cgroupV2Available: z.boolean(),
 		machineReleaseVersion: z.string(),

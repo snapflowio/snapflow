@@ -14,8 +14,12 @@
 
 package instances
 
-import "context"
+import (
+	"context"
 
-func (m *Manager) lockForkMutation(ctx context.Context, sourceID, targetID string) (*lockGuard, error) {
+	"github.com/snapflowio/microvm-go/internal/instances/locks"
+)
+
+func (m *Manager) lockForkMutation(ctx context.Context, sourceID, targetID string) (*locks.LockGuard, error) {
 	return m.lifecycle.LockMany(ctx, sourceID, targetID)
 }

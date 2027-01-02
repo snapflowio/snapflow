@@ -62,13 +62,21 @@ You pinned the sandbox to one [machine](/docs/get-started/glossary/#machine) wit
 | The chosen machine is not offered for rent. | The machine is not listed, or your own organization hosts it |
 | The host of the chosen machine has reached its limit for rentals now. | The host reached the limit Snapflow sets on rentals for one host |
 
+These reasons in the error's `reason` field are about what the machine can run, so waiting does not help:
+
+| Reason | Cause | What to do |
+|---|---|---|
+| `isolation_not_allowed` | The machine uses [container isolation](/docs/concepts/security-and-isolation/#container-isolation) and the placement does not allow it | Choose a machine that runs virtual machines, or allow container isolation |
+| `volume_not_accepted` | The machine uses container isolation, and it takes only [volumes it wrote itself](/docs/concepts/security-and-isolation/#volumes-and-container-isolation) | Choose a machine that runs virtual machines |
+| `missing_feature` | The machine lacks a feature the sandbox needs, such as Docker on a machine with container isolation | Choose a machine that runs virtual machines |
+
 **Fix:** the SDK throws `SnapflowMachineUnavailableError`. Its `alternatives` lists other machines that match, with their price. Retry with one of them as `placement.machineId`, or leave `machineId` out so Snapflow picks a machine. In the dashboard, select **Browse listings** to pick another machine.
 
 <CodeSample id="troubleshooting/handle-errors" />
 
 ## No machine has room for this now
 
-The error code is `no_available_machine`, with HTTP status 400. The message names the filters that found nothing, such as the locations or GPU types. It ends with "Pick another listing, widen the location, price or GPU filters, or try again in a few minutes."
+The error code is `no_available_machine`, with HTTP status 400. The message names the filters that found nothing, such as the locations or GPU types. It ends with what to try next, such as widening the location, price or GPU filters. It names container isolation only when allowing it can help.
 
 **Cause:** no machine that matches the [placement](/docs/get-started/glossary/#placement) has free capacity now.
 

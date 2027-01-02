@@ -63,6 +63,17 @@ The Apache License 2.0 text is reproduced in [Apache License 2.0](#apache-licens
 The static binary links musl libc (MIT) and the Rust crates recorded in the
 upstream `Cargo.lock` at the tag above.
 
+## gVisor release-20261231.0
+
+- Upstream: https://github.com/google/gvisor/releases/tag/release-20261231.0
+- License: Apache-2.0
+- Files: `runsc` and the programs in `gvisor-bin`
+
+The Snapflow package does not contain gVisor. On an x86_64 Linux server without
+nested virtualization whose host accepted container isolation, Snapflow
+downloads this release from upstream, checks it against a pinned SHA-256 digest
+and checks the installed files again each time the service starts.
+
 ## NVIDIA driver 620.85.02 (GPU driver disk)
 
 - Upstream: https://download.nvidia.com/XFree86/Linux-x86_64/620.85.02/

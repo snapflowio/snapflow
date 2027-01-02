@@ -29,6 +29,7 @@ import {
 	formatGpu,
 	GPU_CONNECTION_INFO,
 	GPU_CONNECTION_LABELS,
+	isolationCopy,
 	MACHINE_CATEGORY_LABELS,
 } from '#lib/features/listings/lib/listing-format.ts';
 import { ListingPage } from '#lib/features/listings/lib/listing-navigation.ts';
@@ -38,6 +39,7 @@ import { formatBasisPointsPercent, formatDateTime } from '#lib/utils/format.ts';
 
 const detail = getListingDetail();
 const listing = $derived(detail.loaded);
+const isolation = $derived(isolationCopy(listing.containerIsolation));
 const specs = $derived([
 	{ label: 'CPU', value: formatCpu(listing.vcpu, listing.cpuModel) },
 	{ label: 'Memory', value: `${listing.memoryGiB} GiB` },
@@ -69,6 +71,9 @@ const specs = $derived([
 			{#each specs as spec (spec.label)}
 				<SettingsRow label={spec.label}>{spec.value}</SettingsRow>
 			{/each}
+			<SettingsRow label="Isolation" info={isolation.info}>
+				{isolation.label}
+			</SettingsRow>
 			{#if listing.gpuConnection}
 				<SettingsRow
 					label="GPU connection"

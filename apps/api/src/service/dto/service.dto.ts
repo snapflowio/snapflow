@@ -17,6 +17,7 @@ import { serviceStatusSchema } from '@snapflow/schemas/service/enums/service-sta
 import * as z from 'zod';
 import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import { placementPreferencesSchema } from '../../environment/dto/fields/placement-preferences.field';
+import { placedMachineRuntimeSchema } from '../../machine/dto/placed-machine-runtime.dto';
 import { cpuClassSchema } from '../../machine/enums/cpu-class.enum';
 import type { Service } from '../entities/service.entity';
 
@@ -71,6 +72,10 @@ export const serviceSchema = contract(
 			description:
 				'Machine the service runs on now; null when it has no replica on a machine',
 		}),
+		machineRuntime: placedMachineRuntimeSchema.nullable().meta({
+			description:
+				'How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it',
+		}),
 		placementOverride: placementPreferencesSchema.nullable(),
 		resources: serviceResourcesSchema,
 		replicas: z.int(),
@@ -101,6 +106,7 @@ export function toServiceDto(service: Service): ServiceDto {
 		deployTargetOverride: service.deployTargetOverride,
 		machineId: service.machineId,
 		runningMachineId: service.runningMachineId,
+		machineRuntime: service.machineRuntime,
 		stateReason: service.stateReason,
 		placementOverride: service.placementOverride,
 		resources: {

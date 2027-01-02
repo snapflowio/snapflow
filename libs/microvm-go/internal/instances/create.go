@@ -29,6 +29,8 @@ import (
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/rollback"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/templates"
 	"github.com/snapflowio/microvm-go/internal/vm"
@@ -167,7 +169,7 @@ func (m *Manager) createLocked(ctx context.Context, request microvm.CreateReques
 		return "", err
 	}
 	defer reservation.Finish()
-	transaction := newRollbackTransaction()
+	transaction := rollback.NewTransaction()
 	defer func() {
 		if rollbackErr := transaction.Rollback(ctx); rollbackErr != nil {
 			returnErr = errors.Join(returnErr, rollbackErr)
@@ -222,7 +224,7 @@ func (m *Manager) createLocked(ctx context.Context, request microvm.CreateReques
 
 func (m *Manager) prepareCreateInstance(
 	ctx context.Context,
-	transaction *rollbackTransaction,
+	transaction *rollback.Transaction,
 	spec createSpec,
 	preparation *vm.PhaseTimer,
 ) (instancestore.Record, vm.Assets, error) {
@@ -236,7 +238,7 @@ func (m *Manager) prepareCreateInstance(
 	return metadata, assets, nil
 }
 
-func (m *Manager) deferPreparedResources(transaction *rollbackTransaction, metadata *instancestore.Record) error {
+func (m *Manager) deferPreparedResources(transaction *rollback.Transaction, metadata *instancestore.Record) error {
 	if len(metadata.GPUAssignments) > 0 {
 		if err := transaction.Defer("instance GPU lease", func(rollbackCtx context.Context) error {
 			return m.releaseGPUDevices(rollbackCtx, metadata)
@@ -251,9 +253,9 @@ func (m *Manager) deferPreparedResources(transaction *rollbackTransaction, metad
 			return err
 		}
 	}
-	if len(mountedVolumes(metadata.VolumeAttachments)) > 0 {
+	if len(records.MountedVolumes(metadata.VolumeAttachments)) > 0 {
 		if err := transaction.Defer("instance volumes", func(rollbackCtx context.Context) error {
-			return m.volumes.DetachAll(rollbackCtx, metadata.ID, mountedVolumes(metadata.VolumeAttachments))
+			return m.volumes.DetachAll(rollbackCtx, metadata.ID, records.MountedVolumes(metadata.VolumeAttachments))
 		}); err != nil {
 			return err
 		}
@@ -302,7 +304,7 @@ func (m *Manager) existingCreate(ctx context.Context, request microvm.CreateRequ
 	if request.InitialState == microvm.InitialStateStopped && metadata.State == microvm.StateStopped {
 		return metadata.ID, true, nil
 	}
-	if metadata.State != microvm.StateStarted || !m.launcher.VM(vmSpec(metadata)).Running(ctx) {
+	if metadata.State != microvm.StateStarted || !m.launcher.VM(records.VMSpec(metadata)).Running(ctx) {
 		return "", true, microvm.Errorf(
 			microvm.CodeCreateIncomplete,
 			operationCreate,

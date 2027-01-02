@@ -18,16 +18,16 @@ package cloudhypervisor
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 
-	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/topology"
 	"github.com/snapflowio/microvm-go/internal/vmm"
+	"github.com/snapflowio/microvm-go/internal/vmm/jailed"
 )
 
 const (
@@ -38,79 +38,41 @@ const (
 	vfioControlDevice  = "/dev/vfio/vfio"
 	vfioGroupDirectory = "/dev/vfio"
 	iommuGroupLink     = "iommu_group"
-	createdLogFileMode = 0o600
+	apiSocketFDPrefix  = "fd="
 )
+
+type launchSpec struct {
+	Arguments  []string
+	ReadOnly   []string
+	Sysfs      bool
+	Initialize func() error
+}
 
 func baseDevices() []string {
 	return []string{"/dev/kvm", "/dev/net/tun", "/dev/urandom"}
 }
 
-func startJailed(ctx context.Context, cfg vmm.Config, spec launchSpec, output, apiSocket *os.File) (*exec.Cmd, error) {
+func launch(ctx context.Context, cfg vmm.Config, spec launchSpec) (vmm.Process, error) {
 	jailSpec, err := jailSpec(cfg, spec)
 	if err != nil {
-		return nil, err
+		return vmm.Process{}, err
 	}
-	command, err := jail.Command(ctx, jailSpec, output)
-	if err != nil {
-		return nil, err
-	}
-	launch, err := jail.Start(command, jailSpec, apiSocket)
-	if err != nil {
-		return nil, err
-	}
-	limits := vmmDiskLimits(cfg)
-	limits.CPUs = cfg.VCPUs
-	limits.OfferedCPUs = cfg.OfferedVCPUs
-	limits.Share = cfg.CPUShare
-	memoryThrottleBytes := uint64(cfg.MemoryBytes + admission.VMMemoryOverhead(cfg.MemoryBytes))
-	limits.MemoryBytes = memoryThrottleBytes + vmm.PageCacheHeadroomBytes
-	limits.MemoryThrottleBytes = memoryThrottleBytes
-	limits.Tasks = uint64(vmmTasksBase + cfg.VCPUs*vmmTasksPerVCPU)
-	if cfg.Background {
-		limits.CPUWeight = vmm.BackgroundCPUWeight
-	}
-	if err := jail.Place(ctx, cfg.ID, command.Process.Pid, limits, cfg.Logger); err != nil {
-		return nil, errors.Join(err, launch.Abandon(), killJailInit(command), command.Wait())
-	}
-	if err := launch.Exec(ctx, cfg.Logger); err != nil {
-		return nil, errors.Join(err, killJailInit(command), command.Wait())
-	}
-	return command, nil
+	return jailed.Launch(ctx, jailed.Request{
+		Name: vmmName, Config: cfg, Jail: jailSpec,
+		Tasks: uint64(vmmTasksBase + cfg.VCPUs*vmmTasksPerVCPU), OwnKernel: true, Initialize: spec.Initialize,
+	})
 }
 
-func killJailInit(command *exec.Cmd) error {
-	if err := command.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
-		return err
-	}
-	return nil
-}
-
-func vmmDiskLimits(cfg vmm.Config) jail.Limits {
-	paths := []string{cfg.Jail.Root}
-	for _, disk := range cfg.Disks {
-		paths = append(paths, disk.Path)
-	}
-	return jail.Limits{
-		DiskPaths:               paths,
-		DiskBytesPerSecond:      cfg.DiskBytesPerSecond(),
-		DiskOperationsPerSecond: cfg.DiskOperationsPerSecond(),
-	}
-}
-
-func LiftDiskWriteLimits(ctx context.Context, id string) error {
-	return jail.SetDiskWriteLimits(ctx, id, jail.Limits{})
-}
-
-func RestoreDiskWriteLimits(ctx context.Context, cfg vmm.Config) error {
-	return jail.SetDiskWriteLimits(ctx, cfg.ID, vmmDiskLimits(cfg))
+func apiSocketArgument() string {
+	return apiSocketFDPrefix + strconv.Itoa(jail.APISocketFileDescriptor)
 }
 
 func jailSpec(cfg vmm.Config, spec launchSpec) (jail.Spec, error) {
-	if err := ensureFiles(cfg.SerialLogPath); err != nil {
+	if err := jailed.EnsureFiles(cfg.SerialLogPath); err != nil {
 		return jail.Spec{}, err
 	}
-	readOnly := slices.Concat(cfg.Jail.ReadOnly, spec.ReadOnly, nonEmpty(cfg.KernelPath, cfg.InitrdPath))
-	writable := slices.Concat(cfg.Jail.Writable, nonEmpty(cfg.SerialLogPath))
+	readOnly := slices.Concat(cfg.Jail.ReadOnly, spec.ReadOnly, jailed.NonEmpty(cfg.KernelPath, cfg.InitrdPath))
+	writable := slices.Concat(cfg.Jail.Writable, jailed.NonEmpty(cfg.SerialLogPath))
 	for _, disk := range cfg.Disks {
 		if disk.Readonly && !disk.Private {
 			readOnly = append(readOnly, disk.Path)
@@ -122,7 +84,7 @@ func jailSpec(cfg vmm.Config, spec launchSpec) (jail.Spec, error) {
 	if err != nil {
 		return jail.Spec{}, err
 	}
-	scheduled, err := jail.CoreScheduling()
+	scheduled, err := topology.CoreScheduling()
 	if err != nil {
 		return jail.Spec{}, err
 	}
@@ -133,7 +95,7 @@ func jailSpec(cfg vmm.Config, spec launchSpec) (jail.Spec, error) {
 	return jail.Spec{
 		ID: cfg.ID, Root: cfg.Jail.Root, UID: cfg.Jail.UID, GID: cfg.Jail.GID,
 		Executable: cfg.Binary, Arguments: spec.Arguments,
-		ReadOnly: cleanPaths(readOnly), Writable: cleanPaths(writable),
+		ReadOnly: jailed.CleanPaths(readOnly), Writable: jailed.CleanPaths(writable),
 		Devices: append(baseDevices(), devices...), Sysfs: spec.Sysfs,
 		NetworkNamespace:  cfg.NetworkNamespace,
 		OpenFiles:         vmmOpenFileLimit,
@@ -159,30 +121,4 @@ func vfioDevices(pciDevices []string) ([]string, error) {
 		}
 	}
 	return devices, nil
-}
-
-func ensureFiles(paths ...string) error {
-	for _, path := range nonEmpty(paths...) {
-		file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, createdLogFileMode)
-		if err != nil {
-			return fmt.Errorf("create %s: %w", path, err)
-		}
-		if err := file.Close(); err != nil {
-			return fmt.Errorf("close %s: %w", path, err)
-		}
-	}
-	return nil
-}
-
-func nonEmpty(values ...string) []string {
-	return slices.DeleteFunc(slices.Clone(values), func(value string) bool { return value == "" })
-}
-
-func cleanPaths(paths []string) []string {
-	cleaned := make([]string, 0, len(paths))
-	for _, path := range paths {
-		cleaned = append(cleaned, filepath.Clean(path))
-	}
-	slices.Sort(cleaned)
-	return slices.Compact(cleaned)
 }

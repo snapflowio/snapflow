@@ -21,15 +21,16 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
 func (m *Manager) drainWorkload(ctx context.Context, metadata instancestore.Record, options microvm.StopRequest) (*guest.Termination, error) {
-	if !controlPlaneManaged(metadata) {
+	if !records.ControlPlaneManaged(metadata) {
 		return nil, nil
 	}
 	grace := options.PodGrace(metadata.RawRequest.Pod)
-	instance := m.launcher.VM(vmSpec(metadata))
+	instance := m.launcher.VM(records.VMSpec(metadata))
 	termination, err := instance.DrainWorkload(ctx, guest.WorkloadStopRequest{
 		GraceSeconds: int(grace / time.Second),
 		Explicit:     options.GracePeriod != nil,
@@ -48,10 +49,10 @@ func (m *Manager) drainWorkload(ctx context.Context, metadata instancestore.Reco
 }
 
 func (m *Manager) forceKillWorkload(ctx context.Context, metadata instancestore.Record, runtimeState microvm.State) {
-	if !controlPlaneManaged(metadata) || runtimeState != microvm.StateStarted {
+	if !records.ControlPlaneManaged(metadata) || runtimeState != microvm.StateStarted {
 		return
 	}
-	instance := m.launcher.VM(vmSpec(metadata))
+	instance := m.launcher.VM(records.VMSpec(metadata))
 	if !instance.Running(ctx) {
 		return
 	}

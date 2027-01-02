@@ -87,12 +87,50 @@ export const MACHINE_UNAVAILABLE_REASON_LABELS: Record<
 	[MachineUnavailableReason.ExposureLimited]: 'At its exposure limit',
 	[MachineUnavailableReason.OutsidePlacementPolicy]:
 		"Outside the project's placement rules",
+	[MachineUnavailableReason.IsolationNotAllowed]:
+		'Container isolation is not allowed',
 	[MachineUnavailableReason.VolumeElsewhere]: 'Its volume is elsewhere',
+	[MachineUnavailableReason.VolumeNotAccepted]:
+		'Takes only volumes it wrote itself',
+	[MachineUnavailableReason.MissingFeature]:
+		'Lacks a capability you chose, such as Docker',
 	[MachineUnavailableReason.GpuOnly]: 'Takes only GPU work',
 	[MachineUnavailableReason.InterruptibleOnly]:
 		'Its GPU takes only interruptible work',
 	[MachineUnavailableReason.GpuStopped]: 'The host stopped renting its GPU',
 };
+
+export interface IsolationCopy {
+	label: string;
+	info: string;
+}
+
+export const VIRTUAL_MACHINE_ISOLATION_LABEL = 'Virtual machines';
+export const CONTAINER_ISOLATION_LABEL = 'Container isolation';
+export const ALLOW_CONTAINER_ISOLATION_LABEL = 'Allow container isolation';
+export const CONTAINER_ISOLATION_LIMITS =
+	'GPUs, Docker inside a sandbox, pausing and forking do not work with container isolation, and a machine takes only volumes it wrote itself.';
+export const CONTAINER_ISOLATION_INFO = `This machine has no hardware virtualization. Your work runs in gVisor containers next to the work of other customers, not in its own virtual machine. That is weaker isolation. ${CONTAINER_ISOLATION_LIMITS}`;
+
+const VIRTUAL_MACHINE_ISOLATION: IsolationCopy = {
+	label: VIRTUAL_MACHINE_ISOLATION_LABEL,
+	info: 'Every workload runs in its own virtual machine with its own kernel.',
+};
+const CONTAINER_ISOLATION: IsolationCopy = {
+	label: CONTAINER_ISOLATION_LABEL,
+	info: CONTAINER_ISOLATION_INFO,
+};
+const UNREPORTED_ISOLATION: IsolationCopy = {
+	label: 'Not reported yet',
+	info: 'The machine has not reported yet how it isolates workloads.',
+};
+
+export function isolationCopy(
+	containerIsolation: boolean | null
+): IsolationCopy {
+	if (containerIsolation === null) return UNREPORTED_ISOLATION;
+	return containerIsolation ? CONTAINER_ISOLATION : VIRTUAL_MACHINE_ISOLATION;
+}
 
 export const GPU_CONNECTION_LABELS: Readonly<Record<GpuConnection, string>> = {
 	[GpuConnection.Shared]: 'Shared card',

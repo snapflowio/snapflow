@@ -129,7 +129,7 @@ You can change or withdraw your choice at any time through "Cookie settings" in 
 
 ## Data Security {#data-security}
 
-We protect personal data with technical and organizational measures, including encryption in transit, encryption of secrets, credentials, tax IDs, taxpayer identification numbers and backups at rest, access controls, passkeys and two-factor authentication, rate limits and monitoring. Workloads run in hardware-isolated virtual machines with resource limits and network controls. No system is completely secure. In particular, a Host operating a machine can technically access the Workloads running on it, as explained in "Workloads on Hosts' Machines".
+We protect personal data with technical and organizational measures, including encryption in transit, encryption of secrets, credentials, tax IDs, taxpayer identification numbers and backups at rest, access controls, passkeys and two-factor authentication, rate limits and monitoring. Workloads run in hardware-isolated virtual machines or, only where the customer allows container isolation or chooses a machine that uses it, in gVisor sandboxes that share the machine's Linux kernel, which is weaker isolation. Both have resource limits and network controls. No system is completely secure. In particular, a Host operating a machine can technically access the Workloads running on it, as explained in "Workloads on Hosts' Machines".
 
 ## Data Retention {#data-retention}
 

@@ -28,7 +28,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
-	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/microvm-go/internal/volumes/backup"
 )
 
 const (
@@ -39,24 +39,6 @@ const (
 
 type Holder interface {
 	HoldInstance(ctx context.Context, instanceID string, use func(instance Instance, state microvm.State) error) error
-}
-
-type backupWork struct {
-	volumeID             string
-	artifactID           string
-	packUpload           microvm.ObjectUpload
-	manifestUploadURL    func() string
-	dataKey              string
-	base                 *microvm.VolumeBackupObject
-	attachmentGeneration uint64
-	fencingToken         string
-	backupGeneration     uint64
-	volumeSizeBytes      int64
-	workDir              string
-	sourcePath           string
-	baseEntries          map[int64]BackupEntry
-	scratchLimitBytes    int64
-	changes              *volumeChanges
 }
 
 func (m *Manager) BackUpAttached(ctx context.Context, instanceID string, request microvm.VolumeBackupRequest) (results []microvm.VolumeBackupResult, returnErr error) {
@@ -80,7 +62,7 @@ func (m *Manager) BackUpAttached(ctx context.Context, instanceID string, request
 	if err != nil {
 		return nil, err
 	}
-	return publishAll(work, func(item *backupWork) (Published, error) { return remote.publishBackup(ctx, item) })
+	return publishAll(work, func(item *backup.Work) (backup.Published, error) { return remote.PublishBackup(ctx, item) })
 }
 
 func (m *Manager) BackUpDetached(ctx context.Context, request microvm.VolumeBackupRequest) (results []microvm.VolumeBackupResult, returnErr error) {
@@ -97,51 +79,52 @@ func (m *Manager) BackUpDetached(ctx context.Context, request microvm.VolumeBack
 	if err := m.createCaptureWorkspaces(work); err != nil {
 		return nil, err
 	}
-	return publishAll(work, func(item *backupWork) (Published, error) { return m.publishDetached(ctx, remote, item) })
+	return publishAll(work, func(item *backup.Work) (backup.Published, error) { return m.publishDetached(ctx, remote, item) })
 }
 
-func (m *Manager) prepareBackup(ctx context.Context, items []microvm.VolumeBackupItem) ([]*backupWork, backupRemote, error) {
+func (m *Manager) prepareBackup(ctx context.Context, items []microvm.VolumeBackupItem) ([]*backup.Work, backup.Remote, error) {
 	work, err := m.newBackupWork(ctx, items)
 	if err != nil {
-		return nil, backupRemote{}, err
+		return nil, backup.Remote{}, err
 	}
-	remote := newBackupRemote(m.transfers)
-	return work, remote, remote.loadBases(ctx, work)
+	remote := backup.NewRemote(m.transfers, m.features.HostMountedDisks)
+	return work, remote, remote.LoadBases(ctx, work)
 }
 
-func (m *Manager) publishDetached(ctx context.Context, remote backupRemote, item *backupWork) (published Published, err error) {
-	err = m.lock(item.volumeID).readUntilNeeded(ctx, func(ctx context.Context) error {
-		volume, err := m.load(item.volumeID)
+func (m *Manager) publishDetached(ctx context.Context, remote backup.Remote, item *backup.Work) (published backup.Published, err error) {
+	err = m.lock(item.VolumeID).readUntilNeeded(ctx, func(ctx context.Context) error {
+		volume, err := m.load(item.VolumeID)
 		if err != nil {
 			return err
 		}
 		if volume.Attachment != nil {
 			return ErrInUse
 		}
-		item.volumeSizeBytes = volume.SizeGiB * units.GiB
-		item.sourcePath = m.paths.VolumeData(item.volumeID)
-		published, err = remote.publishBackup(ctx, item)
+		item.VolumeSizeBytes = volume.SizeGiB * units.GiB
+		item.SourcePath = m.paths.VolumeData(item.VolumeID)
+		published, err = remote.PublishBackup(ctx, item)
 		return err
 	})
 	return published, err
 }
 
-func publishAll(work []*backupWork, publish func(*backupWork) (Published, error)) ([]microvm.VolumeBackupResult, error) {
+func publishAll(work []*backup.Work, publish func(*backup.Work) (backup.Published, error)) ([]microvm.VolumeBackupResult, error) {
 	results := make([]microvm.VolumeBackupResult, 0, len(work))
 	for _, item := range work {
 		published, err := publish(item)
 		if err != nil {
-			return nil, fmt.Errorf("publish volume %s backup: %w", item.volumeID, err)
+			return nil, fmt.Errorf("publish volume %s backup: %w", item.VolumeID, err)
 		}
 		results = append(results, microvm.VolumeBackupResult{
-			VolumeID:         item.volumeID,
-			ArtifactID:       item.artifactID,
-			BackupGeneration: item.backupGeneration,
+			VolumeID:         item.VolumeID,
+			ArtifactID:       item.ArtifactID,
+			BackupGeneration: item.BackupGeneration,
 			VolumeBackupStats: microvm.VolumeBackupStats{
 				VolumeSizeBytes:       published.VolumeSizeBytes,
 				PackSizeBytes:         published.PackSizeBytes,
 				ManifestSizeBytes:     published.ManifestSizeBytes,
 				ChangedBytes:          published.ChangedBytes,
+				HostMounted:           published.HostMounted,
 				ReferencedArtifactIDs: published.ReferencedArtifactIDs,
 			},
 		})
@@ -149,28 +132,10 @@ func publishAll(work []*backupWork, publish func(*backupWork) (Published, error)
 	return results, nil
 }
 
-func backupObject(object microvm.VolumeBackupObject) Object {
-	return Object{ArtifactID: object.ArtifactID, URL: object.CurrentURL, DataKey: object.DataKey}
-}
-
-func objectUploadTarget(upload microvm.ObjectUpload) transfer.UploadTarget {
-	return transfer.UploadTarget{
-		Endpoint: upload.Endpoint, Region: upload.Region, Bucket: upload.Bucket, Key: upload.Key,
-		ContentType: upload.ContentType,
-		Credential: func() transfer.UploadCredential {
-			credential := upload.CurrentCredential()
-			return transfer.UploadCredential{
-				AccessKeyID: credential.AccessKeyID, SecretAccessKey: credential.SecretAccessKey,
-				SessionToken: credential.SessionToken, ExpiresAt: credential.ExpiresAt,
-			}
-		},
-	}
-}
-
-func (m *Manager) newBackupWork(ctx context.Context, items []microvm.VolumeBackupItem) ([]*backupWork, error) {
+func (m *Manager) newBackupWork(ctx context.Context, items []microvm.VolumeBackupItem) ([]*backup.Work, error) {
 	seenVolumes := make(map[string]struct{}, len(items))
 	seenArtifacts := make(map[string]struct{}, len(items))
-	work := make([]*backupWork, 0, len(items))
+	work := make([]*backup.Work, 0, len(items))
 	for _, item := range items {
 		if _, exists := seenVolumes[item.VolumeID]; exists {
 			return nil, fmt.Errorf("volume %s appears more than once in backup set", item.VolumeID)
@@ -184,26 +149,26 @@ func (m *Manager) newBackupWork(ctx context.Context, items []microvm.VolumeBacku
 		if err != nil {
 			return nil, fmt.Errorf("read volume %s for backup: %w", item.VolumeID, err)
 		}
-		work = append(work, &backupWork{
-			volumeID: item.VolumeID, artifactID: item.ArtifactID,
-			packUpload: item.PackUpload, manifestUploadURL: item.CurrentManifestUploadURL,
-			dataKey: item.DataKey, base: item.Base,
-			attachmentGeneration: item.AttachmentGeneration,
-			fencingToken:         item.FencingToken,
-			backupGeneration:     item.BackupGeneration,
-			volumeSizeBytes:      volume.SizeGiB * units.GiB,
+		work = append(work, &backup.Work{
+			VolumeID: item.VolumeID, ArtifactID: item.ArtifactID,
+			PackUpload: item.PackUpload, ManifestUploadURL: item.CurrentManifestUploadURL,
+			DataKey: item.DataKey, Base: item.Base,
+			AttachmentGeneration: item.AttachmentGeneration,
+			FencingToken:         item.FencingToken,
+			BackupGeneration:     item.BackupGeneration,
+			VolumeSizeBytes:      volume.SizeGiB * units.GiB,
 		})
 	}
 	return work, nil
 }
 
-func (m *Manager) createCaptureWorkspaces(work []*backupWork) error {
+func (m *Manager) createCaptureWorkspaces(work []*backup.Work) error {
 	for _, item := range work {
-		workDir, err := m.createBackupWorkspace(item.artifactID)
+		workDir, err := m.createBackupWorkspace(item.ArtifactID)
 		if err != nil {
 			return err
 		}
-		item.workDir, item.sourcePath = workDir, filepath.Join(workDir, captureFileName)
+		item.WorkDir, item.SourcePath = workDir, filepath.Join(workDir, captureFileName)
 	}
 	return nil
 }
@@ -222,7 +187,7 @@ func (m *Manager) createBackupWorkspace(artifactID string) (string, error) {
 	return workDir, nil
 }
 
-func (m *Manager) snapshotAttached(ctx context.Context, instance Instance, state microvm.State, work []*backupWork) error {
+func (m *Manager) snapshotAttached(ctx context.Context, instance Instance, state microvm.State, work []*backup.Work) error {
 	running := state == microvm.StateStarted
 	if !running && !backupState(state) {
 		return microvm.Errorf(
@@ -242,7 +207,7 @@ func (m *Manager) snapshotAttached(ctx context.Context, instance Instance, state
 	})
 }
 
-func (m *Manager) snapshotFrozen(ctx context.Context, instance Instance, work []*backupWork) (returnErr error) {
+func (m *Manager) snapshotFrozen(ctx context.Context, instance Instance, work []*backup.Work) (returnErr error) {
 	frozenAt := time.Now()
 	frozenCtx, thawFrozen, err := m.freeze(ctx, instance, backupMountPaths(instance.Attachments, work))
 	if err != nil {
@@ -258,7 +223,7 @@ func (m *Manager) snapshotFrozen(ctx context.Context, instance Instance, work []
 	return m.snapshotVolumes(frozenCtx, work)
 }
 
-func (m *Manager) snapshotVolumes(ctx context.Context, work []*backupWork) error {
+func (m *Manager) snapshotVolumes(ctx context.Context, work []*backup.Work) error {
 	for _, item := range work {
 		if err := m.captureAttached(ctx, item); err != nil {
 			return err
@@ -276,25 +241,25 @@ func backupState(state microvm.State) bool {
 	}
 }
 
-func (m *Manager) verifyFences(ctx context.Context, instance Instance, work []*backupWork) error {
+func (m *Manager) verifyFences(ctx context.Context, instance Instance, work []*backup.Work) error {
 	for _, item := range work {
-		volume, err := m.get(ctx, item.volumeID)
+		volume, err := m.get(ctx, item.VolumeID)
 		if err != nil {
-			return fmt.Errorf("read volume %s for backup: %w", item.volumeID, err)
+			return fmt.Errorf("read volume %s for backup: %w", item.VolumeID, err)
 		}
 		if !volume.attachedTo(instance.ID, instance.Attachments) ||
-			volume.Attachment.Generation != item.attachmentGeneration ||
-			volume.Attachment.FencingToken != item.fencingToken {
-			return fmt.Errorf("volume %s attachment fence does not match instance metadata", item.volumeID)
+			volume.Attachment.Generation != item.AttachmentGeneration ||
+			volume.Attachment.FencingToken != item.FencingToken {
+			return fmt.Errorf("volume %s attachment fence does not match instance metadata", item.VolumeID)
 		}
 	}
 	return nil
 }
 
-func backupMountPaths(attachments []MountedVolume, work []*backupWork) []string {
+func backupMountPaths(attachments []MountedVolume, work []*backup.Work) []string {
 	selected := make(map[string]struct{}, len(work))
 	for _, item := range work {
-		selected[item.volumeID] = struct{}{}
+		selected[item.VolumeID] = struct{}{}
 	}
 	return selectedWritableMountPaths(attachments, func(volumeID string) bool {
 		_, backedUp := selected[volumeID]
@@ -302,11 +267,11 @@ func backupMountPaths(attachments []MountedVolume, work []*backupWork) []string 
 	})
 }
 
-func removeCaptureWorkspaces(work []*backupWork) error {
+func removeCaptureWorkspaces(work []*backup.Work) error {
 	var cleanupErrors []error
 	for _, item := range work {
-		if err := os.RemoveAll(item.workDir); err != nil {
-			cleanupErrors = append(cleanupErrors, fmt.Errorf("remove volume backup workspace %s: %w", item.artifactID, err))
+		if err := os.RemoveAll(item.WorkDir); err != nil {
+			cleanupErrors = append(cleanupErrors, fmt.Errorf("remove volume backup workspace %s: %w", item.ArtifactID, err))
 		}
 	}
 	return errors.Join(cleanupErrors...)

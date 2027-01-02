@@ -13,6 +13,7 @@ import * as z from 'zod';
 export enum MachineHypervisorKind {
 	KVM = 'kvm',
 	HYPER_V = 'hyper-v',
+	GVISOR = 'gvisor',
 }
 
 export const machineHypervisorKindSchema = contract(

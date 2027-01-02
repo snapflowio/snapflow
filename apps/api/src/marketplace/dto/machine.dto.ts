@@ -75,6 +75,10 @@ const machineListingSchema = contract(
 			'The GPU draws the screen of its host, so it takes only interruptible work; the prices shown are interruptible prices'
 		),
 		gpuConnection: gpuConnectionSchema.nullable(),
+		containerIsolation: z.boolean().nullable().meta({
+			description:
+				'Whether the machine runs workloads as containers isolated by gVisor, which is weaker than a virtual machine; null while the machine has not reported how it isolates them',
+		}),
 		available: z.boolean(),
 		unavailableReason: machineUnavailableReasonSchema.nullable(),
 		priceCardId: z.uuid(),
@@ -112,6 +116,7 @@ function toMachineListingDto(machine: BrowseMachine): MachineListingDto {
 		gpuOnly: row.gpu_only,
 		interruptibleOnly: row.interruptible_only,
 		gpuConnection: row.gpu_connection,
+		containerIsolation: row.container_isolation,
 		available: machine.unavailableReason === null,
 		unavailableReason: machine.unavailableReason,
 		priceCardId: offer.priceCardId,

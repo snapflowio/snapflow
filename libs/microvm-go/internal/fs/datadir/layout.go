@@ -15,7 +15,10 @@
 package datadir
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -130,6 +133,10 @@ func (p Layout) SystemImageEntitlementKey() string {
 	return filepath.Join(p.SystemDir(), "image-entitlement.key")
 }
 
+func (p Layout) SystemNetworkProbeLock() string {
+	return filepath.Join(p.SystemDir(), "network-probe.lock")
+}
+
 func (p Layout) SystemSharedAccessLock() string {
 	return filepath.Join(p.SystemDir(), "shared-access.lock")
 }
@@ -200,6 +207,19 @@ const imageDigestAliasPrefix = "@"
 
 func (p Layout) ImageDigestAliasLink(repository, digestHex string) string {
 	return filepath.Join(p.ImageRepositoryDir(repository), imageDigestAliasPrefix+digestHex)
+}
+
+func (p Layout) HoldsWorkloads() (bool, error) {
+	for _, directory := range []string{p.InstancesDir(), p.VolumesDir()} {
+		entries, err := os.ReadDir(directory)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return false, fmt.Errorf("look for workloads: %w", err)
+		}
+		if len(entries) > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (p Layout) InstancesDir() string {
@@ -308,4 +328,12 @@ func (p Layout) SnapshotMetadata(id string) string {
 
 func (p Layout) SnapshotPayloadDir(id string) string {
 	return filepath.Join(p.SnapshotDir(id), "payload")
+}
+
+func (p Layout) SystemIsolation() string {
+	return filepath.Join(p.SystemDir(), "isolation")
+}
+
+func (p Layout) SystemSandboxRoots() string {
+	return filepath.Join(p.SystemDir(), "sandbox-roots")
 }

@@ -9,6 +9,7 @@
 
 import type { FormulaColumns, FormulaTable } from '@mikro-orm/core';
 import { ServiceRuntimeState } from '@snapflow/schemas/service/enums/service-runtime-state.enum';
+import { placedMachineRuntimeSql } from '../../machine/queries/placed-machine-runtime.query';
 import { WorkloadDesiredState } from '../../workload/enums/workload-desired-state.enum';
 import { WorkloadOwnerKind } from '../../workload/enums/workload-owner-kind.enum';
 import { WorkloadState } from '../../workload/enums/workload-state.enum';
@@ -34,6 +35,11 @@ export const runningMachineSql = (
 	_columns: FormulaColumns<Service>,
 	table: FormulaTable
 ): string => currentReplicaSql(table, 'machineId');
+
+export const machineRuntimeSql = (
+	_columns: FormulaColumns<Service>,
+	table: FormulaTable
+): string => placedMachineRuntimeSql(currentReplicaSql(table, 'machineId'));
 
 export const stateReasonSql = (
 	_columns: FormulaColumns<Service>,

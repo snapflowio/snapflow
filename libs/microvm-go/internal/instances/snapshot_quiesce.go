@@ -20,7 +20,9 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
@@ -28,33 +30,33 @@ import (
 
 func (m *Manager) prepareGuestForSnapshot(ctx context.Context, metadata instancestore.Record) error {
 	instance := m.volumeInstance(metadata)
-	quiesceRoot := func(quiesceCtx context.Context, client *guestcontrol.Client) error {
+	quiesceRoot := func(quiesceCtx context.Context, client *controlclient.Client) error {
 		_, err := m.volumes.RetryWhileWriteback(quiesceCtx, instance, func() error { return client.PrepareFork(quiesceCtx) })
 		return err
 	}
 	var quiesceVolumes vm.GuestVolumeHook
 	if mountPaths := volumes.WritableMountPaths(instance.Attachments); len(mountPaths) > 0 {
-		quiesceVolumes = func(quiesceCtx context.Context, client *guestcontrol.Client) error {
+		quiesceVolumes = func(quiesceCtx context.Context, client *controlclient.Client) error {
 			_, err := m.volumes.RetryWhileWriteback(quiesceCtx, instance, func() error { return client.FreezeVolumes(quiesceCtx, mountPaths) })
 			return err
 		}
 	}
-	return m.launcher.VM(vmSpec(metadata)).QuiesceForSnapshot(ctx, quiesceRoot, quiesceVolumes)
+	return m.launcher.VM(records.VMSpec(metadata)).QuiesceForSnapshot(ctx, quiesceRoot, quiesceVolumes)
 }
 
 func (m *Manager) resumeGuestAfterSnapshot(ctx context.Context, metadata instancestore.Record) error {
 	var thawVolumes vm.GuestVolumeHook
-	if len(volumes.WritableMountPaths(mountedVolumes(metadata.VolumeAttachments))) > 0 {
+	if len(volumes.WritableMountPaths(records.MountedVolumes(metadata.VolumeAttachments))) > 0 {
 		thawVolumes = volumes.ThawAfterSnapshot
 	}
-	return m.launcher.VM(vmSpec(metadata)).ResumeAfterSnapshot(ctx, thawVolumes)
+	return m.launcher.VM(records.VMSpec(metadata)).ResumeAfterSnapshot(ctx, thawVolumes)
 }
 
 func (m *Manager) quiesceGuestForSnapshot(ctx context.Context, metadata *instancestore.Record, operation string) error {
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
 	}
-	instance := m.launcher.VM(vmSpec(*metadata))
+	instance := m.launcher.VM(records.VMSpec(*metadata))
 	if err := instance.PrepareWorkloadSave(ctx, operation); err != nil {
 		return err
 	}
@@ -77,6 +79,20 @@ func (m *Manager) quiesceGuestForSnapshot(ctx context.Context, metadata *instanc
 	return nil
 }
 
+func (m *Manager) whileSourceHeld(ctx context.Context, metadata *instancestore.Record, capture func(context.Context) error) error {
+	source := m.launcher.VM(records.VMSpec(*metadata))
+	if m.features.DiskFreeze {
+		return source.WithDisksFrozen(ctx, []string{guestconfig.OverlayDiskSerial}, capture)
+	}
+	if err := source.Pause(ctx); err != nil {
+		return err
+	}
+	if err := m.persistSnapshotPause(metadata); err != nil {
+		return err
+	}
+	return capture(ctx)
+}
+
 func (m *Manager) persistSnapshotPause(metadata *instancestore.Record) error {
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
@@ -96,11 +112,11 @@ func (m *Manager) resumeSnapshotSource(ctx context.Context, metadata *instancest
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
 	}
-	if _, err := m.launcher.VM(vmSpec(*metadata)).ResumeIfPaused(ctx); err != nil {
+	if _, err := m.launcher.VM(records.VMSpec(*metadata)).ResumeIfPaused(ctx); err != nil {
 		return fmt.Errorf("resume snapshot source VM: %w", err)
 	}
 	guestErr := m.resumeGuestAfterSnapshot(ctx, *metadata)
-	m.launcher.VM(vmSpec(*metadata)).ResumeWorkloadSave(ctx)
+	m.launcher.VM(records.VMSpec(*metadata)).ResumeWorkloadSave(ctx)
 	if guestErr == nil {
 		metadata.SnapshotIdentityQuiesced = false
 		metadata.SnapshotControlAuthToken = ""

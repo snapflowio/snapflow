@@ -17474,6 +17474,23 @@
       "name": "environment",
       "schema": "public",
       "columns": {
+        "acceptsContainerIsolation": {
+          "name": "acceptsContainerIsolation",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "createdAt": {
           "name": "createdAt",
           "type": "timestamptz(3)",
@@ -17655,7 +17672,7 @@
           "length": null,
           "precision": null,
           "scale": null,
-          "default": "'{\"locations\":[],\"interruptible\":false}'",
+          "default": "'{\"locations\":[],\"interruptible\":false,\"allowContainerIsolation\":false}'",
           "comment": null,
           "collation": null,
           "enumItems": [],
@@ -49079,6 +49096,23 @@
       "name": "service",
       "schema": "public",
       "columns": {
+        "acceptsContainerIsolation": {
+          "name": "acceptsContainerIsolation",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "appName": {
           "name": "appName",
           "type": "varchar(47)",
@@ -60780,6 +60814,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "hostMounted": {
+          "name": "hostMounted",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "machineId": {
           "name": "machineId",
           "type": "uuid",
@@ -63278,6 +63329,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "uuid"
+        },
+        "placementAllowsContainerIsolation": {
+          "name": "placementAllowsContainerIsolation",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
         },
         "placementCategory": {
           "name": "placementCategory",

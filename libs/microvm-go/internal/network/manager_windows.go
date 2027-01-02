@@ -24,6 +24,7 @@ import (
 	"net/netip"
 	"sync"
 
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/network/nethost"
 )
 
@@ -35,7 +36,7 @@ type platform struct {
 	lost      chan struct{}
 }
 
-func newPlatform(netip.Prefix) platform {
+func newPlatform(addressing.Scope) platform {
 	return platform{lost: make(chan struct{}, 1)}
 }
 
@@ -61,7 +62,7 @@ func (m *Manager) Maintain(ctx context.Context) error {
 	return m.reapplyBindings(ctx)
 }
 
-func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) {
+func (m *Manager) Allocate(ctx context.Context, id string) (*addressing.Allocation, error) {
 	if err := m.prepareMachine(ctx, false); err != nil {
 		return nil, err
 	}
@@ -81,7 +82,7 @@ func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) 
 	return &allocation, nil
 }
 
-func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation) error {
+func (m *Manager) Release(ctx context.Context, id string, allocation *addressing.Allocation) error {
 	if allocation == nil || allocation.Namespace == "" {
 		return nil
 	}
@@ -91,7 +92,7 @@ func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation
 	resolver := m.resolver
 	m.mu.Unlock()
 	if resolver != nil {
-		resolver.forget(id)
+		resolver.Forget(id)
 	}
 	if holder, held := m.slots.holder(allocation.Slot); held && holder != id {
 		return nil
@@ -106,14 +107,14 @@ func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation
 	return nil
 }
 
-func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocation, _ map[string]int) error {
+func (m *Manager) Reconcile(ctx context.Context, allocations map[string]addressing.Allocation, _ map[string]int) error {
 	if err := m.slots.replace(allocations); err != nil {
 		return err
 	}
 	return m.prepareMachine(ctx, true)
 }
 
-func (m *Manager) DialGuest(ctx context.Context, allocation Allocation, networkName string, port int) (net.Conn, error) {
+func (m *Manager) DialGuest(ctx context.Context, allocation addressing.Allocation, networkName string, port int) (net.Conn, error) {
 	client, err := m.client()
 	if err != nil {
 		return nil, err

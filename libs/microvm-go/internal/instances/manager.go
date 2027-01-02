@@ -28,21 +28,22 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/instances/locks"
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/snapshots"
 	"github.com/snapflowio/microvm-go/internal/templates"
-	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
+	"github.com/snapflowio/microvm-go/internal/volumes/blockstore"
 )
 
 type Config struct {
 	Paths          datadir.Layout
 	Launcher       *vm.Launcher
+	Lifecycle      *locks.Coordinator
 	Records        Records
 	GPUs           *gpu.Allocator
-	Objects        *transfer.Streams
 	RestartSecrets microvm.SecretEnvSource
 	Features       microvm.Features
 	Logger         *slog.Logger
@@ -61,7 +62,7 @@ type Subsystems struct {
 	Admission   *admission.Controller
 	Images      *images.Store
 	Volumes     *volumes.Manager
-	Filesystems volumes.Filesystems
+	Filesystems blockstore.Filesystems
 	Templates   *templates.Cache
 	Builds      *builds.Manager
 	Snapshots   *snapshots.Manager
@@ -80,10 +81,10 @@ type Manager struct {
 	records        Records
 	snapshots      *snapshots.Manager
 	volumes        *volumes.Manager
-	filesystems    volumes.Filesystems
+	filesystems    blockstore.Filesystems
 	builds         *builds.Manager
 	forks          *forks.Manager
-	lifecycle      *lockCoordinator
+	lifecycle      *locks.Coordinator
 	admission      *admission.Controller
 	templates      *templates.Cache
 	supervisionMu  sync.Mutex
@@ -93,7 +94,6 @@ type Manager struct {
 	liveness       *guestLiveness
 	background     sync.WaitGroup
 	released       releasedConnections
-	objects        *transfer.Streams
 	restartSecrets microvm.SecretEnvSource
 	environments   environmentState
 	housekeeping   chan struct{}
@@ -108,9 +108,8 @@ func NewManager(config Config) *Manager {
 		jailIdentities: config.Launcher.Identities(),
 		gpuAllocator:   config.GPUs,
 		records:        config.Records,
-		objects:        config.Objects,
 		restartSecrets: config.RestartSecrets,
-		lifecycle:      newLockCoordinator(),
+		lifecycle:      config.Lifecycle,
 		supervising:    make(map[string]struct{}),
 		statusChanged:  make(chan struct{}),
 		liveness:       newGuestLiveness(),

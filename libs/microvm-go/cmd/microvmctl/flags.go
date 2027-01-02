@@ -22,11 +22,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/engine"
 )
 
 const (
 	envImage                            = "MICROVMCTL_IMAGE"
+	envIsolation                        = "MICROVMCTL_ISOLATION"
 	envHypervisor                       = "MICROVMCTL_HYPERVISOR"
 	envHypervisorVersion                = "MICROVMCTL_HYPERVISOR_VERSION"
 	envKernel                           = "MICROVMCTL_KERNEL"
@@ -43,7 +45,8 @@ const (
 )
 
 type commonFlags struct {
-	dataDir string
+	dataDir   string
+	isolation string
 }
 
 type sessionFlags struct {
@@ -72,6 +75,7 @@ func newFlagSet(name string) *flag.FlagSet {
 
 func (common *commonFlags) register(flags *flag.FlagSet) {
 	flags.StringVar(&common.dataDir, "data-dir", "", "microVM data directory owned by microvmctl")
+	flags.StringVar(&common.isolation, "isolation", os.Getenv(envIsolation), "workload isolation: microvm or gvisor; empty picks the one this machine supports")
 }
 
 func (common *commonFlags) absoluteDataDir() (string, error) {
@@ -88,6 +92,17 @@ func (common *commonFlags) absoluteDataDir() (string, error) {
 		}
 	}
 	return dataDir, nil
+}
+
+func (common *commonFlags) selectIsolation(dataDir string) (microvm.Isolation, error) {
+	if common.isolation == "" {
+		return engine.SelectIsolation(dataDir, true)
+	}
+	isolation := microvm.Isolation(common.isolation)
+	if err := isolation.Validate(); err != nil {
+		return "", fmt.Errorf("%w: --isolation: %w", errUsage, err)
+	}
+	return isolation, nil
 }
 
 func (session *sessionFlags) register(flags *flag.FlagSet) {

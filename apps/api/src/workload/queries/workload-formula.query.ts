@@ -9,6 +9,7 @@
 
 import type { FormulaColumns, FormulaTable } from '@mikro-orm/core';
 import type { Machine } from '../../machine/entities/machine.entity';
+import { placedMachineRuntimeSql } from '../../machine/queries/placed-machine-runtime.query';
 import type { Workload } from '../entities/workload.entity';
 import { WorkloadRuntimeState } from '../enums/workload-runtime-state.enum';
 
@@ -39,6 +40,9 @@ export function placedMachineLocationSql(
 		LIMIT 1
 	)`;
 }
+
+export const machineRuntimeSql: WorkloadFormula = (_columns, table) =>
+	placedMachineRuntimeSql(`${table.alias}."machineId"`);
 
 export const workloadReadySql: WorkloadFormula = (_columns, table) =>
 	`EXISTS (

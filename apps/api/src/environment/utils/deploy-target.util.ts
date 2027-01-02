@@ -10,6 +10,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { DeployTarget } from '@snapflow/schemas/environment/enums/deploy-target.enum';
 import { Machine } from '../../machine/entities/machine.entity';
+import { isolatesWithContainers } from '../../machine/utils/machine-tenancy.util';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { machineOpenTo } from '../../marketplace/utils/listings/listing-offer.util';
 import { ENVIRONMENT_ERRORS } from '../exceptions/environment-rule.exception';
@@ -17,6 +18,7 @@ import { ENVIRONMENT_ERRORS } from '../exceptions/environment-rule.exception';
 export interface DeployTargetState {
 	deployTarget: DeployTarget | null;
 	machineId: string | null;
+	acceptsContainerIsolation: boolean;
 }
 
 export interface DeployTargetChange {
@@ -27,11 +29,11 @@ export interface DeployTargetChange {
 async function isDeployable(
 	manager: EntityManager,
 	organizationId: string,
-	machineId: string
+	machine: Machine
 ): Promise<boolean> {
-	const machine = await manager.findOne(Machine, { id: machineId });
-	if (!machine) return false;
-	const listing = await manager.findOne(MachineListing, { machineId });
+	const listing = await manager.findOne(MachineListing, {
+		machineId: machine.id,
+	});
 	return machineOpenTo(machine, listing, organizationId);
 }
 
@@ -43,8 +45,12 @@ export async function changeDeployTarget(
 ): Promise<DeployTargetState> {
 	const next =
 		deployTarget !== undefined && deployTarget !== state.deployTarget
-			? { deployTarget, machineId: null }
-			: { ...state };
+			? { deployTarget, machineId: null, acceptsContainerIsolation: false }
+			: {
+					deployTarget: state.deployTarget,
+					machineId: state.machineId,
+					acceptsContainerIsolation: state.acceptsContainerIsolation,
+				};
 	const pinned = next.deployTarget === DeployTarget.MACHINE;
 	if (!machineId) {
 		if (pinned && (machineId === null || next.machineId === null)) {
@@ -53,9 +59,19 @@ export async function changeDeployTarget(
 		return next;
 	}
 	if (!pinned) throw ENVIRONMENT_ERRORS.machineNotAllowed();
-	if (machineId === next.machineId) return next;
-	if (!(await isDeployable(manager, organizationId, machineId))) {
+	const machine = await manager.findOne(Machine, { id: machineId });
+	const kept = machineId === next.machineId;
+	if (
+		!machine ||
+		!(kept || (await isDeployable(manager, organizationId, machine)))
+	) {
 		throw ENVIRONMENT_ERRORS.machineNotFound();
 	}
-	return { ...next, machineId };
+	return {
+		...next,
+		machineId,
+		acceptsContainerIsolation:
+			isolatesWithContainers(machine) ||
+			(kept && next.acceptsContainerIsolation),
+	};
 }

@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"syscall"
 
+	"github.com/snapflowio/microvm-go/internal/jail/topology"
 	"golang.org/x/sys/unix"
 )
 
@@ -54,7 +55,13 @@ const (
 )
 
 func Init() {
-	if len(os.Args) == 0 || os.Args[0] != initArgument {
+	if len(os.Args) == 0 {
+		return
+	}
+	if os.Args[0] == waitArgument {
+		awaitContained()
+	}
+	if os.Args[0] != initArgument {
 		return
 	}
 	runtime.LockOSThread()
@@ -91,9 +98,12 @@ func run() error {
 		return err
 	}
 	if spec.IsolateSiblings {
-		if err := isolateSiblings(); err != nil {
+		if err := topology.IsolateSiblings(); err != nil {
 			return err
 		}
+	}
+	if spec.IDSpan > 0 {
+		return runContained(spec)
 	}
 	if err := dropPrivileges(spec); err != nil {
 		return err
@@ -138,21 +148,29 @@ func buildRoot(spec Spec) error {
 	if err := createDevices(spec); err != nil {
 		return err
 	}
+	for _, directory := range spec.Directories {
+		if err := createMountPoint(filepath.Join(spec.Root, directory), true); err != nil {
+			return err
+		}
+	}
+	if err := mountFilesystems(spec); err != nil {
+		return err
+	}
 	if spec.Sysfs {
-		target := filepath.Join(spec.Root, sysMount)
-		if err := os.MkdirAll(target, jailDirMode); err != nil {
-			return fmt.Errorf("create jail /sys: %w", err)
-		}
-		if err := unix.Mount("sysfs", target, "sysfs", procFlags|unix.MS_RDONLY, ""); err != nil {
-			return fmt.Errorf("mount jail /sys: %w", err)
+		if err := mountKernelFilesystem(spec.Root, sysMount, "sysfs", procFlags|unix.MS_RDONLY); err != nil {
+			return err
 		}
 	}
-	target := filepath.Join(spec.Root, procMount)
+	return mountKernelFilesystem(spec.Root, procMount, "proc", procFlags)
+}
+
+func mountKernelFilesystem(root, directory, filesystem string, flags uintptr) error {
+	target := filepath.Join(root, directory)
 	if err := os.MkdirAll(target, jailDirMode); err != nil {
-		return fmt.Errorf("create jail /proc: %w", err)
+		return fmt.Errorf("create jail %s: %w", directory, err)
 	}
-	if err := unix.Mount("proc", target, "proc", procFlags, ""); err != nil {
-		return fmt.Errorf("mount jail /proc: %w", err)
+	if err := unix.Mount(filesystem, target, filesystem, flags, ""); err != nil {
+		return fmt.Errorf("mount jail %s: %w", directory, err)
 	}
 	return nil
 }

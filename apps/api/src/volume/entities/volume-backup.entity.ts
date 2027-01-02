@@ -160,6 +160,13 @@ export class VolumeBackup {
 	changedBytes: string | null;
 
 	@Property({
+		type: 'boolean',
+		fieldName: 'hostMounted',
+		default: false,
+	})
+	hostMounted = false;
+
+	@Property({
 		type: 'string[]',
 		columnType: 'uuid[]',
 		fieldName: 'referencedArtifactIds',

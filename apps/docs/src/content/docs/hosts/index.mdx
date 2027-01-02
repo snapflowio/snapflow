@@ -32,7 +32,7 @@ The machine then goes through four steps that the dashboard shows as **Connected
 
 You set a rate for each vCPU, each GiB of memory, each GPU and each GiB of disk. Your rates are what Snapflow pays you. Snapflow adds its fee on top to set the customer's price, <Value name="FEE_PERCENT" /> or <Value name="GPU_FEE_PERCENT" /> for work with a GPU. The fee is never taken out of your rates, and you never deal with customer payments.
 
-Every customer workload runs in its own [microVM](/docs/get-started/glossary/#microvm), a small virtual machine with its own kernel. It runs apart from your own system and from other workloads.
+Every customer workload runs in its own [microVM](/docs/get-started/glossary/#microvm), a small virtual machine with its own kernel. It runs apart from your own system and from other workloads. A rented x86_64 Linux server without nested virtualization can run workloads in [gVisor containers](/docs/hosts/requirements/#servers-without-nested-virtualization) instead.
 
 Snapflow posts your earnings to its [supplier payouts](/docs/get-started/glossary/#supplier-payouts) contract on the Base network. Each posting is locked for <Value name="SUPPLIER_EARNINGS_LOCK_HOURS" />, then paid to your payout wallet, a wallet you control that you choose in the dashboard. Snapflow pays out every day once the payout minimum, currently <Value name="HOST_PAYOUT_MINIMUM_USD" />, is ready, and you can [withdraw sooner](/docs/hosts/earnings/#withdraw-earnings-now) in the dashboard.
 

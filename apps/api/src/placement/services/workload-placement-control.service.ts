@@ -21,6 +21,7 @@ import type {
 	PinnedPlacement,
 } from '../../machine/types/machine-scheduling.types';
 import { RETIRED_MACHINE_STATES } from '../../machine/utils/machine-lock.util';
+import { isolatesWithContainers } from '../../machine/utils/machine-tenancy.util';
 import type { SandboxPriceDto } from '../../marketplace/dto/sandbox-price.dto';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import type { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
@@ -55,7 +56,13 @@ const RELOCATABLE_STATES: readonly WorkloadState[] = [
 ];
 
 export type PlacementUpdate = Partial<
-	Pick<Workload, 'placementKind' | 'pinnedMachineId' | 'maxHourlyPriceMicroUsd'>
+	Pick<
+		Workload,
+		| 'placementKind'
+		| 'pinnedMachineId'
+		| 'placementAllowsContainerIsolation'
+		| 'maxHourlyPriceMicroUsd'
+	>
 >;
 
 type PinnedMachineParams = CustomerMachineParams & {
@@ -116,6 +123,7 @@ export class WorkloadPlacementControlService {
 			return kept;
 		}
 		const machineId = workload.pinnedMachineId;
+		const allowed = input.allowContainerIsolation ?? false;
 		const candidate = await this.pinnedCandidate(
 			this.pinnedParameters(workload, machineId, cap)
 		);
@@ -124,7 +132,8 @@ export class WorkloadPlacementControlService {
 			case WhenMachineUnavailable.MOVE:
 				return this.relocation(
 					workload,
-					await this.flexibleTarget(workload, maximum),
+					await this.flexibleTarget(workload, allowed, maximum),
+					allowed,
 					maximum
 				);
 			case WhenMachineUnavailable.WAIT:
@@ -163,14 +172,29 @@ export class WorkloadPlacementControlService {
 		}
 		const maximum = requestedMaximum(input);
 		if (input.machineId === undefined) {
+			const allowed =
+				input.allowContainerIsolation ??
+				(workload.placementKind === PlacementKind.FLEXIBLE &&
+					workload.placementAllowsContainerIsolation);
 			return this.relocation(
 				workload,
-				await this.flexibleTarget(workload, maximum),
+				await this.flexibleTarget(workload, allowed, maximum),
+				allowed,
 				maximum
 			);
 		}
-		await this.assertOffered(workload.organizationId, input.machineId);
-		const params = this.pinnedParameters(workload, input.machineId, maximum);
+		const machine = await this.requireOffered(
+			workload.organizationId,
+			input.machineId
+		);
+		const allowed =
+			input.allowContainerIsolation ?? isolatesWithContainers(machine);
+		const params = this.pinnedParameters(
+			workload,
+			input.machineId,
+			maximum,
+			allowed
+		);
 		const candidate = await this.pinnedCandidate(params);
 		if (!candidate) {
 			throw await this.availability.unavailable(
@@ -183,7 +207,7 @@ export class WorkloadPlacementControlService {
 			candidate.hourlyGrossMicroUsd,
 			params.placement.maxHourlyPriceMicroUsd
 		);
-		return this.relocation(workload, input.machineId, maximum);
+		return this.relocation(workload, input.machineId, allowed, maximum);
 	}
 
 	async describePrice(workload: Workload): Promise<SandboxPriceDto> {
@@ -296,10 +320,10 @@ export class WorkloadPlacementControlService {
 		return placementPrice;
 	}
 
-	private async assertOffered(
+	private async requireOffered(
 		organizationId: string,
 		machineId: string
-	): Promise<void> {
+	): Promise<Machine> {
 		const listing = await this.entityManager.findOne(MachineListing, {
 			machineId,
 		});
@@ -317,12 +341,14 @@ export class WorkloadPlacementControlService {
 					'The machine was not found, or it takes no work from your organization. Choose another machine or automatic placement.',
 			});
 		}
+		return machine;
 	}
 
 	private pinnedParameters(
 		workload: Workload,
 		machineId: string,
-		maximum = storedMaximum(workload)
+		maximum = storedMaximum(workload),
+		allowContainerIsolation = workload.placementAllowsContainerIsolation
 	): PinnedMachineParams {
 		const resident = workload.machineId === machineId;
 		return {
@@ -334,6 +360,7 @@ export class WorkloadPlacementControlService {
 				maxHourlyPriceMicroUsd: maximum,
 				minimumGpuMemoryGiB: workload.placementMinimumGpuMemoryGib ?? undefined,
 				interruptible: workload.placementInterruptible,
+				allowContainerIsolation,
 			},
 			diskGiB: resident ? 0 : workload.disk,
 			resident,
@@ -359,6 +386,7 @@ export class WorkloadPlacementControlService {
 
 	private async flexibleTarget(
 		workload: Workload,
+		allowContainerIsolation: boolean,
 		maximum: MicroUsd | undefined
 	): Promise<string> {
 		const currentMachineId = workload.pinnedMachineId ?? workload.machineId;
@@ -380,6 +408,7 @@ export class WorkloadPlacementControlService {
 					locations: workload.placementLocations.map(parseLocationConstraint),
 					wholeMachine: workload.placementWholeMachine,
 					interruptible: workload.placementInterruptible,
+					allowContainerIsolation,
 					minimumGpuMemoryGiB:
 						workload.placementMinimumGpuMemoryGib ?? undefined,
 					origin:
@@ -419,6 +448,7 @@ export class WorkloadPlacementControlService {
 	private relocation(
 		workload: Workload,
 		machineId: string,
+		allowContainerIsolation: boolean,
 		maximum: MicroUsd | undefined
 	): PlacementUpdate {
 		if (
@@ -435,6 +465,7 @@ export class WorkloadPlacementControlService {
 		return {
 			placementKind: PlacementKind.PINNED,
 			pinnedMachineId: machineId,
+			placementAllowsContainerIsolation: allowContainerIsolation,
 			...(maximum && { maxHourlyPriceMicroUsd: maximum.toString() }),
 		};
 	}

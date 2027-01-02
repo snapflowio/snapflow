@@ -37,7 +37,8 @@ const (
 const (
 	buildRemediation  = "update to Windows 11 or later through Windows Update"
 	hyperVRemediation = "enable hardware virtualization (Intel VT-x or AMD-V) in the firmware, turn on the Windows feature " +
-		"Virtual Machine Platform, restart Windows, and run doctor from an elevated terminal"
+		"Virtual Machine Platform, restart Windows, and run doctor from an elevated terminal; on a virtual machine, turn on nested virtualization at the provider " +
+		"or hypervisor, or install Linux on the server, where Snapflow can run gVisor containers with weaker isolation"
 	privateDataRemediation = "run Snapflow as the LocalSystem service; if the folder was created by another account, " +
 		"remove it so Snapflow can create it again"
 	networkRemediation = "run doctor from an elevated terminal; a workload never starts without the confined Snapflow network process"
@@ -51,20 +52,20 @@ const (
 
 var errDataDirRequired = errors.New("the workload data folder is not configured")
 
-func (report *Report) checkMachine(ctx context.Context) {
-	report.applyRequirements(machineRequirements(ctx, report.DataDir))
+func (report *Report) checkMachine(ctx context.Context, config Config) {
+	report.applyRequirements(machineRequirements(ctx, config))
 	report.HypervisorAvailable = report.met(RequirementWindowsBuild) && report.met(RequirementHyperV)
 	report.SnapshotAvailable = report.passes(CheckSnapshots(report.DataDir))
 	report.TemplateAvailable = report.passes(CheckTemplateClones(report.DataDir))
 }
 
-func machineRequirements(ctx context.Context, dataDir string) []Requirement {
+func machineRequirements(ctx context.Context, config Config) []Requirement {
 	return evaluate([]requirementCheck{
 		{check: RequirementWindowsBuild, required: true, detail: buildDetail, remediation: buildRemediation, run: hcs.CheckBuild},
 		{check: RequirementHyperV, required: true, detail: hyperVDetail, remediation: hyperVRemediation, run: CheckHypervisor},
 		{
 			check: RequirementPrivateData, required: true, detail: privateDataDetail, remediation: privateDataRemediation,
-			run: func() error { return CheckPrivateData(dataDir) },
+			run: func() error { return CheckPrivateData(config.DataDir) },
 		},
 		{
 			check: RequirementNetworkProcess, required: true, detail: networkDetail, remediation: networkRemediation,

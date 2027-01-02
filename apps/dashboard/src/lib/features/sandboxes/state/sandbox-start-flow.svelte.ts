@@ -7,7 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiErrorCode, WhenMachineUnavailable } from '@snapflow/api-client';
+import {
+	ApiErrorCode,
+	type StartSandbox,
+	WhenMachineUnavailable,
+} from '@snapflow/api-client';
 import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 import { billingRestrictionNotice } from '#lib/api/errors/error-catalog.ts';
 import { startSandboxMutationOptions } from '#lib/api/sandboxes/sandbox-lifecycle.ts';
@@ -110,9 +114,9 @@ export class SandboxStartFlow {
 			SandboxStartChoiceModal,
 			{
 				failure,
-				onChoose: (whenMachineUnavailable: WhenMachineUnavailable) =>
+				onChoose: (body: StartSandbox) =>
 					this.mutation
-						.mutateAsync({ sandboxId, body: { whenMachineUnavailable } })
+						.mutateAsync({ sandboxId, body })
 						.catch((retryError: unknown) => {
 							const retryFailure = handledPlacementError(retryError);
 							if (

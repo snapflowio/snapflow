@@ -42,6 +42,10 @@ func (s Instances) Stop(ctx context.Context, id string, request microvm.StopRequ
 	return s.engine.manager.Stop(ctx, id, request)
 }
 
+func (s Instances) VerifyConfinement(ctx context.Context, id string) error {
+	return s.engine.access.VerifyConfinement(ctx, id)
+}
+
 func (s Instances) Pause(ctx context.Context, id string) error {
 	return s.engine.manager.Pause(ctx, id)
 }
@@ -51,23 +55,23 @@ func (s Instances) Resume(ctx context.Context, id string) error {
 }
 
 func (s Instances) Exec(ctx context.Context, id string, request microvm.ExecRequest, streams microvm.ExecStreams) (microvm.ExecResult, error) {
-	return s.engine.manager.Exec(ctx, id, request, streams)
+	return s.engine.access.Exec(ctx, id, request, streams)
 }
 
 func (s Instances) ExecToObject(ctx context.Context, id string, request microvm.ExecToObjectRequest) (microvm.ObjectReceipt, error) {
-	return s.engine.manager.ExecToObject(ctx, id, request)
+	return s.engine.access.ExecToObject(ctx, id, request)
 }
 
 func (s Instances) ExecFromObject(ctx context.Context, id string, request microvm.ExecFromObjectRequest) error {
-	return s.engine.manager.ExecFromObject(ctx, id, request)
+	return s.engine.access.ExecFromObject(ctx, id, request)
 }
 
 func (s Instances) ArchiveToObject(ctx context.Context, id string, request microvm.ArchiveToObjectRequest) (microvm.ObjectReceipt, error) {
-	return s.engine.manager.ArchiveToObject(ctx, id, request)
+	return s.engine.access.ArchiveToObject(ctx, id, request)
 }
 
 func (s Instances) ExtractFromObject(ctx context.Context, id string, request microvm.ExtractFromObjectRequest) error {
-	return s.engine.manager.ExtractFromObject(ctx, id, request)
+	return s.engine.access.ExtractFromObject(ctx, id, request)
 }
 
 func (s Instances) Standby(ctx context.Context, id string) error {
@@ -111,15 +115,15 @@ func (s Instances) List(ctx context.Context) ([]microvm.Observation, error) {
 }
 
 func (s Instances) Logs(ctx context.Context, id string, cursor microvm.LogCursor) (microvm.LogStream, error) {
-	return s.engine.manager.Logs(ctx, id, cursor)
+	return s.engine.access.Logs(ctx, id, cursor)
 }
 
 func (s Instances) PodStats(ctx context.Context, id string) (microvm.PodStats, error) {
-	return s.engine.manager.PodStats(ctx, id)
+	return s.engine.access.PodStats(ctx, id)
 }
 
 func (s Instances) RestartContainer(ctx context.Context, id, container string) error {
-	return s.engine.manager.RestartContainer(ctx, id, container)
+	return s.engine.access.RestartContainer(ctx, id, container)
 }
 
 func (s Instances) Usage(ctx context.Context, id string) (microvm.UsageSample, error) {
@@ -127,7 +131,7 @@ func (s Instances) Usage(ctx context.Context, id string) (microvm.UsageSample, e
 }
 
 func (s Instances) AbuseSample(ctx context.Context, id string) (microvm.AbuseSample, error) {
-	return s.engine.manager.AbuseSample(ctx, id)
+	return s.engine.access.AbuseSample(ctx, id)
 }
 
 func (s Instances) ExportImage(ctx context.Context, id string, request microvm.ExportImageRequest) (microvm.ImageInfo, error) {
@@ -143,9 +147,9 @@ func (s Instances) UpdateNetwork(ctx context.Context, id string, settings microv
 }
 
 func (s Instances) DialPort(ctx context.Context, id string, target microvm.PortTarget) (net.Conn, error) {
-	return s.engine.manager.DialPort(ctx, id, target)
+	return s.engine.access.DialPort(ctx, id, target)
 }
 
 func (s Instances) ServiceTarget(ctx context.Context, id, service string) (microvm.ProxyTarget, error) {
-	return s.engine.manager.ServiceTarget(ctx, id, service)
+	return s.engine.access.ServiceTarget(ctx, id, service)
 }

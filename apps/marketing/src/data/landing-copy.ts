@@ -191,7 +191,7 @@ export const SECURITY_COPY = {
 			points: [
 				[
 					'A machine of its own',
-					"Every app and sandbox is a microVM with its own kernel. Other guests on the same host can't see or reach it.",
+					"Every app and sandbox gets a microVM with its own kernel, unless you allow container isolation. Other guests on the same host can't see or reach it.",
 				],
 				[
 					'You choose where it runs',
@@ -204,7 +204,7 @@ export const SECURITY_COPY = {
 			points: [
 				[
 					'Guests stay in their box',
-					'Each VM is jailed as an unprivileged user with hard CPU, memory and disk limits. None of your folders are shared in.',
+					'Each guest is jailed as an unprivileged user with hard CPU, memory and disk limits. None of your folders are shared in.',
 				],
 				[
 					'Your network stays yours',
@@ -236,7 +236,7 @@ export const HOSTS_COPY = {
 		},
 		{
 			title: 'Safe by design',
-			body: 'Every guest is a jailed microVM, kept off your LAN with capped bandwidth. ',
+			body: 'Every guest is jailed and kept off your LAN with capped bandwidth. ',
 			link: {
 				label: 'How isolation works →',
 				href: `#${LandingSection.SECURITY}`,

@@ -24,7 +24,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 )
 
 func socketOwnerPID(ctx context.Context, socketPath, instanceID string) (int, error) {
@@ -32,7 +32,7 @@ func socketOwnerPID(ctx context.Context, socketPath, instanceID string) (int, er
 	if err != nil {
 		return 0, err
 	}
-	inScope, err := jail.ProcessInScope(pid, instanceID)
+	inScope, err := scopes.ProcessInScope(pid, instanceID)
 	if err != nil {
 		return 0, fmt.Errorf("verify the owner of socket %s: %w", socketPath, err)
 	}

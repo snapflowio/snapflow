@@ -263,6 +263,7 @@ export type {
 	PendingAutoTopUpChange,
 	PendingEscrowDeposit,
 	PendingWithdrawalChange,
+	PlacedMachineRuntime,
 	Placement as PlacementInfo,
 	PlacementAlternative,
 	PlacementPreferences,

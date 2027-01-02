@@ -13,6 +13,7 @@ import { DeploymentStatus } from '@snapflow/schemas/deployment/enums/deployment-
 import { DeployTarget } from '@snapflow/schemas/environment/enums/deploy-target.enum';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { MachineState } from '../../machine/enums/machine-state.enum';
+import { containerIsolationSql } from '../../machine/utils/machine-tenancy.util';
 import { LOST_MACHINE_RELOCATION } from '../../service/constants/service.constants';
 import { ServiceRolloutStage } from '../../service/enums/service-rollout-stage.enum';
 import { WorkloadDesiredState } from '../../workload/enums/workload-desired-state.enum';
@@ -87,10 +88,11 @@ function sandboxPlacesSql(environment: string): string {
 	WHERE placed_sandbox."environmentId" = ${environment}.id AND placed_sandbox."joinEnvironmentNetwork"`;
 }
 
-function usableMachineSql(places: string): string {
+function usableMachineSql(places: string, preferences: string): string {
 	return `(SELECT place."machineId" FROM (${places}) place
 		JOIN machine placed_machine ON placed_machine.id = place."machineId"
 		WHERE placed_machine."withdrawnAt" IS NULL
+			AND (NOT ${containerIsolationSql('placed_machine')} OR (${preferences}->>'allowContainerIsolation')::boolean)
 			AND (placed_machine.state = '${MachineState.READY}'
 				OR coalesce(placed_machine."lastHealthyAt", placed_machine."createdAt") >= transaction_timestamp()
 					- make_interval(mins => CASE WHEN place."hasData" THEN ${LOST_MACHINE_RELOCATION.DATA_GRACE_MINUTES} ELSE ${LOST_MACHINE_RELOCATION.GRACE_MINUTES} END))
@@ -104,9 +106,12 @@ export function environmentMachineSql(
 ): string {
 	const followers = `placed_service."environmentId" = ${environment}.id AND placed_service."deployTargetOverride" IS NULL AND ${counted}`;
 	return `CASE WHEN ${environment}."deployTarget" = '${DeployTarget.MACHINE}' THEN ${environment}."machineId"
-		ELSE ${usableMachineSql(`${servicePlacesSql(followers)}
+		ELSE ${usableMachineSql(
+			`${servicePlacesSql(followers)}
 	UNION ALL
-	${sandboxPlacesSql(environment)}`)} END`;
+	${sandboxPlacesSql(environment)}`,
+			`${environment}.placement`
+		)} END`;
 }
 
 export function serviceMachineSql(
@@ -115,7 +120,10 @@ export function serviceMachineSql(
 ): string {
 	return `CASE WHEN ${service}."deployTargetOverride" IS NULL THEN ${environmentMachineSql(environment)}
 		WHEN ${service}."deployTargetOverride" = '${DeployTarget.MACHINE}' THEN ${service}."machineId"
-		ELSE ${usableMachineSql(servicePlacesSql(`placed_service.id = ${service}.id`))} END`;
+		ELSE ${usableMachineSql(
+			servicePlacesSql(`placed_service.id = ${service}.id`),
+			`COALESCE(${service}."placementOverride", ${environment}.placement)`
+		)} END`;
 }
 
 const ENVIRONMENT_MACHINES_SQL = `SELECT environment.id, ${environmentMachineSql('environment')} AS "machineId"

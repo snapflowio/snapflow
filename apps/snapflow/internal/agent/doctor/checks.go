@@ -15,7 +15,9 @@ import (
 )
 
 const (
+	CheckIsolation      = "workload-isolation"
 	CheckKVM            = preflight.RequirementKVM
+	CheckGVisor         = preflight.RequirementGVisor
 	CheckHyperV         = preflight.RequirementHyperV
 	CheckWindowsBuild   = preflight.RequirementWindowsBuild
 	CheckPrivateData    = preflight.RequirementPrivateData

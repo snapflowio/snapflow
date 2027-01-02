@@ -16,7 +16,10 @@ import {
 	MACHINE_TIER_LABELS,
 	MACHINE_TIER_ORDER,
 } from '#lib/features/listings/lib/listing-format.ts';
-import { WITHOUT_GPU } from '#lib/features/listings/lib/machine-browse-params.ts';
+import {
+	VIRTUAL_MACHINES_ONLY_LABEL,
+	WITHOUT_GPU,
+} from '#lib/features/listings/lib/machine-browse-params.ts';
 import {
 	FIRST_GPU,
 	NO_GPU,
@@ -351,5 +354,11 @@ const reliabilityOptions = $derived([
 		checked={params.persistentVolumes}
 		onCheckedChange={(persistentVolumes) =>
 			browser.update({ persistentVolumes })}
+	/>
+	<ResourceFilterToggle
+		label={VIRTUAL_MACHINES_ONLY_LABEL}
+		checked={params.virtualMachinesOnly}
+		onCheckedChange={(virtualMachinesOnly) =>
+			browser.update({ virtualMachinesOnly })}
 	/>
 </ListingFilterSection>

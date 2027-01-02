@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 func (s *Store) PushTag(ctx context.Context, tag string, registry *microvm.Registry) error {
@@ -78,7 +79,7 @@ func (s *Store) ReleaseOrphans(ctx context.Context) error {
 
 func (s *Store) isPinned(imageName string, record Record) bool {
 	for _, image := range s.pinned {
-		if image == imageName || strings.HasSuffix(image, digestSeparator+record.Digest) {
+		if image == imageName || strings.HasSuffix(image, imageref.DigestSeparator+record.Digest) {
 			return true
 		}
 	}

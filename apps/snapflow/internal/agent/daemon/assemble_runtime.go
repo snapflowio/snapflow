@@ -16,6 +16,7 @@ import (
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/agent/presence"
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/workloads/logship"
 	"github.com/snapflowio/snapflow/internal/workloads/podmetrics"
 	"github.com/snapflowio/snapflow/internal/workloads/reconcile"
@@ -30,12 +31,16 @@ const (
 
 func (daemon *Daemon) openRuntime(ctx context.Context, ready *foundation, prepared *services) error {
 	runtimeConfig, policy := daemon.cfg.Runtime, ready.session.RuntimePolicy()
-	gpus, err := preflight.DetectGPUs(ctx, daemon.logger)
+	hypervisor, err := daemon.selectHypervisor(ctx, ready)
 	if err != nil {
-		return fmt.Errorf("find this machine's GPUs: %w", err)
+		return err
+	}
+	gpus, err := daemon.offeredGPUs(ctx, ready.isolation)
+	if err != nil {
+		return err
 	}
 	vmRuntime, err := vmruntime.Open(ctx, vmruntime.Config{
-		DataDir: runtimeConfig.DataDirectory, Release: ready.release,
+		DataDir: runtimeConfig.DataDirectory, Release: ready.release, Hypervisor: hypervisor,
 		GuestRegistryURL:     policy.GuestRegistryUrl,
 		SerialConsoleEnabled: policy.SerialConsoleEnabled,
 		MachineServicePorts:  runtimeConfig.MachineServicePorts,
@@ -58,11 +63,12 @@ func (daemon *Daemon) openRuntime(ctx context.Context, ready *foundation, prepar
 		Logger:               daemon.logger,
 	})
 	if err != nil {
-		return fmt.Errorf("initialize microVM workload runtime: %w", err)
+		return fmt.Errorf("open the workload runtime: %w", err)
 	}
+	prepared.hypervisor, prepared.hasGPU = hypervisor.Path, len(gpus) > 0
 	prepared.machineInventory = machineInventory(vmRuntime.GPUCards)
 	if prepared.presence, err = presence.Open(ctx, presence.Dependencies{
-		HasGPU: len(gpus) > 0, NoticesGPUUse: daemon.rentsOnlyWhenIdle,
+		HasGPU: prepared.hasGPU, NoticesGPUUse: daemon.rentsOnlyWhenIdle,
 		GPUCards: vmRuntime.GPUCards, GPUUsage: preflight.GPUUsage,
 	}); err != nil {
 		return err
@@ -73,6 +79,28 @@ func (daemon *Daemon) openRuntime(ctx context.Context, ready *foundation, prepar
 	})
 	prepared.runtime = vmRuntime
 	return nil
+}
+
+func (daemon *Daemon) selectHypervisor(ctx context.Context, ready *foundation) (vmruntime.HypervisorAsset, error) {
+	if ready.isolation != microvm.IsolationGVisor {
+		return vmruntime.ReleaseHypervisor(ready.release), nil
+	}
+	installed, err := release.InstallGVisor(ctx, ready.release.Manifest.Architecture, daemon.cfg.Profile.ReleaseStateRoot)
+	if err != nil {
+		return vmruntime.HypervisorAsset{}, err
+	}
+	return vmruntime.GVisorHypervisor(installed), nil
+}
+
+func (daemon *Daemon) offeredGPUs(ctx context.Context, isolation microvm.Isolation) ([]microvm.GPU, error) {
+	if isolation == microvm.IsolationGVisor {
+		return nil, nil
+	}
+	gpus, err := preflight.DetectGPUs(ctx, daemon.logger)
+	if err != nil {
+		return nil, fmt.Errorf("find this machine's GPUs: %w", err)
+	}
+	return gpus, nil
 }
 
 func (daemon *Daemon) prepareRuntime(ctx context.Context, prepared *services) error {

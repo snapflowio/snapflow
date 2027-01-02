@@ -52,6 +52,7 @@ import type {
 	containerHealthCheckSchema,
 	containerUlimitSchema,
 } from '../../machine/dto/contract/workload-pod.dto';
+import type { PlacedMachineRuntimeDto } from '../../machine/dto/placed-machine-runtime.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { CpuClass } from '../../machine/enums/cpu-class.enum';
 import { Organization } from '../../organization/entities/organization.entity';
@@ -59,6 +60,7 @@ import { User } from '../../user/entities/user.entity';
 import { Volume } from '../../volume/entities/volume.entity';
 import { SERVICE_DEFAULT_REPLICAS } from '../constants/service.constants';
 import {
+	machineRuntimeSql,
 	runningMachineSql,
 	stateReasonSql,
 } from '../queries/service-formula.query';
@@ -119,6 +121,7 @@ export class Service {
 		| 'runtimeStateCheckedAt'
 		| 'deployTargetOverride'
 		| 'machineId'
+		| 'acceptsContainerIsolation'
 		| 'placementOverride'
 		| 'cpu'
 		| 'cpuClass'
@@ -145,6 +148,7 @@ export class Service {
 		| 'autoDeploy'
 		| 'createdBy'
 		| 'runningMachineId'
+		| 'machineRuntime'
 		| 'stateReason';
 
 	@PrimaryKey(uuidPrimaryKey)
@@ -220,6 +224,9 @@ export class Service {
 		foreignKeyName: 'FK_service_machine',
 	})
 	machineId: string | null = null;
+
+	@Property({ ...booleanColumn('acceptsContainerIsolation'), default: false })
+	acceptsContainerIsolation = false;
 
 	@Property({ ...jsonColumn('placementOverride'), nullable: true })
 	placementOverride: PlacementPreferences | null = null;
@@ -341,6 +348,9 @@ export class Service {
 
 	@Formula<Service>(runningMachineSql, { type: 'string', nullable: true })
 	runningMachineId: string | null = null;
+
+	@Formula<Service>(machineRuntimeSql, { type: 'json', nullable: true })
+	machineRuntime: PlacedMachineRuntimeDto | null = null;
 
 	@Formula<Service>(stateReasonSql, { type: 'string', nullable: true })
 	stateReason: string | null = null;

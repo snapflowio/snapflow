@@ -25,6 +25,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/volumes/backup"
 )
 
 const (
@@ -38,10 +39,16 @@ func (m *Manager) RestoreBackup(ctx context.Context, volumeID string, request mi
 	if err != nil {
 		return err
 	}
-	remote := newBackupRemote(m.transfers)
-	manifest, err := remote.FetchManifest(ctx, backupObject(request.Manifest), volumeID, request.ExpectedVolumeSizeBytes)
+	remote := backup.NewRemote(m.transfers, m.features.HostMountedDisks)
+	manifest, err := remote.FetchManifest(ctx, backup.ObjectOf(request.Manifest), volumeID, request.ExpectedVolumeSizeBytes)
 	if err != nil {
 		return fmt.Errorf("read volume backup %s: %w", request.Manifest.ArtifactID, err)
+	}
+	if m.features.HostMountedDisks && !manifest.HostMounted {
+		return microvm.Errorf(
+			microvm.CodeUnsupported, operationRestoreBackup,
+			"this machine runs containers with gVisor and only takes volumes it wrote itself; pick a machine that runs virtual machines",
+		)
 	}
 	scratchBytes := restoreScratchBytes(manifest, volume.SizeGiB*units.GiB)
 	reservation, err := m.reserveDisk(
@@ -72,19 +79,19 @@ func (m *Manager) RestoreBackup(ctx context.Context, volumeID string, request mi
 	})
 }
 
-func restoreScratchBytes(manifest BackupManifest, volumeSizeBytes int64) int64 {
+func restoreScratchBytes(manifest backup.Manifest, volumeSizeBytes int64) int64 {
 	restoredBytes := max(volumeSizeBytes, manifest.VolumeSizeBytes)
 	metadataBytes := restoreMetadataBytes + restoredBytes/restoredBytesPerMetadataByte
-	return min(restoredBytes, manifest.dataBytes()+metadataBytes)
+	return min(restoredBytes, manifest.DataBytes()+metadataBytes)
 }
 
-func (m *Manager) recoverImage(ctx context.Context, remote backupRemote, manifest BackupManifest, workDir string, request microvm.RestoreVolumeRequest) (string, error) {
-	packs := make([]Object, 0, len(request.Packs))
+func (m *Manager) recoverImage(ctx context.Context, remote backup.Remote, manifest backup.Manifest, workDir string, request microvm.RestoreVolumeRequest) (string, error) {
+	packs := make([]backup.Object, 0, len(request.Packs))
 	for _, pack := range request.Packs {
-		packs = append(packs, backupObject(pack))
+		packs = append(packs, backup.ObjectOf(pack))
 	}
 	rawPath := filepath.Join(workDir, imageFileName)
-	if err := remote.restoreBackup(ctx, restoreObjects{
+	if err := remote.RestoreBackup(ctx, backup.RestoreObjects{
 		VolumeID:                manifest.VolumeID,
 		Manifest:                manifest,
 		Packs:                   packs,
@@ -93,7 +100,7 @@ func (m *Manager) recoverImage(ctx context.Context, remote backupRemote, manifes
 	}); err != nil {
 		return "", fmt.Errorf("recover volume backup %s: %w", request.Manifest.ArtifactID, err)
 	}
-	if err := m.filesystems.repair(ctx, rawPath); err != nil {
+	if err := m.filesystems.Repair(ctx, rawPath); err != nil {
 		return "", fmt.Errorf("validate recovered volume filesystem: %w", err)
 	}
 	return rawPath, nil

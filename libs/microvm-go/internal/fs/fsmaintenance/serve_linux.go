@@ -25,6 +25,8 @@ import (
 	"net/http"
 	"sync/atomic"
 	"time"
+
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 )
 
 const (
@@ -36,13 +38,14 @@ const (
 type Handler func(operation Operation, request *http.Request) Result
 
 type maintenanceHandler struct {
-	run     Handler
-	claimed atomic.Bool
-	result  chan error
+	platform guestconfig.Platform
+	run      Handler
+	claimed  atomic.Bool
+	result   chan error
 }
 
-func Serve(listener net.Listener, run Handler) error {
-	handler := &maintenanceHandler{run: run, result: make(chan error, 1)}
+func Serve(listener net.Listener, platform guestconfig.Platform, run Handler) error {
+	handler := &maintenanceHandler{platform: platform, run: run, result: make(chan error, 1)}
 	mux := http.NewServeMux()
 	mux.Handle(http.MethodPost+" "+operationPattern, handler)
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: serveReadHeaderTimeout}
@@ -89,7 +92,7 @@ func (handler *maintenanceHandler) runWithProgress(operation Operation, writer h
 	ctx, cancel := context.WithCancelCause(request.Context())
 	reported := make(chan error, 1)
 	go func() {
-		err := reportProgress(ctx, writer, controller.Flush)
+		err := reportProgress(ctx, handler.platform, writer, controller.Flush)
 		if err != nil {
 			cancel(err)
 		}

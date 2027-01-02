@@ -12,6 +12,7 @@ import { Injectable } from '@nestjs/common';
 import { PlacementBillingCapacityService } from '../../billing/services/placement/placement-billing-capacity.service';
 import { MINIMUM_FUNDING_CHANGE } from '../../billing/utils/funding/funding-change.util';
 import { placementPriceTerms } from '../../billing/utils/placement-pricing.util';
+import { withBuilderRoom } from '../../build/utils/builder-room.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { geoPoint } from '../../location/utils/geo-distance.util';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -22,6 +23,7 @@ import type {
 } from '../../machine/types/machine-scheduling.types';
 import { RETIRED_MACHINE_STATES } from '../../machine/utils/machine-lock.util';
 import { largestGuestMemoryGiB } from '../../machine/utils/machine-memory.util';
+import { isolatesWithContainers } from '../../machine/utils/machine-tenancy.util';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { MachinePriceCard } from '../../marketplace/entities/machine-price-card.entity';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
@@ -38,15 +40,21 @@ import { Volume } from '../../volume/entities/volume.entity';
 import { MACHINE_ALTERNATIVE_LIMIT } from '../../workload/constants/workload-placement.constants';
 import type { PlacementAlternativeDto } from '../../workload/dto/quote.dto';
 import type { Workload } from '../../workload/entities/workload.entity';
+import type { GuestCapability } from '../../workload/enums/guest-capability.enum';
+import { PlacementLocality } from '../../workload/enums/placement-locality.enum';
 import { MachineUnavailableException } from '../exceptions/machine-unavailable.exception';
 import { takesCpuWork } from '../queries/cpu-work-gate.query';
 import {
 	admittedShape,
 	requestedShape,
 } from '../queries/machine-candidates.query';
+import { takesMovedVolumes } from '../queries/moved-volume-gate.query';
 import { isInterruptiblePlacement } from '../utils/workload-placement.util';
 import { workloadSchedulingParameters } from '../utils/workload-scheduling.util';
-import { MachineSchedulingService } from './machine-scheduling.service';
+import {
+	MachineSchedulingService,
+	type PlacementCandidate,
+} from './machine-scheduling.service';
 
 interface PinnedMachineTerms {
 	machine: Machine;
@@ -86,6 +94,40 @@ async function gpuUnavailableReason(
 		machine.onDemandGpuCount > 0
 		? null
 		: MachineUnavailableReason.INTERRUPTIBLE_ONLY;
+}
+
+function suppliesCapabilities(
+	{ runtimeCapabilities }: Pick<Machine, 'runtimeCapabilities'>,
+	capabilities: readonly GuestCapability[]
+): boolean {
+	const supplied = new Set(
+		runtimeCapabilities?.platformArtifacts.flatMap(
+			(artifact) => artifact.capabilities
+		)
+	);
+	return capabilities.every((capability) => supplied.has(capability));
+}
+
+async function unmetRequirement(
+	manager: EntityManager,
+	machine: Machine,
+	params: GetMachineParams
+): Promise<MachineUnavailableReason | null> {
+	const { volumeIds = [], capabilities = [], placement } = params;
+	if (isolatesWithContainers(machine) && !placement.allowContainerIsolation) {
+		return MachineUnavailableReason.ISOLATION_NOT_ALLOWED;
+	}
+	const volumesElsewhere = await manager.count(Volume, {
+		id: { $in: [...volumeIds] },
+		homeMachineId: { $nin: [machine.id, null] },
+	});
+	if (volumesElsewhere > 0) return MachineUnavailableReason.VOLUME_ELSEWHERE;
+	if (!(await takesMovedVolumes(manager, params, machine.id))) {
+		return MachineUnavailableReason.VOLUME_NOT_ACCEPTED;
+	}
+	return suppliesCapabilities(machine, capabilities)
+		? null
+		: MachineUnavailableReason.MISSING_FEATURE;
 }
 
 @Injectable()
@@ -168,20 +210,19 @@ export class MachineAvailabilityService {
 		}
 		const assessment = await findCurrentMachineAssessment(manager, machineId);
 		if (!assessment) return MachineUnavailableReason.NOT_QUALIFIED;
-		const volumesElsewhere = await manager.count(Volume, {
-			id: { $in: [...(params.volumeIds ?? [])] },
-			homeMachineId: { $nin: [machineId, null] },
-		});
-		if (volumesElsewhere > 0) return MachineUnavailableReason.VOLUME_ELSEWHERE;
+		const unmet = await unmetRequirement(manager, machine, params);
+		if (unmet) return unmet;
 		const { terms } = await this.pinnedTerms(manager, machineId, params);
 		if (terms === null || !fitsWhenEmpty(machine, params)) {
 			return MachineUnavailableReason.TOO_SMALL;
 		}
 		const gpuReason = await gpuUnavailableReason(manager, machine, params);
 		if (gpuReason) return gpuReason;
-		const eligible = await this.scheduling.eligibleMachines(params, manager, [
-			machineId,
-		]);
+		const eligible = await this.scheduling.eligibleMachines(
+			{ ...params, snapshotRequired: false },
+			manager,
+			[machineId]
+		);
 		return eligible.length > 0
 			? MachineUnavailableReason.EXPOSURE_LIMITED
 			: MachineUnavailableReason.FULL;
@@ -204,39 +245,67 @@ export class MachineAvailabilityService {
 		machineId: string
 	): Promise<PlacementAlternativeDto[]> {
 		const pinned = await this.pinnedTerms(manager, machineId, params);
-		const ranked = await this.scheduling.rank(
-			{
-				...params,
-				excludedMachineIds: [...(params.excludedMachineIds ?? []), machineId],
-				placement: {
-					kind: PlacementKind.FLEXIBLE,
-					locations: [],
-					wholeMachine: params.placement.wholeMachine,
-					interruptible: params.placement.interruptible,
-					minimumGpuMemoryGiB: params.placement.minimumGpuMemoryGiB,
-					origin: geoPoint(pinned.machine),
-					category: pinned.machine.category ?? undefined,
-					minimumTier:
-						pinned.machine.tier === MachineTier.PRIVATE
-							? undefined
-							: pinned.machine.tier,
-					maxHourlyPriceMicroUsd:
-						pinned.terms === null
-							? undefined
-							: runningHourlyPrice(pinned.terms, requestedShape(params))
-									.priceMicroUsd,
-				},
+		const ranked = await this.rankForImage(manager, {
+			...params,
+			excludedMachineIds: [...(params.excludedMachineIds ?? []), machineId],
+			placement: {
+				kind: PlacementKind.FLEXIBLE,
+				locations: [],
+				wholeMachine: params.placement.wholeMachine,
+				interruptible: params.placement.interruptible,
+				allowContainerIsolation: params.placement.allowContainerIsolation,
+				minimumGpuMemoryGiB: params.placement.minimumGpuMemoryGiB,
+				origin: geoPoint(pinned.machine),
+				category: pinned.machine.category ?? undefined,
+				minimumTier:
+					pinned.machine.tier === MachineTier.PRIVATE
+						? undefined
+						: pinned.machine.tier,
+				maxHourlyPriceMicroUsd:
+					pinned.terms === null
+						? undefined
+						: runningHourlyPrice(pinned.terms, requestedShape(params))
+								.priceMicroUsd,
 			},
-			manager
-		);
+		});
 		const admissible = await this.capacity.withinExposure(manager, ranked);
-		return admissible.slice(0, MACHINE_ALTERNATIVE_LIMIT).map((candidate) => ({
+		const offered = admissible.slice(0, MACHINE_ALTERNATIVE_LIMIT);
+		const machines = await manager.find(Machine, {
+			id: { $in: offered.map((candidate) => candidate.machineId) },
+		});
+		const containerMachineIds = new Set(
+			machines.filter(isolatesWithContainers).map(({ id }) => id)
+		);
+		return offered.map((candidate) => ({
 			machineId: candidate.machineId,
 			location: candidate.location,
 			priceCardId: candidate.priceCardId,
 			hourlyPriceMicroUsd: candidate.hourlyGrossMicroUsd.toString(),
 			reliabilityBasisPoints: candidate.reliabilityBasisPoints,
+			containerIsolation: containerMachineIds.has(candidate.machineId),
 		}));
+	}
+
+	private async rankForImage(
+		manager: EntityManager,
+		params: CustomerMachineParams
+	): Promise<PlacementCandidate[]> {
+		const { snapshotRequired, ...unbuilt } = params;
+		const ranked = await this.scheduling.rank(unbuilt, manager);
+		const withoutImage = ranked
+			.filter(({ locality }) => locality === PlacementLocality.REMOTE)
+			.map((candidate) => candidate.machineId);
+		if (!snapshotRequired || withoutImage.length === 0) return ranked;
+		const builders = await this.scheduling.eligibleMachines(
+			withBuilderRoom(unbuilt),
+			manager,
+			withoutImage
+		);
+		const builderIds = new Set(builders.map(({ machineId }) => machineId));
+		return ranked.filter(
+			({ locality, machineId }) =>
+				locality !== PlacementLocality.REMOTE || builderIds.has(machineId)
+		);
 	}
 
 	async priceUnavailable(

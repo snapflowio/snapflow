@@ -7,7 +7,7 @@
   ~ SPDX-License-Identifier: AGPL-3.0
 -->
 <script lang="ts" module>
-import type { Quote } from '@snapflow/api-client';
+import { MachineUnavailableReason, type Quote } from '@snapflow/api-client';
 import { type CreateQueryResult, createQuery } from '@tanstack/svelte-query';
 import {
 	BillingNoticeId,
@@ -22,6 +22,14 @@ type SandboxQuoteView = Pick<
 const WHOLE_MACHINE_LABEL = 'Whole machine, when empty';
 const WHOLE_MACHINE_NOTE =
 	'Takes the machine’s full shape and runs only while no other sandbox does; nothing else is placed there meanwhile.';
+const DEFAULT_NEXT_STEP = 'Change the placement or try again later.';
+const NEXT_STEPS: Readonly<Partial<Record<MachineUnavailableReason, string>>> =
+	{
+		[MachineUnavailableReason.MissingFeature]:
+			'Remove the capability or choose another machine.',
+		[MachineUnavailableReason.VolumeNotAccepted]:
+			'Choose a machine that runs virtual machines.',
+	};
 const START_NOTICE_IDS: ReadonlySet<string> = new Set([
 	BillingNoticeId.StartRunway,
 ]);
@@ -114,7 +122,7 @@ function restrictionAttention(
 		{/snippet}
 		{#snippet info()}
 			{unavailableReason
-				? `${MACHINE_UNAVAILABLE_REASON_LABELS[unavailableReason]}. Change the placement or try again later.`
+				? `${MACHINE_UNAVAILABLE_REASON_LABELS[unavailableReason]}. ${NEXT_STEPS[unavailableReason] ?? DEFAULT_NEXT_STEP}`
 				: 'Widen the placement constraints or try again later.'}
 		{/snippet}
 	</Notice>

@@ -113,11 +113,11 @@ func readDiskIdentities(system fs.FS) (diskIdentities, error) {
 		if removable {
 			continue
 		}
-		serial, err := readDiskSerial(system, path.Join(devicePath, blockDeviceLink))
+		serial, err := readDiskSerial(system, devicePath)
 		if err != nil {
 			return diskIdentities{}, err
 		}
-		worldWideName, err := readWorldWideName(system, devicePath)
+		worldWideName, err := readDiskAttribute(system, devicePath, blockDeviceWorldWide)
 		if err != nil {
 			return diskIdentities{}, err
 		}
@@ -145,11 +145,11 @@ func readSwapDisks(system fs.FS) (map[string]bool, error) {
 	return disks, nil
 }
 
-func readWorldWideName(system fs.FS, devicePath string) (string, error) {
+func readDiskAttribute(system fs.FS, devicePath, attribute string) (string, error) {
 	for _, owner := range []string{path.Join(devicePath, blockDeviceLink), devicePath} {
-		name, err := readIdentifier(system, path.Join(owner, blockDeviceWorldWide))
-		if err != nil || name != "" {
-			return name, err
+		value, err := readIdentifier(system, path.Join(owner, attribute))
+		if err != nil || value != "" {
+			return value, err
 		}
 	}
 	return "", nil
@@ -178,11 +178,11 @@ func removableDisk(system fs.FS, devicePath string) (bool, error) {
 }
 
 func readDiskSerial(system fs.FS, devicePath string) (string, error) {
-	serial, err := readIdentifier(system, path.Join(devicePath, blockDeviceSerial))
+	serial, err := readDiskAttribute(system, devicePath, blockDeviceSerial)
 	if err != nil || serial != "" {
 		return serial, err
 	}
-	page, err := fs.ReadFile(system, path.Join(devicePath, blockDeviceUnitSerial))
+	page, err := fs.ReadFile(system, path.Join(devicePath, blockDeviceLink, blockDeviceUnitSerial))
 	if identifierAbsent(err) {
 		return "", nil
 	}

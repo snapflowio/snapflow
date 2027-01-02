@@ -32,6 +32,7 @@ const (
 	WorkloadRestartMaximumDelay  = 5 * time.Minute
 	WorkloadRestartStableAfter   = 10 * time.Minute
 	DefaultWorkloadStopSignal    = "SIGTERM"
+	KilledExitCode               = 137
 	WorkloadHookLogPrefix        = "[snapflow-hook]"
 	WorkloadLifecycleFeatureV1   = "lifecycle-v1"
 	MaximumWorkloadHookTimeout   = 120 * time.Second

@@ -22,6 +22,8 @@ import (
 	"net/netip"
 	"slices"
 
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
+	"github.com/snapflowio/microvm-go/internal/network/dnsguard"
 	"github.com/snapflowio/microvm-go/internal/network/netpolicy"
 )
 
@@ -94,7 +96,7 @@ func (m *Manager) applyBinding(ctx context.Context, instanceID string) error {
 }
 
 func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netpolicy.Sandbox, error) {
-	mac, err := net.ParseMAC(GuestMAC)
+	mac, err := net.ParseMAC(addressing.GuestMAC)
 	if err != nil {
 		return netpolicy.Sandbox{}, fmt.Errorf("parse guest MAC: %w", err)
 	}
@@ -125,20 +127,20 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netpo
 	m.mu.Unlock()
 	return netpolicy.Sandbox{
 		Limits: netpolicy.Limits{
-			Enforce:                 traffic.enforce,
-			PacketsPerSecond:        traffic.packetsPerSecond,
-			NewConnectionsPerSecond: traffic.newConnectionsPerSecond,
-			MaxConnections:          traffic.maxConnections,
+			Enforce:                 traffic.Enforce,
+			PacketsPerSecond:        traffic.PacketsPerSecond,
+			NewConnectionsPerSecond: traffic.NewConnectionsPerSecond,
+			MaxConnections:          traffic.MaxConnections,
 		},
 		PoolAddresses: pool,
 		Resolvers:     resolvers,
-		ResolverPort:  ResolverGuardPort,
-		TAP:           TAPName, Uplink: namespaceUplink, GuestMAC: mac,
-		GuestIP: netip.MustParseAddr(GuestIP), TransitIP: transit,
+		ResolverPort:  dnsguard.ResolverGuardPort,
+		TAP:           addressing.TAPName, Uplink: addressing.NamespaceUplink, GuestMAC: mac,
+		GuestIP: netip.MustParseAddr(addressing.GuestIP), TransitIP: transit,
 		Denied:         protected.denied,
 		WebOnly:        protected.webOnly,
 		ServicePorts:   m.config.MachineServicePorts,
-		Gateway:        netip.MustParseAddr(GatewayIP),
+		Gateway:        netip.MustParseAddr(addressing.GatewayIP),
 		TransitMachine: machineTransit,
 		Policy: netpolicy.Egress{
 			BlockAll:      binding.Policy.BlockAll,

@@ -21,7 +21,9 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
+	"github.com/snapflowio/microvm-go/internal/vmm/jailed"
 )
 
 const (
@@ -70,15 +72,18 @@ func (b Backend) Features() microvm.Features {
 		ScopeCheck:           true,
 		WritebackObservation: true,
 		MemoryReserve:        true,
+		FileAttributes:       true,
+		Docker:               true,
+		IdentitySpan:         jail.SingleIdentity,
 	}
 }
 
 func (b Backend) Scope() vmm.ResourceScope {
-	return resourceScope{}
+	return jailed.Scope{}
 }
 
 func (b Backend) Start(ctx context.Context, cfg vmm.Config) (vmm.Process, error) {
-	return launch(ctx, cfg, launchSpec{Name: vmmName, Arguments: vmmArguments(cfg), Sysfs: true, Initialize: func() error {
+	return launch(ctx, cfg, launchSpec{Arguments: vmmArguments(cfg), Sysfs: true, Initialize: func() error {
 		return NewClient(cfg.SocketPath).createAndBoot(ctx, cfg)
 	}})
 }
@@ -88,7 +93,7 @@ func (b Backend) Restore(ctx context.Context, cfg vmm.Config, snapshotPath strin
 	if err != nil {
 		return vmm.Process{}, fmt.Errorf("prepare Cloud Hypervisor restore: %w", err)
 	}
-	return launch(ctx, cfg, launchSpec{Name: vmmName, Arguments: vmmArguments(cfg), ReadOnly: []string{snapshotPath}, Sysfs: true, Initialize: func() error {
+	return launch(ctx, cfg, launchSpec{Arguments: vmmArguments(cfg), ReadOnly: []string{snapshotPath}, Sysfs: true, Initialize: func() error {
 		return NewClient(cfg.SocketPath).restore(ctx, request)
 	}})
 }

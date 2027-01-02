@@ -10,6 +10,7 @@
 <script lang="ts">
 import { useFieldContext } from '#lib/components/form/form-context.ts';
 import SelectField from '#lib/components/form/select-field.svelte';
+import { CONTAINER_ISOLATION_INFO } from '#lib/features/listings/lib/listing-format.ts';
 import { PlacementMachines } from '#lib/features/machines/state/placement-machines.svelte.ts';
 
 let { hint }: { hint?: string } = $props();
@@ -18,10 +19,19 @@ const field = useFieldContext<string>();
 const machines = new PlacementMachines(() => field.state.value);
 </script>
 
+{#snippet isolationHint()}
+	<span class="flex flex-col gap-1">
+		{#if hint}
+			<span>{hint}</span>
+		{/if}
+		<span>{CONTAINER_ISOLATION_INFO}</span>
+	</span>
+{/snippet}
+
 <SelectField
 	label="Machine"
 	options={machines.options}
 	placeholder={machines.placeholder}
 	searchable
-	{hint}
+	hint={machines.isolatesWithContainers ? isolationHint : hint}
 />

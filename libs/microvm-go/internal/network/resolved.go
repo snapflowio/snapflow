@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/miekg/dns"
+	"github.com/snapflowio/microvm-go/internal/network/dnsguard"
 	"github.com/snapflowio/microvm-go/internal/network/netpolicy"
 )
 
@@ -118,7 +119,7 @@ func (m *Manager) resolvesFor(instanceID string, request *dns.Msg) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	state, known := m.resolved[instanceID]
-	return known && allowedQuestion(state.domains, request)
+	return known && dnsguard.AllowedQuestion(state.domains, request)
 }
 
 func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) error {
@@ -129,7 +130,7 @@ func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) e
 	if err != nil {
 		return err
 	}
-	addresses, ttl := resolvedAddresses(request.Question[0].Name, response, protected.denied)
+	addresses, ttl := dnsguard.ResolvedAddresses(request.Question[0].Name, response, protected.denied)
 	if len(addresses) == 0 {
 		return nil
 	}
@@ -149,7 +150,7 @@ func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) e
 			return err
 		}
 	}
-	m.recordResolved(instanceID, canonicalDomain(request.Question[0].Name), addresses, expiring)
+	m.recordResolved(instanceID, dnsguard.CanonicalDomain(request.Question[0].Name), addresses, expiring)
 	return nil
 }
 

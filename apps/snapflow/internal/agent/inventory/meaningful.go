@@ -9,7 +9,10 @@ package inventory
 
 import "strings"
 
-const identifierSeparator = "-"
+const (
+	identifierSeparator   = "-"
+	emulatedDriveIDPrefix = "drive-"
+)
 
 func placeholderIdentifiers() map[string]bool {
 	return map[string]bool{
@@ -27,9 +30,10 @@ func placeholderIdentifiers() map[string]bool {
 }
 
 func meaningful(value string) bool {
-	if value == "" || placeholderIdentifiers()[strings.ToLower(value)] {
+	normalized := strings.ToLower(value)
+	if value == "" || placeholderIdentifiers()[normalized] || strings.HasPrefix(normalized, emulatedDriveIDPrefix) {
 		return false
 	}
-	characters := strings.ReplaceAll(strings.ToLower(value), identifierSeparator, "")
+	characters := strings.ReplaceAll(normalized, identifierSeparator, "")
 	return characters != "" && strings.Trim(characters, characters[:1]) != ""
 }

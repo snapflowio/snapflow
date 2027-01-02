@@ -27,9 +27,11 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/network"
-	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -38,7 +40,7 @@ type reconcileReport struct {
 }
 
 type reconciledInstances struct {
-	allocations     map[string]network.Allocation
+	allocations     map[string]addressing.Allocation
 	namespaceOwners map[string]int
 	policies        []network.PolicyBinding
 	instances       map[string]instancestore.Record
@@ -50,7 +52,7 @@ type reconciledInstances struct {
 func newReconciledInstances(inScope func(context.Context, instancestore.Record) (bool, error)) *reconciledInstances {
 	return &reconciledInstances{
 		inScope:         inScope,
-		allocations:     make(map[string]network.Allocation),
+		allocations:     make(map[string]addressing.Allocation),
 		namespaceOwners: make(map[string]int),
 		instances:       make(map[string]instancestore.Record),
 		quarantined:     make(map[string]struct{}),
@@ -71,7 +73,7 @@ func (recovered *reconciledInstances) retain(ctx context.Context, metadata insta
 	if err != nil {
 		return fmt.Errorf("restore instance egress policy: %w", err)
 	}
-	recovered.allocations[metadata.ID] = network.Allocation(*metadata.Network)
+	recovered.allocations[metadata.ID] = addressing.Allocation(*metadata.Network)
 	recovered.policies = append(recovered.policies, instancePolicyBinding(metadata, policy))
 	if metadata.PID <= 0 {
 		return nil
@@ -90,7 +92,7 @@ func (m *Manager) vmmInScope(ctx context.Context, metadata instancestore.Record)
 	if !m.features.ScopeCheck {
 		return false, microvm.Errorf(microvm.CodeUnsupported, operationReadInstance, "this machine's hypervisor cannot confirm which process runs microVM %s", metadata.ID)
 	}
-	return m.launcher.VM(vmSpec(metadata)).InScope(ctx, vmm.Process{PID: metadata.PID})
+	return m.launcher.VM(records.VMSpec(metadata)).InScope(ctx, vmm.Process{PID: metadata.PID})
 }
 
 func (recovered *reconciledInstances) quarantine(instanceID string) {
@@ -172,19 +174,19 @@ func (m *Manager) reconcileEntry(ctx context.Context, instanceID string, recover
 		recovered.quarantine(instanceID)
 		return fmt.Errorf("read instance metadata: %w", err)
 	}
-	if vmKind(metadata) == vm.KindBuilder {
+	if records.VMKind(metadata) == vmspec.KindBuilder {
 		if err := m.reconcileInternalBuilder(ctx, metadata); err != nil {
 			return fmt.Errorf("reconcile internal builder: %w", err)
 		}
 		return nil
 	}
-	if vmKind(metadata).Utility() {
+	if records.VMKind(metadata).Utility() {
 		if err := m.discardUtilityVM(ctx, metadata.ID); err != nil {
 			return fmt.Errorf("reconcile interrupted utility VM: %w", err)
 		}
 		return nil
 	}
-	sourceRunning := m.launcher.VM(vmSpec(metadata)).Running(ctx)
+	sourceRunning := m.launcher.VM(records.VMSpec(metadata)).Running(ctx)
 	if err := m.snapshots.SettleInterrupted(metadata, sourceRunning); err != nil {
 		return errors.Join(err, recovered.retain(ctx, metadata))
 	}
@@ -196,7 +198,7 @@ func (m *Manager) reconcileEntry(ctx context.Context, instanceID string, recover
 }
 
 func (m *Manager) reconcileInternalBuilder(ctx context.Context, metadata instancestore.Record) error {
-	if process := m.launcher.VM(vmSpec(metadata)).Process(ctx); process.Running() {
+	if process := m.launcher.VM(records.VMSpec(metadata)).Process(ctx); process.Running() {
 		m.drainBuilder(ctx, metadata)
 		if err := m.launcher.Terminate(ctx, process); err != nil {
 			return fmt.Errorf("terminate builder VMM: %w", err)
@@ -211,9 +213,9 @@ func (m *Manager) reconcileInternalBuilder(ctx context.Context, metadata instanc
 func (m *Manager) reconcileInstanceMetadata(ctx context.Context, metadata instancestore.Record) (instancestore.Record, error) {
 	resumeAfterEngineStop(&metadata, time.Now().UTC())
 	nextState := metadata.State
-	process := m.launcher.VM(vmSpec(metadata)).Process(ctx)
+	process := m.launcher.VM(records.VMSpec(metadata)).Process(ctx)
 	if process.Running() {
-		observeRunning(&metadata.UsageMeter.Running, time.Now().UTC())
+		records.ObserveRunning(&metadata.UsageMeter.Running, time.Now().UTC())
 		var err error
 		if process, nextState, err = m.reconcileLiveProcess(ctx, &metadata, process); err != nil {
 			return metadata, err
@@ -238,7 +240,7 @@ func (m *Manager) removeDestroyedInstance(ctx context.Context, metadata instance
 	if err := m.releaseNetwork(ctx, metadata); err != nil {
 		return err
 	}
-	if err := m.volumes.DetachAll(ctx, metadata.ID, mountedVolumes(metadata.VolumeAttachments)); err != nil {
+	if err := m.volumes.DetachAll(ctx, metadata.ID, records.MountedVolumes(metadata.VolumeAttachments)); err != nil {
 		return err
 	}
 	return m.removeInstanceStateDirectories(metadata.ID)

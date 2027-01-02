@@ -16,7 +16,10 @@ package volumes
 
 import "errors"
 
-const operationBackUp = "back up volumes"
+const (
+	operationBackUp        = "back up volumes"
+	operationRestoreBackup = "restore a volume backup"
+)
 
 var (
 	ErrAlreadyExists = errors.New("volume already exists")

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
@@ -63,11 +64,11 @@ func (l *guestLiveness) observe(id string, startedAt time.Time, healthy bool) in
 }
 
 func livenessSupervised(metadata instancestore.Record) bool {
-	return controlPlaneManaged(metadata) && metadata.RestartPolicy != nil && metadata.StartedAt != nil
+	return records.ControlPlaneManaged(metadata) && metadata.RestartPolicy != nil && metadata.StartedAt != nil
 }
 
 func (m *Manager) gpuLost(ctx context.Context, metadata *instancestore.Record) (bool, error) {
-	reason, err := m.gpuAllocator.Lost(gpuAssignments(metadata.GPUAssignments))
+	reason, err := m.gpuAllocator.Lost(records.GPUAssignments(metadata.GPUAssignments))
 	if err != nil || reason == "" {
 		return false, err
 	}
@@ -80,7 +81,7 @@ func (m *Manager) guestUnresponsive(ctx context.Context, metadata *instancestore
 	if !livenessSupervised(*metadata) {
 		return false, nil
 	}
-	pingErr := m.launcher.VM(vmSpec(*metadata)).PingGuest(ctx)
+	pingErr := m.launcher.VM(records.VMSpec(*metadata)).PingGuest(ctx)
 	failures := m.liveness.observe(metadata.ID, metadata.StartedAt.UTC(), pingErr == nil)
 	if pingErr == nil {
 		return false, nil

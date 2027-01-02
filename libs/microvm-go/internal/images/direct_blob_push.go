@@ -31,6 +31,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/fs/scratch"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -52,17 +53,17 @@ func (s *Store) pushBlobsDirect(
 	transport http.RoundTripper,
 ) (returnErr error) {
 	if registry == nil || registry.Username == "" || registry.Password == "" {
-		return errDirectBlobUnavailable
+		return ociregistry.ErrDirectBlobUnavailable
 	}
 	endpoint, err := url.Parse(registry.URL)
 	if err != nil {
 		return fmt.Errorf("parse registry URL: %w", err)
 	}
-	client := directBlobClient{
-		client:   &http.Client{Transport: transport, CheckRedirect: refuseRedirect},
-		base:     &url.URL{Scheme: endpoint.Scheme, Host: endpoint.Host},
-		registry: registry,
-		uploader: s.uploader,
+	client := ociregistry.DirectBlobClient{
+		Client:   &http.Client{Transport: transport, CheckRedirect: refuseRedirect},
+		Base:     &url.URL{Scheme: endpoint.Scheme, Host: endpoint.Host},
+		Registry: registry,
+		Uploader: s.uploader,
 	}
 	layers, err := image.Layers()
 	if err != nil {
@@ -97,7 +98,7 @@ func (s *Store) pushBlobsDirect(
 	return group.Wait()
 }
 
-func (s *Store) pushLayerDirect(ctx context.Context, client directBlobClient, repository string, layer v1.Layer, digest v1.Hash, spool *scratch.Workspace) error {
+func (s *Store) pushLayerDirect(ctx context.Context, client ociregistry.DirectBlobClient, repository string, layer v1.Layer, digest v1.Hash, spool *scratch.Workspace) error {
 	mediaType, err := layer.MediaType()
 	if err != nil {
 		return fmt.Errorf("read layer %s media type: %w", digest, err)
@@ -109,14 +110,14 @@ func (s *Store) pushLayerDirect(ctx context.Context, client directBlobClient, re
 	if err != nil {
 		return fmt.Errorf("read layer %s size: %w", digest, err)
 	}
-	return client.push(ctx, repository, digest, size, func() (string, error) {
+	return client.Push(ctx, repository, digest, size, func() (string, error) {
 		return s.layerFile(ctx, layer, digest, size, spool)
 	})
 }
 
 func (s *Store) layerFile(ctx context.Context, layer v1.Layer, digest v1.Hash, size int64, spool *scratch.Workspace) (_ string, returnErr error) {
-	if s.layout.hasBlob(digest) {
-		return s.layout.blobPath(digest), nil
+	if s.layout.HasBlob(digest) {
+		return s.layout.BlobPath(digest), nil
 	}
 	if local, ok := layer.(CompressedFileLayer); ok {
 		return local.CompressedPath(), nil

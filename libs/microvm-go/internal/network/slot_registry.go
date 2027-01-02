@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 )
 
 var errNoFreeSlot = errors.New("every sandbox network slot is in use")
@@ -93,7 +95,7 @@ func (registry *slotRegistry) free(slot int) {
 	registry.freed = make(chan struct{})
 }
 
-func (registry *slotRegistry) replace(allocations map[string]Allocation) error {
+func (registry *slotRegistry) replace(allocations map[string]addressing.Allocation) error {
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
 	byID := make(map[string]int, len(allocations))

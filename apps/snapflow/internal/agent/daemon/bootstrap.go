@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -27,6 +29,7 @@ import (
 
 type foundation struct {
 	release   release.VerifiedRelease
+	isolation microvm.Isolation
 	preflight preflight.Report
 	database  *state.Database
 	store     *state.Store
@@ -51,7 +54,11 @@ func (daemon *Daemon) bootstrap(ctx context.Context) (*foundation, error) {
 		}},
 		{PhasePreflight, func() error {
 			var err error
-			ready.preflight, err = daemon.preflight(ctx, ready.release)
+			ready.isolation, err = daemon.selectIsolation(ctx)
+			if err != nil {
+				return err
+			}
+			ready.preflight, err = daemon.preflight(ctx, ready.isolation)
 			return err
 		}},
 		{PhaseOpenState, func() error { return daemon.openState(ctx, ready) }},
@@ -79,8 +86,23 @@ func (daemon *Daemon) acquireLease() error {
 	return nil
 }
 
-func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (preflight.Report, error) {
-	report, err := preflight.Run(ctx, preflight.Config{DataDir: daemon.cfg.Runtime.DataDirectory})
+func (daemon *Daemon) selectIsolation(ctx context.Context) (microvm.Isolation, error) {
+	isolation, err := state.SelectIsolation(daemon.cfg.Machine.StateDirectory, daemon.cfg.Runtime.DataDirectory)
+	if err != nil || daemon.cfg.Profile.Name != deployment.Production {
+		return isolation, err
+	}
+	changed, err := hostservice.ApplyIsolation(ctx, isolation == microvm.IsolationGVisor)
+	if err != nil {
+		return "", fmt.Errorf("match the service settings to the isolation of this machine: %w", err)
+	}
+	if changed {
+		return "", fmt.Errorf("%w: the isolation of this machine changed to %s", control.ErrRestartRequired, isolation)
+	}
+	return isolation, nil
+}
+
+func (daemon *Daemon) preflight(ctx context.Context, isolation microvm.Isolation) (preflight.Report, error) {
+	report, err := preflight.Run(ctx, preflight.Config{DataDir: daemon.cfg.Runtime.DataDirectory, Isolation: isolation})
 	if err != nil {
 		return preflight.Report{}, err
 	}
@@ -88,10 +110,10 @@ func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRe
 		hostservice.RunningService,
 		state.PrivateDirectories(daemon.cfg.Machine.StateDirectory, daemon.cfg.Runtime.ManagementRuntimeRoot)...,
 	)...)
-	if err := requireMicroVMSupport(report); err != nil {
+	if err := requireMachineSupport(report); err != nil {
 		return preflight.Report{}, err
 	}
-	if !report.TemplateAvailable {
+	if isolation == microvm.IsolationMicroVM && !report.TemplateAvailable {
 		daemon.logger.Warn(
 			"Prepared workload templates are unavailable; workloads will use cold boot",
 			"reason", strings.Join(report.Warnings, preflightWarningSeparator),

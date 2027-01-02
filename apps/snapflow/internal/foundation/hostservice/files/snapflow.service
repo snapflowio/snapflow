@@ -30,7 +30,7 @@ OOMPolicy=continue
 
 NoNewPrivileges=yes
 ProtectSystem=full
-ReadWritePaths=-/etc/modprobe.d
+ReadWritePaths=-/etc/modprobe.d -/etc/systemd/system/snapflow.service.d
 ProtectHome=yes
 PrivateTmp=yes
 ProtectKernelLogs=yes

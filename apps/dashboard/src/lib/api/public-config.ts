@@ -17,6 +17,7 @@ import { CANCELLATION_PAGE_PATH } from '@snapflow/schemas/billing/constants/cons
 import { queryOptions, useQueryClient } from '@tanstack/svelte-query';
 
 const DOCS_PATH = '/docs';
+const ISOLATION_DOCS_PATH = `${DOCS_PATH}/concepts/security-and-isolation#differences-from-a-microvm`;
 const ABUSE_PATH = '/abuse';
 const ACCESSIBILITY_PATH = '/accessibility';
 
@@ -54,6 +55,7 @@ export function getWebsiteLinks() {
 	const { websiteUrl } = config;
 	return {
 		docsHref: new URL(DOCS_PATH, websiteUrl).href,
+		isolationDocsHref: new URL(ISOLATION_DOCS_PATH, websiteUrl).href,
 		homeHref: websiteUrl,
 		privacyHref: legalDocument(config, LegalDocumentKind.Privacy).current.url,
 		termsHref: legalDocument(config, LegalDocumentKind.Terms).current.url,

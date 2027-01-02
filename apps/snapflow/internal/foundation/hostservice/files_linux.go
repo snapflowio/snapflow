@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path"
@@ -35,6 +36,8 @@ const (
 	directoryMode = 0o755
 	sysctlFile    = "/etc/sysctl.d/60-snapflow.conf"
 	tmpfilesFile  = "/etc/tmpfiles.d/snapflow.conf"
+
+	serviceSettingsDirectory = unitDirectory + "/" + ServiceUnit + ".d"
 
 	embeddedFilesDirectory = "files"
 )
@@ -66,6 +69,35 @@ func kernelSettings() installedFile {
 	return installedFile{source: "60-snapflow.conf", destination: sysctlFile}
 }
 
+func gvisorUnit() installedFile {
+	return installedFile{
+		source: "snapflow-gvisor.conf", destination: path.Join(serviceSettingsDirectory, "50-gvisor.conf"),
+	}
+}
+
+func ApplyIsolation(ctx context.Context, containers bool) (changed bool, err error) {
+	changed, err = installGVisorUnit(containers)
+	if err != nil || !changed {
+		return false, err
+	}
+	return true, Reload(ctx)
+}
+
+func installGVisorUnit(wanted bool) (changed bool, err error) {
+	unit := gvisorUnit()
+	var contents []byte
+	if wanted {
+		if contents, err = embeddedFiles.ReadFile(path.Join(embeddedFilesDirectory, unit.source)); err != nil {
+			return false, fmt.Errorf("read embedded %s: %w", unit.source, err)
+		}
+	}
+	current, err := readOptional(unit.destination)
+	if err != nil || bytes.Equal(current, contents) {
+		return false, err
+	}
+	return true, writeOptional(unit.destination, contents)
+}
+
 func ApplyKernelSettings(ctx context.Context, stdout, stderr io.Writer) error {
 	if err := installFile(kernelSettings()); err != nil {
 		return err
@@ -86,11 +118,14 @@ func run(ctx context.Context, stdout, stderr io.Writer, name string, arguments .
 	return nil
 }
 
-func InstallFiles(ctx context.Context, _ Installation, stdout, stderr io.Writer) error {
+func InstallFiles(ctx context.Context, installation Installation, stdout, stderr io.Writer) error {
 	for _, file := range installedFiles() {
 		if err := installFile(file); err != nil {
 			return err
 		}
+	}
+	if _, err := installGVisorUnit(installation.ContainerIsolation); err != nil {
+		return err
 	}
 	if err := Reload(ctx); err != nil {
 		return fmt.Errorf("apply Snapflow system files: %w", err)
@@ -104,7 +139,7 @@ func InstallFiles(ctx context.Context, _ Installation, stdout, stderr io.Writer)
 func RemoveFiles(ctx context.Context, _ Installation) ([]string, error) {
 	removed := []string{}
 	reservationErr := ReserveGPUs(ctx, false)
-	for _, file := range installedFiles() {
+	for _, file := range append(installedFiles(), gvisorUnit()) {
 		destination := file.destination
 		err := os.Remove(destination)
 		if errors.Is(err, os.ErrNotExist) {
@@ -114,6 +149,9 @@ func RemoveFiles(ctx context.Context, _ Installation) ([]string, error) {
 			return removed, errors.Join(reservationErr, fmt.Errorf("remove %s: %w", destination, err))
 		}
 		removed = append(removed, destination)
+	}
+	if err := os.Remove(serviceSettingsDirectory); err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, fs.ErrExist) {
+		return removed, errors.Join(reservationErr, fmt.Errorf("remove %s: %w", serviceSettingsDirectory, err))
 	}
 	if err := Reload(ctx); err != nil {
 		return removed, errors.Join(reservationErr, fmt.Errorf("reload systemd after removing Snapflow units: %w", err))

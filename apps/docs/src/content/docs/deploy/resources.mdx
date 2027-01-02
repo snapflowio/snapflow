@@ -214,6 +214,7 @@ The preferences for **Automatic** go into `placementOverride`:
 | **Minimum tier** | `minimumTier` | The lowest [tier](/docs/get-started/glossary/#tier) a machine may have. |
 | **Max $/h** | `maxHourlyPriceMicroUsd` | The highest hourly price you accept. |
 | **Interruptible** | `interruptible` | Runs on a host's idle capacity at a lower price. Snapflow stops it when on-demand work needs the capacity. See [interruptible](/docs/get-started/glossary/#interruptible). |
+| **Allow container isolation** | `allowContainerIsolation` | Also uses machines that run work in gVisor containers, which is [weaker isolation](/docs/concepts/security-and-isolation/#container-isolation) and [lacks some features](/docs/concepts/security-and-isolation/#differences-from-a-microvm). Off by default. |
 
 <Partial id="micro-usd" />
 
@@ -223,7 +224,7 @@ The **Environment network** card on the **Placement** page decides whether other
 
 ## Move an environment
 
-Moving an environment redeploys every service that follows the environment's deploy target, on a new machine. Services with their own deploy target stay where they are.
+Moving an environment redeploys every service that follows the environment's deploy target, on a new machine. Services with their own deploy target stay where they are. A service with data cannot move to a machine with container isolation. See [Volumes and container isolation](/docs/concepts/security-and-isolation/#volumes-and-container-isolation).
 
 <Methods>
 <Method slot="dashboard">

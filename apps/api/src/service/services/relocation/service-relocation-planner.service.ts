@@ -14,7 +14,7 @@ import { errorMessage } from '../../../common/utils/error/error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { Environment } from '../../../environment/entities/environment.entity';
 import { machineAfterLeaving } from '../../../environment/queries/environment-machine.query';
-import { placementOn } from '../../../environment/utils/environment-placement.util';
+import { preferredPlacement } from '../../../environment/utils/environment-placement.util';
 import type { GetMachineParams } from '../../../machine/types/machine-scheduling.types';
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
 import { WorkloadPlacementResolverService } from '../../../placement/services/workload-placement-resolver.service';
@@ -25,6 +25,7 @@ import { Volume } from '../../../volume/entities/volume.entity';
 import { machinesKeepingCopies } from '../../../volume/queries/kept-volume-copy.query';
 import { acceptedBackupLagSeconds } from '../../../volume/utils/backup-age.util';
 import { grownSizeGiB } from '../../../volume/utils/volume-size.util';
+import type { PlacementRequestDto } from '../../../workload/dto/placement.dto';
 import type { Workload } from '../../../workload/entities/workload.entity';
 import { WorkloadDesiredState } from '../../../workload/enums/workload-desired-state.enum';
 import { wasDisplaced } from '../../../workload/utils/state/displaced-workload.util';
@@ -35,7 +36,11 @@ import {
 	type StrandingPolicy,
 } from '../../queries/stranded-services.query';
 import { serviceOwner } from '../../utils/service-owner.util';
-import { ServiceDataVolumeService } from '../data/service-data-volume.service';
+import {
+	type DataMove,
+	movedVolume,
+	ServiceDataVolumeService,
+} from '../data/service-data-volume.service';
 import { ServiceRolloutService } from '../rollout/service-rollout.service';
 import { ServiceReplicaService } from '../runtime/service-replica.service';
 import { ServiceWorkloadService } from '../runtime/service-workload.service';
@@ -51,6 +56,7 @@ export interface RelocationDestination {
 interface GroupMember {
 	replicas: readonly Workload[];
 	volume: Volume | null;
+	move: DataMove | null;
 }
 
 @Injectable()
@@ -164,12 +170,7 @@ export class ServiceRelocationPlanner {
 				deploymentId: null,
 			},
 			live,
-			move
-				? {
-						newVolumeGiB: grownSizeGiB(move.volume),
-						movedVolumeId: move.volume.id,
-					}
-				: {}
+			{ dataMove: move }
 		);
 	}
 
@@ -188,12 +189,13 @@ export class ServiceRelocationPlanner {
 		const environment = await manager.findOneOrFail(Environment, {
 			id: environmentId,
 		});
+		const request = preferredPlacement(environment.placement);
 		const { request: placement } = await this.resolver.resolvePlacement(
 			organizationId,
-			placementOn(null, environment.placement),
+			request,
 			undefined
 		);
-		const members = await this.groupMembers(manager, environmentId);
+		const members = await this.groupMembers(manager, environmentId, request);
 		const volumes = members.flatMap(({ volume }) => (volume ? [volume] : []));
 		const shared = {
 			releasedWorkloadIds: members.flatMap(({ replicas }) =>
@@ -206,7 +208,7 @@ export class ServiceRelocationPlanner {
 		};
 		return this.scheduling.findMachineForAll(
 			members.map(
-				({ replicas, volume }): GetMachineParams => ({
+				({ replicas, volume, move }): GetMachineParams => ({
 					...workloadSchedulingParameters(replicas[0]),
 					...shared,
 					placement: {
@@ -215,6 +217,7 @@ export class ServiceRelocationPlanner {
 					},
 					replicas: replicas.length,
 					volumeIds: [],
+					...(move && movedVolume(move)),
 					requiresVolumes: volume !== null,
 					transientDiskGiB: volume ? grownSizeGiB(volume) : 0,
 				})
@@ -224,7 +227,8 @@ export class ServiceRelocationPlanner {
 
 	private async groupMembers(
 		manager: EntityManager,
-		environmentId: string
+		environmentId: string,
+		request: PlacementRequestDto
 	): Promise<GroupMember[]> {
 		const followers = await manager.find(Service, {
 			environmentId,
@@ -232,10 +236,18 @@ export class ServiceRelocationPlanner {
 		});
 		const members = await mapSequentially(
 			followers,
-			async (follower): Promise<GroupMember> => ({
-				replicas: await this.workloads.live(follower.id),
-				volume: await this.dataVolume(follower),
-			})
+			async (follower): Promise<GroupMember> => {
+				const volume = await this.dataVolume(follower);
+				return {
+					replicas: await this.workloads.live(follower.id),
+					volume,
+					move: await this.dataVolumes.planMove(
+						volume,
+						{ machineId: null, request },
+						true
+					),
+				};
+			}
 		);
 		return members.filter(({ replicas }) => replicas.length > 0);
 	}

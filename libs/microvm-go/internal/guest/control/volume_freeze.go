@@ -23,6 +23,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const (
@@ -34,7 +36,7 @@ const (
 
 type frozenVolume struct {
 	path     string
-	quiescer filesystemQuiescer
+	quiescer guestsystem.FilesystemQuiescer
 }
 
 type volumeFreeze struct {
@@ -47,7 +49,7 @@ type volumeFreeze struct {
 }
 
 func (s *Server) freezeVolumes(c *echo.Context) error {
-	request := FreezeVolumesRequest{}
+	request := protocol.FreezeVolumesRequest{}
 	if err := decodeBoundedJSON(c, &request, maxVolumeFreezeRequestBytes); err != nil {
 		return writeProblem(c, http.StatusBadRequest, "VOLUME_FREEZE_INVALID", "Volume freeze request is invalid", false, nil)
 	}
@@ -66,7 +68,7 @@ func (s *Server) freezeVolumes(c *echo.Context) error {
 	s.volumes.lapsed = false
 	s.armVolumeLeaseLocked()
 	for _, path := range request.MountPaths {
-		quiescer := hostSystem().volumeQuiescer(s.volumeMountSource(path))
+		quiescer := s.system.Quiescer(s.volumeMountSource(path))
 		if err := quiescer.Freeze(); err != nil {
 			return internalError(errors.Join(fmt.Errorf("freeze volume %s: %w", path, err), s.thawVolumesLocked()))
 		}
@@ -167,7 +169,7 @@ func (s *Server) thawVolumesLocked() error {
 	for _, volume := range s.volumes.frozen {
 		err := volume.quiescer.Thaw()
 		switch {
-		case errors.Is(err, errThawedElsewhere):
+		case errors.Is(err, guestsystem.ErrThawedElsewhere):
 			s.volumes.lapsed = true
 			s.logger.Warn("guest volume was thawed outside the agent; the freeze did not hold", "mount_path", volume.path, "error", err)
 		case err != nil:

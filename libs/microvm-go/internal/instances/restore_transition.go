@@ -21,11 +21,15 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/snapshots"
 	"github.com/snapflowio/microvm-go/internal/templates"
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vm/guestmemory"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
 )
@@ -35,7 +39,7 @@ type restoreAttempt struct {
 	kind                  snapshots.RestoreKind
 	snapshotDir           string
 	process               vmm.Process
-	memoryMode            vm.MemoryMode
+	memoryMode            guestmemory.Mode
 	allocatedNetwork      bool
 	initializationStarted bool
 }
@@ -59,7 +63,7 @@ func (m *Manager) restoreLocked(ctx context.Context, instanceID string, startOpt
 	if err != nil {
 		return err
 	}
-	if err := validateRequestedTransition(transitionRestore, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionRestore, metadata.State); err != nil {
 		return err
 	}
 	if metadata.State == microvm.StateStarted {
@@ -104,7 +108,7 @@ func (m *Manager) restoreLocked(ctx context.Context, instanceID string, startOpt
 		return nil
 	}
 	m.logRestoreReady(ctx, attempt, timings)
-	if attempt.memoryMode == vm.MemoryCopyOnWrite {
+	if attempt.memoryMode == guestmemory.CopyOnWrite {
 		m.recordMemoryWorkingSet(ctx, instanceID, attempt.process)
 	}
 	return nil
@@ -130,7 +134,7 @@ func (m *Manager) validateStandbyRestore(ctx context.Context, metadata instances
 	if metadata.State != microvm.StateStandby {
 		return microvm.Errorf(microvm.CodeInvalidState, snapshots.OperationRestore, "instance must be in standby before it can be restored")
 	}
-	if err := m.volumes.VerifyAttached(ctx, metadata.ID, mountedVolumes(metadata.VolumeAttachments)); err != nil {
+	if err := m.volumes.VerifyAttached(ctx, metadata.ID, records.MountedVolumes(metadata.VolumeAttachments)); err != nil {
 		return err
 	}
 	if err := m.ensurePersistedPlatformBundles(ctx, metadata); err != nil {
@@ -144,11 +148,11 @@ func (m *Manager) validateStandbyRestore(ctx context.Context, metadata instances
 
 func (m *Manager) beginRestore(ctx context.Context, attempt *restoreAttempt) error {
 	if !attempt.metadata.RestoreIdentityPending {
-		identity, err := vm.RotateIdentity(attempt.metadata.GuestServices, attempt.metadata.SnapshotControlAuthToken)
+		identity, err := vmspec.RotateIdentity(attempt.metadata.GuestServices, attempt.metadata.SnapshotControlAuthToken)
 		if err != nil {
 			return fmt.Errorf("rotate instance restore identity: %w", err)
 		}
-		recordIdentity(&attempt.metadata, identity)
+		records.RecordIdentity(&attempt.metadata, identity)
 		attempt.metadata.RestoreIdentityPending = true
 	}
 	allocatedNetwork, err := m.attachInstanceNetwork(ctx, &attempt.metadata)
@@ -180,7 +184,7 @@ func (m *Manager) runRestore(
 }
 
 func (m *Manager) launchRestore(ctx context.Context, attempt *restoreAttempt, timings *restoreTimings) error {
-	spec, err := m.launcher.HypervisorConfig(ctx, vmSpec(attempt.metadata), recordedAssets(attempt.metadata))
+	spec, err := m.launcher.HypervisorConfig(ctx, records.VMSpec(attempt.metadata), records.RecordedAssets(attempt.metadata))
 	if err != nil {
 		return err
 	}
@@ -212,11 +216,11 @@ func (m *Manager) resumeRestored(
 	if err := m.markBootConsole(&attempt.metadata); err != nil {
 		return err
 	}
-	if err := m.launcher.VM(vmSpec(attempt.metadata)).Resume(ctx); err != nil {
+	if err := m.launcher.VM(records.VMSpec(attempt.metadata)).Resume(ctx); err != nil {
 		return m.snapshots.ResumeFailure(ctx, spec, attempt.process, err)
 	}
 	timings.vmmResumedAt = time.Now()
-	initialization, err := vm.RestoreInitialization(vmSpec(attempt.metadata), startOptions)
+	initialization, err := vm.RestoreInitialization(records.VMSpec(attempt.metadata), startOptions)
 	if err != nil {
 		return snapshots.RestoreFailure(microvm.CodeRestoreGuestNotReady, err)
 	}
@@ -227,7 +231,7 @@ func (m *Manager) resumeRestored(
 	}
 	defer guestClient.Close()
 	timings.guestRestoredAt = time.Now()
-	if timings.guest, err = m.launcher.VM(vmSpec(attempt.metadata)).CompleteRestore(ctx, attempt.process, guestClient); err != nil {
+	if timings.guest, err = m.launcher.VM(records.VMSpec(attempt.metadata)).CompleteRestore(ctx, attempt.process, guestClient); err != nil {
 		return m.failRestoredGuest(ctx, attempt, err)
 	}
 	committed := attempt.metadata
@@ -240,7 +244,7 @@ func (m *Manager) resumeRestored(
 	}
 	attempt.metadata = committed
 	if attempt.kind != snapshots.RestoreKindTemplate {
-		m.launcher.VM(vmSpec(committed)).ResumeWorkloadSave(ctx)
+		m.launcher.VM(records.VMSpec(committed)).ResumeWorkloadSave(ctx)
 	}
 	return nil
 }
@@ -298,12 +302,12 @@ func (m *Manager) restoreGuest(
 	metadata *instancestore.Record,
 	process vmm.Process,
 	initialization *microvm.WorkloadInitialization,
-) (*guestcontrol.Client, error) {
-	restored, err := m.launcher.VM(vmSpec(*metadata)).RestoreGuest(ctx, process, initialization)
+) (*controlclient.Client, error) {
+	restored, err := m.launcher.VM(records.VMSpec(*metadata)).RestoreGuest(ctx, process, initialization)
 	if err != nil {
 		return nil, err
 	}
-	if len(volumes.WritableMountPaths(mountedVolumes(metadata.VolumeAttachments))) > 0 {
+	if len(volumes.WritableMountPaths(records.MountedVolumes(metadata.VolumeAttachments))) > 0 {
 		m.volumes.WarnThaw(ctx, metadata.ID, snapshots.OperationRestore, volumes.ThawAfterSnapshot(ctx, restored))
 	}
 	metadata.RestoreControlAuthToken = ""

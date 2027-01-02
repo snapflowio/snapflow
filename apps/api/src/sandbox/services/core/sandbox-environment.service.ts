@@ -15,12 +15,17 @@ import { isForeignKeyViolation } from '../../../common/utils/error/database-erro
 import { Environment } from '../../../environment/entities/environment.entity';
 import { EnvironmentNotFoundException } from '../../../environment/exceptions/environment-not-found.exception';
 import { environmentMachine } from '../../../environment/queries/environment-machine.query';
-import { placementOn } from '../../../environment/utils/environment-placement.util';
+import {
+	placementOn,
+	preferredPlacement,
+} from '../../../environment/utils/environment-placement.util';
 import {
 	lockRowIdsForNoKeyUpdate,
 	lockRowsForNoKeyUpdate,
 } from '../../../infra/database/utils/row-lock.util';
+import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineDesiredStateRevisionService } from '../../../machine/services/desired-state/machine-desired-state-revision.service';
+import { isolatesWithContainers } from '../../../machine/utils/machine-tenancy.util';
 import { PlacementKind } from '../../../marketplace/enums/placement-kind.enum';
 import { enqueueRealtimeBroadcasts } from '../../../notification/utils/realtime-broadcast.util';
 import { MEMBER_ACCESS_ERRORS } from '../../../organization/exceptions/member-access.exception';
@@ -42,6 +47,18 @@ import { SandboxService } from './sandbox.service';
 interface EnvironmentPlacement {
 	request: PlacementRequestDto;
 	preferences: PlacementRequestDto;
+}
+
+async function keepsPinnedMachine(
+	manager: EntityManager,
+	{ pinnedMachineId }: Workload
+): Promise<boolean> {
+	return (
+		pinnedMachineId !== null &&
+		isolatesWithContainers(
+			await manager.findOneOrFail(Machine, { id: pinnedMachineId })
+		)
+	);
 }
 
 function keepOn(workload: Workload, machineId: string): void {
@@ -102,9 +119,10 @@ export class SandboxEnvironmentService {
 		return {
 			request: placementOn(
 				await environmentMachine(manager, id),
+				environment,
 				environment.placement
 			),
-			preferences: placementOn(null, environment.placement),
+			preferences: preferredPlacement(environment.placement),
 		};
 	}
 
@@ -120,7 +138,9 @@ export class SandboxEnvironmentService {
 				{ ...preferences, interruptible: workload.placementInterruptible },
 				undefined
 			);
+			const accepted = workload.placementAllowsContainerIsolation;
 			applyPlacement(workload, { request: flexible });
+			workload.placementAllowsContainerIsolation ||= accepted;
 		}
 		keepOn(workload, workload.machineId);
 		await manager.flush();
@@ -192,7 +212,7 @@ export class SandboxEnvironmentService {
 		joining: string | null
 	): Promise<void> {
 		if (workload.placementWholeMachine) return;
-		if (left && workload.placementKind === PlacementKind.PINNED) {
+		if (left && !(await keepsPinnedMachine(manager, workload))) {
 			workload.placementKind = PlacementKind.FLEXIBLE;
 			workload.pinnedMachineId = null;
 		}

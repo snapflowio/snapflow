@@ -17,7 +17,7 @@ set -euo pipefail
 
 readonly binary=../../dist/libs/microvm-go/microvmctl
 readonly data_dir=../../.tmp/microvm-dev
-readonly forwarded_environment=MICROVMCTL_HYPERVISOR,MICROVMCTL_HYPERVISOR_VERSION,MICROVMCTL_KERNEL,MICROVMCTL_INITRD,MICROVMCTL_GUEST_REGISTRY_URL,MICROVMCTL_GUEST_BUNDLES,MICROVMCTL_IMAGE
+readonly forwarded_environment=MICROVMCTL_ISOLATION,MICROVMCTL_HYPERVISOR,MICROVMCTL_HYPERVISOR_VERSION,MICROVMCTL_KERNEL,MICROVMCTL_INITRD,MICROVMCTL_GUEST_REGISTRY_URL,MICROVMCTL_GUEST_BUNDLES,MICROVMCTL_IMAGE
 
 if (($# == 0)); then
 	printf 'usage: moon run microvm-go:microvmctl -- <doctor|smoke> [flags]\n' >&2

@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -31,7 +31,7 @@ const (
 )
 
 func (v *VM) WaitForGuest(ctx context.Context) error {
-	client, err := guestcontrol.NewClient(v.spec.VsockSocket, v.spec.ControlAuthToken)
+	client, err := controlclient.NewClient(v.spec.VsockSocket, v.spec.ControlAuthToken)
 	if err != nil {
 		return fmt.Errorf("create instance readiness client: %w", err)
 	}
@@ -39,7 +39,7 @@ func (v *VM) WaitForGuest(ctx context.Context) error {
 	return v.WaitForGuestWith(ctx, v.Process(ctx), client)
 }
 
-func (v *VM) WaitForGuestWith(ctx context.Context, process vmm.Process, client *guestcontrol.Client) error {
+func (v *VM) WaitForGuestWith(ctx context.Context, process vmm.Process, client *controlclient.Client) error {
 	readinessCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
 	defer cancel()
 
@@ -63,7 +63,7 @@ func (v *VM) WaitForGuestWith(ctx context.Context, process vmm.Process, client *
 }
 
 func (v *VM) PingGuest(ctx context.Context) error {
-	client, err := guestcontrol.NewClient(v.spec.VsockSocket, v.spec.ControlAuthToken)
+	client, err := controlclient.NewClient(v.spec.VsockSocket, v.spec.ControlAuthToken)
 	if err != nil {
 		return fmt.Errorf("create instance liveness client: %w", err)
 	}

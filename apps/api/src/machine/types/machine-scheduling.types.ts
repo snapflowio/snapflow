@@ -28,6 +28,7 @@ interface PlacementTerms {
 	maxHourlyPriceMicroUsd?: MicroUsd;
 	minimumGpuMemoryGiB?: number;
 	interruptible?: boolean;
+	allowContainerIsolation?: boolean;
 }
 
 export interface PinnedPlacement extends PlacementTerms {
@@ -61,6 +62,8 @@ export interface WorkloadRequirements {
 	capabilities?: GuestCapability[];
 	requiresVolumes?: boolean;
 	volumeIds?: readonly string[];
+	movedVolumeIds?: readonly string[];
+	restoredBackupIds?: readonly string[];
 	newVolumeGiB?: number;
 	ownerKind?: WorkloadOwnerKind;
 	ownerId?: string;

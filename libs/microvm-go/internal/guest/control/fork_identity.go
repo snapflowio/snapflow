@@ -21,17 +21,15 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"regexp"
-	"strings"
 	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
-
-var machineIDPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 func (s *Server) prepareFork(c *echo.Context) error {
 	s.quiesceMu.Lock()
@@ -39,19 +37,19 @@ func (s *Server) prepareFork(c *echo.Context) error {
 	if s.filesystemFrozen {
 		return writeReceipt(c, "quiesced", nil)
 	}
-	if err := callComponentHooks(c.Request().Context(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationQuiesce, nil); err != nil {
-		resumeErr := callComponentHooks(c.Request().Context(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
+	if err := protocol.CallComponentHooks(c.Request().Context(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationQuiesce, nil); err != nil {
+		resumeErr := protocol.CallComponentHooks(c.Request().Context(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
 		return internalError(errors.Join(err, resumeErr))
 	}
 	if err := s.filesystem.Freeze(); err != nil {
-		resumeErr := callComponentHooks(c.Request().Context(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
+		resumeErr := protocol.CallComponentHooks(c.Request().Context(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
 		return internalError(errors.Join(fmt.Errorf("freeze root filesystem: %w", err), resumeErr))
 	}
 	s.filesystemFrozen = true
 	s.armRootAutoThawLocked()
 	if err := writeReceipt(c, "quiesced", nil); err != nil {
 		thawErr := s.thawRootLocked()
-		resumeErr := callComponentHooks(context.Background(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
+		resumeErr := protocol.CallComponentHooks(context.Background(), s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
 		return errors.Join(err, thawErr, resumeErr)
 	}
 	return nil
@@ -78,8 +76,8 @@ func (s *Server) thawFilesystemForIdentity() error {
 	return nil
 }
 
-func (s *Server) applyRestoredIdentity(ctx context.Context, request RestoredIdentity) error {
-	if err := hostSystem().reseedRandom(request.RandomSeed); err != nil {
+func (s *Server) applyRestoredIdentity(ctx context.Context, request protocol.RestoredIdentity) error {
+	if err := s.system.ReseedRandom(request.RandomSeed); err != nil {
 		return err
 	}
 	if err := s.thawFilesystemForIdentity(); err != nil {
@@ -96,7 +94,7 @@ func (s *Server) applyRestoredIdentity(ctx context.Context, request RestoredIden
 		}
 	}()
 	previous := s.config.Snapshot()
-	if err := ApplyIdentity(request.Hostname, request.MachineID); err != nil {
+	if err := guestsystem.ApplyIdentity(request.Hostname, request.MachineID); err != nil {
 		return err
 	}
 	if s.pod != nil {
@@ -104,16 +102,16 @@ func (s *Server) applyRestoredIdentity(ctx context.Context, request RestoredIden
 			return fmt.Errorf("apply the restored identity to the pod: %w", err)
 		}
 	}
-	if err := hostSystem().syncClock(time.Unix(0, request.MachineUnixNano)); err != nil {
+	if err := s.system.SyncClock(time.Unix(0, request.MachineUnixNano)); err != nil {
 		return err
 	}
 	nextIdentity := guest.Identity{InstanceID: request.InstanceID}
-	if err := callComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, nextIdentity); err != nil {
-		rollbackErr := callComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, guest.Identity{InstanceID: previous.InstanceID})
+	if err := protocol.CallComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, nextIdentity); err != nil {
+		rollbackErr := protocol.CallComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, guest.Identity{InstanceID: previous.InstanceID})
 		return errors.Join(err, rollbackErr)
 	}
 	if err := s.persistIdentity(previous, request); err != nil {
-		rollbackErr := callComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, guest.Identity{InstanceID: previous.InstanceID})
+		rollbackErr := protocol.CallComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, guest.Identity{InstanceID: previous.InstanceID})
 		return errors.Join(err, rollbackErr)
 	}
 	s.sessionMu.Lock()
@@ -127,40 +125,10 @@ func (s *Server) applyRestoredIdentity(ctx context.Context, request RestoredIden
 }
 
 func (s *Server) resumeComponents(ctx context.Context) error {
-	return callComponentHooks(ctx, s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
+	return protocol.CallComponentHooks(ctx, s.config.Snapshot().ComponentHooks, guest.LifecycleOperationResume, nil)
 }
 
-func (r RestoredIdentity) Validate() error {
-	if strings.TrimSpace(r.InstanceID) == "" {
-		return fmt.Errorf("instanceId is required")
-	}
-	if strings.TrimSpace(r.GenerationID) == "" {
-		return fmt.Errorf("generationId is required")
-	}
-	if len(r.AuthToken) < guest.MinimumCredentialLength {
-		return fmt.Errorf("control authentication token must contain at least %d characters", guest.MinimumCredentialLength)
-	}
-	for name, token := range r.GuestServiceTokens {
-		if strings.TrimSpace(name) == "" || len(token) < guest.MinimumCredentialLength {
-			return fmt.Errorf("guest service tokens require a name and at least %d characters", guest.MinimumCredentialLength)
-		}
-	}
-	if strings.TrimSpace(r.Hostname) == "" || len(r.Hostname) > maximumHostnameLength {
-		return fmt.Errorf("hostname must contain between 1 and %d characters", maximumHostnameLength)
-	}
-	if !machineIDPattern.MatchString(r.MachineID) {
-		return fmt.Errorf("machineId must be 32 lowercase hexadecimal characters")
-	}
-	if r.MachineUnixNano <= 0 {
-		return fmt.Errorf("machineUnixNano must be positive")
-	}
-	if len(r.RandomSeed) != RandomSeedBytes {
-		return fmt.Errorf("randomSeed must contain %d bytes", RandomSeedBytes)
-	}
-	return nil
-}
-
-func (s *Server) persistIdentity(previous guestconfig.Config, request RestoredIdentity) error {
+func (s *Server) persistIdentity(previous guestconfig.Config, request protocol.RestoredIdentity) error {
 	if err := advanceWorkloadGenerationReceipt(
 		s.secretPaths.started,
 		previous.DeferredWorkload,
@@ -169,7 +137,7 @@ func (s *Server) persistIdentity(previous guestconfig.Config, request RestoredId
 	); err != nil {
 		return err
 	}
-	rollbackCredentials, err := replaceServiceCredentials(
+	rollbackCredentials, err := guestsystem.ReplaceServiceCredentials(
 		s.credentialRoot,
 		previous.GuestServiceTokens,
 		request.GuestServiceTokens,

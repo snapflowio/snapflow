@@ -19,6 +19,7 @@ import {
 import { observeOperation } from '../../infra/logging/utils/operation-observability.util';
 import { MachineDesiredStateRevisionService } from '../../machine/services/desired-state/machine-desired-state-revision.service';
 import { desiredStateMachineIds } from '../../machine/utils/desired-state/desired-state-change.util';
+import { placedMachineRuntime } from '../../machine/utils/machine-tenancy.util';
 import type { PriceEndReason } from '../../marketplace/enums/price-end-reason.enum';
 import {
 	type SynchronizePlacementOptions,
@@ -124,7 +125,7 @@ export class WorkloadRepository {
 		const persist = async (entityManager: EntityManager) => {
 			const { machine, locality } = await reserveMachine(entityManager);
 			workload.machineId = machine.id;
-			workload.locateOn(machine);
+			workload.locateOn(machine, placedMachineRuntime(machine));
 			workload.enforceInvariants();
 			await this.persistInsert(entityManager, workload, {
 				persistRelated,
@@ -309,7 +310,12 @@ export class WorkloadRepository {
 						startsRuntime(previousWorkload, nextWorkload)
 					);
 					Object.assign(workload, persistedGuard, changes);
-					if (reservedMachine) workload.locateOn(reservedMachine);
+					if (reservedMachine) {
+						workload.locateOn(
+							reservedMachine,
+							placedMachineRuntime(reservedMachine)
+						);
+					}
 					await this.synchronizeUpdatedWorkload(
 						entityManager,
 						workload,

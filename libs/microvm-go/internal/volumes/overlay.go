@@ -81,7 +81,7 @@ func (m *Manager) GrowOverlay(ctx context.Context, path string, targetGiB int64)
 	if path == "" {
 		return errors.New("overlay disk path is required")
 	}
-	if err := m.filesystems.grow(ctx, path, ext4.AlignToBlock(targetGiB*units.GiB), nil); err != nil {
+	if err := m.filesystems.Grow(ctx, path, ext4.AlignToBlock(targetGiB*units.GiB), nil); err != nil {
 		return fmt.Errorf("grow overlay disk: %w", err)
 	}
 	return nil

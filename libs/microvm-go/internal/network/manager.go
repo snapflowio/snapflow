@@ -15,20 +15,20 @@
 package network
 
 import (
-	"cmp"
 	"net/netip"
 	"sync"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
+	"github.com/snapflowio/microvm-go/internal/network/dnsguard"
 )
 
 type Manager struct {
 	platform
 
-	config     Config
-	namespaces string
-	transit    netip.Prefix
+	config     addressing.Config
+	scope      addressing.Scope
 	slots      *slotRegistry
 	peerChange chan struct{}
 
@@ -47,7 +47,7 @@ type Manager struct {
 	public                 []netip.Addr
 	edges                  []netip.Addr
 	traffic                microvm.TrafficPolicy
-	resolver               *resolverGuard
+	resolver               *dnsguard.Guard
 	pool                   []netip.Addr
 	resolvers              []netip.Addr
 	poolCheckedAt          time.Time
@@ -55,35 +55,37 @@ type Manager struct {
 	blockedHostAddresses   map[string][]netip.Addr
 }
 
-func NewManager(config Config) *Manager {
-	transit := netip.MustParsePrefix(defaultTransit).Masked()
+func NewManager(config addressing.Config) *Manager {
+	scope := addressing.LiveScope()
+	if config.Probe {
+		scope = addressing.ProbeScope()
+	}
 	return &Manager{
-		platform:             newPlatform(transit),
+		platform:             newPlatform(scope),
 		config:               config,
-		namespaces:           cmp.Or(config.NamespacePrefix, NamespacePrefix),
-		transit:              transit,
-		slots:                newSlotRegistry(slotCapacity(transit)),
+		scope:                scope,
+		slots:                newSlotRegistry(addressing.SlotCapacityOf(scope.Transit)),
 		peerChange:           make(chan struct{}, 1),
 		bindings:             make(map[string]PolicyBinding),
 		unenforced:           make(map[string]struct{}),
 		transits:             make(map[netip.Addr]string),
 		appliedPeers:         make(map[string][]netip.Addr),
 		resolved:             make(map[string]*resolvedState),
-		resolvers:            publicResolverAddresses(),
+		resolvers:            dnsguard.PublicResolverAddresses(),
 		blockedHostAddresses: make(map[string][]netip.Addr),
 	}
 }
 
 func (m *Manager) Transit() netip.Prefix {
-	return m.transit
+	return m.scope.Transit
 }
 
 func (m *Manager) Capacity() int64 {
-	return int64(max(slotCapacity(m.transit)-m.config.PoolSize, 0))
+	return int64(max(addressing.SlotCapacityOf(m.scope.Transit)-m.config.PoolSize, 0))
 }
 
-func (m *Manager) allocation(slot int) (Allocation, error) {
-	return allocationFor(m.namespaces, slot, m.transit, defaultResolver)
+func (m *Manager) allocation(slot int) (addressing.Allocation, error) {
+	return addressing.AllocationFor(m.scope, slot, addressing.DefaultResolver)
 }
 
 func (m *Manager) binding(id string) (PolicyBinding, bool) {

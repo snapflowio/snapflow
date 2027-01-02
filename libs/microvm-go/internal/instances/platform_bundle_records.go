@@ -23,7 +23,10 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
+	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
 func (m *Manager) preparePlatformBundles(ctx context.Context, metadata *instancestore.Record, platform string) error {
@@ -36,7 +39,7 @@ func (m *Manager) preparePlatformBundles(ctx context.Context, metadata *instance
 }
 
 func (m *Manager) refreshPlatformBundles(ctx context.Context, metadata *instancestore.Record) error {
-	disks, err := m.images.ResolveBundles(ctx, metadata.RawRequest.Capabilities, images.MachinePlatform().String())
+	disks, err := m.images.ResolveBundles(ctx, metadata.RawRequest.Capabilities, imageref.MachinePlatform().String())
 	if err != nil {
 		return err
 	}
@@ -53,14 +56,14 @@ func (m *Manager) refreshPlatformBundles(ctx context.Context, metadata *instance
 	metadata.PlatformBundles = nil
 	metadata.GuestServices = nil
 	attachPlatformBundles(metadata, disks)
-	return initializeIdentity(metadata)
+	return records.InitializeIdentity(metadata)
 }
 
 func attachPlatformBundles(metadata *instancestore.Record, disks []images.BundleDisk) {
 	for _, disk := range disks {
 		bundle := disk.Bundle
 		serial := guestconfig.BundleDiskSerial(len(metadata.PlatformBundles))
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: disk.Path, Serial: serial, Readonly: true})
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: disk.Path, Serial: serial, Format: vmm.DiskFormatEROFS, Readonly: true})
 		metadata.PlatformBundles = append(metadata.PlatformBundles, instancestore.PlatformBundle{
 			Name: bundle.Name, Version: bundle.Version, ReleaseDigest: bundle.ReleaseDigest,
 			Required:  bundle.Required,
@@ -91,7 +94,7 @@ func (m *Manager) ensurePersistedPlatformBundles(ctx context.Context, metadata i
 		}
 		return microvm.WithCause(
 			microvm.CodePlatformBundleNotConfigured,
-			images.OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			"sandbox platform bundle metadata is missing",
 			guest.ErrBundleNotConfigured,
 		)

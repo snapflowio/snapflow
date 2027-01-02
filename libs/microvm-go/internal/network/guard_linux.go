@@ -23,6 +23,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/network/netpolicy"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netns"
@@ -53,7 +54,7 @@ func (m *Manager) stopInspector(namespace string) error {
 	if !running {
 		return nil
 	}
-	return inspector.stop()
+	return inspector.Stop()
 }
 
 func (m *Manager) stratumQueue(namespace string) *uint16 {
@@ -66,7 +67,7 @@ func (m *Manager) stratumQueue(namespace string) *uint16 {
 	return &queue
 }
 
-func (m *Manager) guardNamespace(allocation *Allocation) (netns.NsHandle, bool, error) {
+func (m *Manager) guardNamespace(allocation *addressing.Allocation) (netns.NsHandle, bool, error) {
 	if allocation == nil || allocation.Namespace == "" {
 		return netns.None(), false, nil
 	}
@@ -80,7 +81,7 @@ func (m *Manager) guardNamespace(allocation *Allocation) (netns.NsHandle, bool, 
 	return ns, true, nil
 }
 
-func (m *Manager) ReadConnections(_ context.Context, allocation *Allocation) ([]microvm.ConnectionRecord, error) {
+func (m *Manager) ReadConnections(_ context.Context, allocation *addressing.Allocation) ([]microvm.ConnectionRecord, error) {
 	ns, found, err := m.guardNamespace(allocation)
 	if err != nil || !found {
 		return nil, err
@@ -89,7 +90,7 @@ func (m *Manager) ReadConnections(_ context.Context, allocation *Allocation) ([]
 	return nftrules.ReadConnectionRecords(int(ns))
 }
 
-func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (microvm.GuardReading, error) {
+func (m *Manager) ReadGuard(_ context.Context, allocation *addressing.Allocation) (microvm.GuardReading, error) {
 	ns, found, err := m.guardNamespace(allocation)
 	if err != nil || !found {
 		return microvm.GuardReading{}, err
@@ -123,7 +124,7 @@ func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (microvm.
 	resolver := m.resolver
 	m.mu.Unlock()
 	if id, held := m.slots.holder(allocation.Slot); held && resolver != nil {
-		reading.Resolver = resolver.reading(id)
+		reading.Resolver = resolver.Reading(id)
 	}
 	return reading, nil
 }

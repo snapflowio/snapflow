@@ -126,6 +126,7 @@ export class SpotCheckLaunchService {
 					kind: PlacementKind.PINNED,
 					machineId: machine.id,
 					interruptible: shape.gpu > 0 && machine.onDemandGpuCount === 0,
+					allowContainerIsolation: true,
 				}),
 				manager,
 				attributes: {},

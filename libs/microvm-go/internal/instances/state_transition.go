@@ -22,6 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
@@ -79,7 +80,7 @@ func (m *Manager) writeRuntimeState(metadata *instancestore.Record,
 	}
 	previousState, previousMeter, previousSnapshot := metadata.State, metadata.UsageMeter.Running, metadata.OwnSnapshot
 	if endsRunningSession {
-		meterRunningTransition(&metadata.UsageMeter.Running, next, time.Now().UTC())
+		records.MeterRunningTransition(&metadata.UsageMeter.Running, next, time.Now().UTC())
 	}
 	metadata.State = next
 	if next == microvm.StateStarted {

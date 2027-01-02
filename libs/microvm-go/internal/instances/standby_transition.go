@@ -23,8 +23,10 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 	"github.com/snapflowio/microvm-go/internal/snapshots"
 )
 
@@ -46,7 +48,7 @@ func (m *Manager) standbyLocked(ctx context.Context, instanceID string) error {
 	if err != nil {
 		return err
 	}
-	if err := validateRequestedTransition(transitionStandby, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionStandby, metadata.State); err != nil {
 		return err
 	}
 	if metadata.State == microvm.StateStandby {
@@ -85,7 +87,7 @@ func (m *Manager) validateStandbySource(ctx context.Context, metadata instancest
 	if metadata.GPUQuota > 0 {
 		return microvm.Errorf(microvm.CodeUnsupported, snapshots.OperationStandby, "standby snapshots are not supported for GPU instances")
 	}
-	if metadata.State != microvm.StateStarted || !m.launcher.VM(vmSpec(metadata)).Running(ctx) {
+	if metadata.State != microvm.StateStarted || !m.launcher.VM(records.VMSpec(metadata)).Running(ctx) {
 		return microvm.Errorf(microvm.CodeInvalidState, snapshots.OperationStandby, "instance must be running before it can enter standby")
 	}
 	return nil
@@ -95,7 +97,7 @@ func (m *Manager) pauseForStandby(ctx context.Context, metadata *instancestore.R
 	if err := m.quiesceGuestForSnapshot(ctx, metadata, snapshots.OperationStandby); err != nil {
 		return err
 	}
-	if err := m.launcher.VM(vmSpec(*metadata)).Pause(ctx); err != nil {
+	if err := m.launcher.VM(records.VMSpec(*metadata)).Pause(ctx); err != nil {
 		return errors.Join(err, annotate("resume instance after standby pause failure", m.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)))
 	}
 	if err := m.persistSnapshotPause(metadata); err != nil {
@@ -115,7 +117,7 @@ func (m *Manager) snapshotAndStopForStandby(ctx context.Context, instanceID stri
 	if err := m.snapshots.DiscardLatest(instanceID); err != nil {
 		return m.abandonStandbySnapshot(ctx, metadata, stagedDir, err)
 	}
-	if err := m.launcher.VM(vmSpec(*metadata)).Stop(ctx, microvm.StopRequest{}); err != nil {
+	if err := m.launcher.VM(records.VMSpec(*metadata)).Stop(ctx, microvm.StopRequest{}); err != nil {
 		return m.abandonStandbySnapshot(ctx, metadata, stagedDir, err)
 	}
 	return m.snapshots.Promote(instanceID)
@@ -148,7 +150,7 @@ func (m *Manager) stageSnapshot(ctx context.Context, metadata *instancestore.Rec
 		return "", errors.Join(fmt.Errorf("clear the staged snapshot: %w", err), annotate("resume instance after snapshot cleanup failure", resumeErr))
 	}
 	oomWatch := m.watchVMMOOM(ctx, *metadata)
-	instance := m.launcher.VM(vmSpec(*metadata))
+	instance := m.launcher.VM(records.VMSpec(*metadata))
 	if err := instance.Snapshot(ctx, stagedDir); err != nil {
 		if !instance.Running(ctx) {
 			return "", m.recoverLostSnapshotSource(ctx, metadata, stagedDir, oomWatch, err)
@@ -172,8 +174,8 @@ func (m *Manager) stageSnapshot(ctx context.Context, metadata *instancestore.Rec
 	return stagedDir, nil
 }
 
-func (m *Manager) watchVMMOOM(ctx context.Context, metadata instancestore.Record) jail.OOMWatch {
-	watch, err := jail.WatchOOM(m.launcher.VM(vmSpec(metadata)).Process(ctx).PID)
+func (m *Manager) watchVMMOOM(ctx context.Context, metadata instancestore.Record) scopes.OOMWatch {
+	watch, err := scopes.WatchOOM(m.launcher.VM(records.VMSpec(metadata)).Process(ctx).PID)
 	if err != nil {
 		m.logger.WarnContext(ctx, "could not watch the VMM memory cgroup during the snapshot", "instance_id", metadata.ID, "error", err)
 	}
@@ -184,7 +186,7 @@ func (m *Manager) recoverLostSnapshotSource(
 	ctx context.Context,
 	metadata *instancestore.Record,
 	snapshotDir string,
-	oomWatch jail.OOMWatch,
+	oomWatch scopes.OOMWatch,
 	cause error,
 ) error {
 	reason := snapshots.LostSourceReason(oomWatch)

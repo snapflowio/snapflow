@@ -19,6 +19,8 @@ type Installation struct {
 	Root    string
 	Command string
 	Version string
+
+	ContainerIsolation bool
 }
 
 type UnitState struct {

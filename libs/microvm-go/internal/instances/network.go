@@ -22,8 +22,10 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/network"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 )
 
 func (m *Manager) UpdateNetwork(ctx context.Context, instanceID string, settings microvm.NetworkSettings) error {
@@ -125,8 +127,8 @@ func (m *Manager) Usage(ctx context.Context, instanceID string) (microvm.UsageSa
 		return microvm.UsageSample{}, err
 	}
 	metadata.UsageMeter.Sequence++
-	if metadata.State == microvm.StateStarted && m.launcher.VM(vmSpec(metadata)).Running(ctx) {
-		observeRunning(&metadata.UsageMeter.Running, sampledAt)
+	if metadata.State == microvm.StateStarted && m.launcher.VM(records.VMSpec(metadata)).Running(ctx) {
+		records.ObserveRunning(&metadata.UsageMeter.Running, sampledAt)
 	}
 	if err := m.writeInstance(metadata); err != nil {
 		return microvm.UsageSample{}, fmt.Errorf("persist instance usage sequence: %w", err)
@@ -144,7 +146,7 @@ func (m *Manager) Usage(ctx context.Context, instanceID string) (microvm.UsageSa
 		GenerationID:         metadata.UsageMeter.GenerationID,
 		AssignmentGeneration: metadata.Identity.AssignmentGeneration,
 		State:                metadata.State.String(),
-		RunningMillis:        runningMillis(metadata.UsageMeter.Running),
+		RunningMillis:        records.RunningMillis(metadata.UsageMeter.Running),
 		CPUVCPUs:             metadata.CPUQuota,
 		MemoryGiB:            metadata.MemoryQuota,
 		StorageGiB:           metadata.StorageQuota + metadata.AdditionalDiskQuota,
@@ -174,7 +176,7 @@ func (m *Manager) attachInstanceNetwork(ctx context.Context, metadata *instances
 }
 
 func (m *Manager) observeNetworkMeter(ctx context.Context, metadata *instancestore.Record) error {
-	reading, err := m.networks.ReadMeter(ctx, (*network.Allocation)(metadata.Network))
+	reading, err := m.networks.ReadMeter(ctx, (*addressing.Allocation)(metadata.Network))
 	if err != nil {
 		return fmt.Errorf("read instance network meter: %w", err)
 	}
@@ -210,7 +212,7 @@ func (m *Manager) releaseMeteredNetwork(ctx context.Context, metadata *instances
 func (m *Manager) releaseNetwork(ctx context.Context, metadata instancestore.Record) error {
 	m.captureReleasedConnections(ctx, metadata)
 	m.networks.RemoveEgressPolicy(ctx, metadata.ID)
-	return m.networks.Release(ctx, metadata.ID, (*network.Allocation)(metadata.Network))
+	return m.networks.Release(ctx, metadata.ID, (*addressing.Allocation)(metadata.Network))
 }
 
 func instanceHasNetwork(metadata instancestore.Record) bool {
@@ -221,7 +223,7 @@ func instanceNetworkEnabled(metadata instancestore.Record) bool {
 	return metadata.NetworkEnabled || instanceHasNetwork(metadata)
 }
 
-func applyNetworkAllocation(metadata *instancestore.Record, allocation *network.Allocation) {
+func applyNetworkAllocation(metadata *instancestore.Record, allocation *addressing.Allocation) {
 	metadata.NetworkEnabled = allocation != nil
 	metadata.Network = (*instancestore.NetworkAllocation)(allocation)
 }

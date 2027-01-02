@@ -21,13 +21,14 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const podStatusQueryTimeout = 2 * time.Second
 
-func (v *VM) workloadClient() (*guestcontrol.Client, error) {
-	return guestcontrol.NewClient(v.spec.VsockSocket, v.spec.ControlAuthToken)
+func (v *VM) workloadClient() (*controlclient.Client, error) {
+	return controlclient.NewClient(v.spec.VsockSocket, v.spec.ControlAuthToken)
 }
 
 func (v *VM) gpuReleaseTimeout() time.Duration {
@@ -91,7 +92,7 @@ func (v *VM) RestartContainer(ctx context.Context, name string) error {
 	return client.RestartContainer(ctx, name)
 }
 
-func (v *VM) Exec(ctx context.Context, request guestcontrol.ExecRequest, streams microvm.ExecStreams) (microvm.ExecResult, error) {
+func (v *VM) Exec(ctx context.Context, request protocol.ExecRequest, streams microvm.ExecStreams) (microvm.ExecResult, error) {
 	client, err := v.workloadClient()
 	if err != nil {
 		return microvm.ExecResult{}, err
@@ -102,7 +103,7 @@ func (v *VM) Exec(ctx context.Context, request guestcontrol.ExecRequest, streams
 	return client.Exec(streamCtx, request, streams)
 }
 
-func (v *VM) ArchiveVolume(ctx context.Context, request guestcontrol.VolumeRequest, sink io.Writer) error {
+func (v *VM) ArchiveVolume(ctx context.Context, request protocol.VolumeRequest, sink io.Writer) error {
 	client, err := v.workloadClient()
 	if err != nil {
 		return err
@@ -111,7 +112,7 @@ func (v *VM) ArchiveVolume(ctx context.Context, request guestcontrol.VolumeReque
 	return client.ArchiveVolume(ctx, request, sink)
 }
 
-func (v *VM) ExtractVolume(ctx context.Context, request guestcontrol.VolumeRequest, source microvm.StreamSource) error {
+func (v *VM) ExtractVolume(ctx context.Context, request protocol.VolumeRequest, source microvm.StreamSource) error {
 	client, err := v.workloadClient()
 	if err != nil {
 		return err

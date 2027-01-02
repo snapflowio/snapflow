@@ -28,7 +28,7 @@ export const FAQS = [
 	],
 	[
 		"Is my code safe on someone else's machine?",
-		"Each workload runs in its own microVM, walled off from the host's system and network. Hosts can still technically reach what runs on their machine, so don't run anything that must stay secret from them.",
+		"Each workload runs in its own microVM, or in a gVisor container if you allow it, walled off from the host's system and network. Hosts can still technically reach what runs on their machine, so don't run anything that must stay secret from them.",
 	],
 	[
 		'What if a machine goes offline?',

@@ -18,12 +18,12 @@ import (
 	"context"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
 )
 
 type logStream struct {
-	client *guestcontrol.Client
-	stream *guestcontrol.LogStream
+	client *controlclient.Client
+	stream *controlclient.LogStream
 	cursor microvm.LogCursor
 }
 

@@ -18,6 +18,7 @@ import "context"
 
 const (
 	RequirementKVM            = "kvm"
+	RequirementGVisor         = "gvisor"
 	RequirementHyperV         = "hyper-v"
 	RequirementWindowsBuild   = "windows-build"
 	RequirementPrivateData    = "private-data"
@@ -50,8 +51,8 @@ type requirementCheck struct {
 	run         func() error
 }
 
-func Requirements(ctx context.Context, dataDir string) []Requirement {
-	return machineRequirements(ctx, dataDir)
+func Requirements(ctx context.Context, config Config) []Requirement {
+	return machineRequirements(ctx, config)
 }
 
 func evaluate(checks []requirementCheck) []Requirement {

@@ -46,6 +46,7 @@ export async function applyDeployTarget(
 	);
 	environment.deployTarget = next.deployTarget ?? environment.deployTarget;
 	environment.machineId = next.machineId;
+	environment.acceptsContainerIsolation = next.acceptsContainerIsolation;
 }
 
 async function assertFollowersInScope(

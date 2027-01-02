@@ -20,14 +20,15 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
 func (m *Manager) refreshPodStatus(ctx context.Context, metadata *instancestore.Record) bool {
-	if !controlPlaneManaged(*metadata) {
+	if !records.ControlPlaneManaged(*metadata) {
 		return false
 	}
-	status, err := m.launcher.VM(vmSpec(*metadata)).PodStatus(ctx)
+	status, err := m.launcher.VM(records.VMSpec(*metadata)).PodStatus(ctx)
 	if err != nil {
 		m.logger.DebugContext(ctx, "could not read pod status", "instance_id", metadata.ID, "error", err)
 		return false

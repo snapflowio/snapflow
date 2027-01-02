@@ -15,6 +15,7 @@
 package vm
 
 import (
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -30,7 +31,7 @@ func (l *Launcher) BootPolicy() BootPolicy {
 	}
 }
 
-func (l *Launcher) instanceBootPolicy(spec Spec) BootPolicy {
+func (l *Launcher) instanceBootPolicy(spec vmspec.Spec) BootPolicy {
 	policy := l.BootPolicy()
 	policy.SerialConsole = policy.SerialConsole || spec.Kind.Internal()
 	policy.Memory.ReclaimEnabled = policy.Memory.ReclaimEnabled && len(spec.PCIDevices) == 0

@@ -21,17 +21,17 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/netip"
 	"os"
 	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
+	"github.com/snapflowio/microvm-go/internal/network/shaping"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
-	"golang.org/x/sys/unix"
 )
 
 var _ platformManager = (*Manager)(nil)
@@ -48,19 +48,19 @@ type platform struct {
 	machineApplied  bool
 	appliedTraffic  microvm.TrafficPolicy
 	trafficApplied  bool
-	failedTeardowns map[int]Allocation
+	failedTeardowns map[int]addressing.Allocation
 }
 
-func newPlatform(transit netip.Prefix) platform {
+func newPlatform(scope addressing.Scope) platform {
 	return platform{
-		firewall:        firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
+		firewall:        firewallIntegration{vethPrefix: scope.VethPrefix, transit: scope.Transit.String()},
 		refill:          make(chan struct{}, 1),
-		failedTeardowns: make(map[int]Allocation),
+		failedTeardowns: make(map[int]addressing.Allocation),
 		inspectors:      make(map[string]*stratumInspector),
 	}
 }
 
-func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) {
+func (m *Manager) Allocate(ctx context.Context, id string) (*addressing.Allocation, error) {
 	if err := m.ensureMachineReady(ctx); err != nil {
 		return nil, err
 	}
@@ -83,7 +83,7 @@ func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) 
 	}
 }
 
-func (m *Manager) buildReservedSlot(ctx context.Context, id string, slot int) (*Allocation, error) {
+func (m *Manager) buildReservedSlot(ctx context.Context, id string, slot int) (*addressing.Allocation, error) {
 	allocation, err := m.allocation(slot)
 	if err != nil {
 		m.slots.drain(slot, id)
@@ -100,7 +100,7 @@ func (m *Manager) buildReservedSlot(ctx context.Context, id string, slot int) (*
 	return &allocation, nil
 }
 
-func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allocation, owner int, tap tapOwner) error {
+func (m *Manager) buildNamespace(ctx context.Context, id string, allocation addressing.Allocation, owner int, tap tapOwner) error {
 	ns, err := openNamespace(allocation.Namespace, owner)
 	if err != nil {
 		return err
@@ -128,7 +128,7 @@ func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allo
 	return m.applySandboxRules(ns, binding, m.peers(id), bound)
 }
 
-func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation) error {
+func (m *Manager) Release(ctx context.Context, id string, allocation *addressing.Allocation) error {
 	if allocation == nil || allocation.Namespace == "" {
 		return nil
 	}
@@ -138,7 +138,7 @@ func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation
 	resolver := m.resolver
 	m.mu.Unlock()
 	if resolver != nil {
-		resolver.forget(id)
+		resolver.Forget(id)
 	}
 	m.refreshMachineRules(ctx)
 	if m.slots.drain(allocation.Slot, id) {
@@ -148,7 +148,7 @@ func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation
 	return nil
 }
 
-func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocation, owners map[string]int) error {
+func (m *Manager) Reconcile(ctx context.Context, allocations map[string]addressing.Allocation, owners map[string]int) error {
 	if err := m.slots.replace(allocations); err != nil {
 		return err
 	}
@@ -168,11 +168,11 @@ func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocati
 			failures = append(failures, fmt.Errorf("restore network of instance %s: %w", id, err))
 		}
 	}
-	failures = append(failures, removeOrphans(m.namespaces, expectedNamespaces, expectedVeths)...)
+	failures = append(failures, removeOrphans(m.scope, expectedNamespaces, expectedVeths)...)
 	return errors.Join(failures...)
 }
 
-func (m *Manager) restoreNamespace(ctx context.Context, id string, allocation Allocation, owner int) error {
+func (m *Manager) restoreNamespace(ctx context.Context, id string, allocation addressing.Allocation, owner int) error {
 	tap, err := m.tapOwner(id)
 	if err != nil {
 		return err
@@ -180,9 +180,9 @@ func (m *Manager) restoreNamespace(ctx context.Context, id string, allocation Al
 	return m.buildNamespace(ctx, id, allocation, owner, tap)
 }
 
-func removeOrphans(prefix string, namespaces, veths map[string]struct{}) []error {
+func removeOrphans(scope addressing.Scope, namespaces, veths map[string]struct{}) []error {
 	var failures []error
-	names, err := ListNamespaces(prefix)
+	names, err := ListNamespaces(scope.NamespacePrefix)
 	if err != nil {
 		failures = append(failures, err)
 	}
@@ -200,7 +200,7 @@ func removeOrphans(prefix string, namespaces, veths map[string]struct{}) []error
 	}
 	for _, link := range links {
 		name := link.Attrs().Name
-		if _, expected := veths[name]; expected || !strings.HasPrefix(name, VethPrefix) {
+		if _, expected := veths[name]; expected || !strings.HasPrefix(name, scope.VethPrefix) {
 			continue
 		}
 		if err := deleteLink(name); err != nil {
@@ -214,43 +214,43 @@ func deleteLink(name string) error {
 	if name == "" {
 		return nil
 	}
-	return deleteLinkWith(&netlink.Handle{}, name)
+	return shaping.DeleteLinkWith(&netlink.Handle{}, name)
 }
 
-func (m *Manager) ReadMeter(_ context.Context, allocation *Allocation) (MeterReading, error) {
+func (m *Manager) ReadMeter(_ context.Context, allocation *addressing.Allocation) (addressing.MeterReading, error) {
 	if allocation == nil || allocation.Namespace == "" {
-		return MeterReading{}, nil
+		return addressing.MeterReading{}, nil
 	}
 	ns, err := netns.GetFromName(allocation.Namespace)
 	if errors.Is(err, os.ErrNotExist) {
-		return MeterReading{}, nil
+		return addressing.MeterReading{}, nil
 	}
 	if err != nil {
-		return MeterReading{}, fmt.Errorf("open network namespace %s: %w", allocation.Namespace, err)
+		return addressing.MeterReading{}, fmt.Errorf("open network namespace %s: %w", allocation.Namespace, err)
 	}
 	defer ns.Close()
 	counters, err := nftrules.ReadInstanceCounters(int(ns))
 	if err != nil {
-		return MeterReading{}, err
+		return addressing.MeterReading{}, err
 	}
 	byteCount := func(name string) uint64 { return counters[name].Bytes }
 	handle, err := netlink.NewHandleAt(ns)
 	if err != nil {
-		return MeterReading{}, fmt.Errorf("open sandbox namespace netlink handle: %w", err)
+		return addressing.MeterReading{}, fmt.Errorf("open sandbox namespace netlink handle: %w", err)
 	}
 	defer handle.Close()
-	tap, err := handle.LinkByName(TAPName)
-	if isLinkNotFound(err) {
-		return MeterReading{}, nil
+	tap, err := handle.LinkByName(addressing.TAPName)
+	if shaping.IsLinkNotFound(err) {
+		return addressing.MeterReading{}, nil
 	}
 	if err != nil {
-		return MeterReading{}, fmt.Errorf("find guest TAP: %w", err)
+		return addressing.MeterReading{}, fmt.Errorf("find guest TAP: %w", err)
 	}
 	if tap.Attrs().Statistics == nil {
-		return MeterReading{}, nil
+		return addressing.MeterReading{}, nil
 	}
 	statistics := tap.Attrs().Statistics
-	return MeterReading{
+	return addressing.MeterReading{
 		InternetEgressBytes:  byteCount(nftrules.CounterInternetEgress),
 		InternetIngressBytes: byteCount(nftrules.CounterInternetIngress),
 		MachineEgressBytes:   byteCount(nftrules.CounterMachineEgress),
@@ -262,7 +262,7 @@ func (m *Manager) ReadMeter(_ context.Context, allocation *Allocation) (MeterRea
 	}, nil
 }
 
-func (m *Manager) DialGuest(ctx context.Context, allocation Allocation, networkName string, port int) (net.Conn, error) {
+func (m *Manager) DialGuest(ctx context.Context, allocation addressing.Allocation, networkName string, port int) (net.Conn, error) {
 	ns, err := netns.GetFromName(allocation.Namespace)
 	if err != nil {
 		return nil, fmt.Errorf("open network namespace %s: %w", allocation.Namespace, err)
@@ -275,9 +275,4 @@ func (m *Manager) DialGuest(ctx context.Context, allocation Allocation, networkN
 		return dialErr
 	})
 	return connection, err
-}
-
-func isLinkNotFound(err error) bool {
-	var notFound netlink.LinkNotFoundError
-	return errors.As(err, &notFound) || errors.Is(err, unix.ENODEV)
 }

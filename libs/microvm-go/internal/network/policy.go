@@ -21,7 +21,9 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/dnsguard"
 	"github.com/snapflowio/microvm-go/internal/network/netpolicy"
+	"github.com/snapflowio/microvm-go/internal/network/shaping"
 )
 
 const maxAllowedCIDRs = 64
@@ -63,7 +65,7 @@ func NewEgressPolicy(request PolicyRequest) (EgressPolicy, error) {
 	if err != nil {
 		return EgressPolicy{}, err
 	}
-	domains, err := parseDomainAllowList(request.DomainAllowList)
+	domains, err := dnsguard.ParseDomainAllowList(request.DomainAllowList)
 	if err != nil {
 		return EgressPolicy{}, err
 	}
@@ -150,4 +152,41 @@ func parseAllowedCIDR(value string, protected []netip.Prefix) (netip.Prefix, err
 		}
 	}
 	return prefix, nil
+}
+
+func sandboxTrafficFor(policy microvm.TrafficPolicy, egress EgressPolicy) shaping.Traffic {
+	if egress.TrafficExempt {
+		return shaping.Traffic{
+			Upload:                  shaping.Link{Bps: egress.EgressBandwidthBPS},
+			Download:                shaping.Link{Bps: egress.IngressBandwidthBPS},
+			NewConnectionsPerSecond: egress.NewConnectionsPerSecond,
+			Enforce:                 true,
+		}
+	}
+	return shaping.Traffic{
+		Upload:                  capped(policy.UploadBPS, egress.EgressBandwidthBPS, policy.BurstBytes),
+		Download:                capped(policy.DownloadBPS, egress.IngressBandwidthBPS, policy.BurstBytes),
+		PacketsPerSecond:        policy.PacketsPerSecond,
+		NewConnectionsPerSecond: tightest(policy.NewConnectionsPerSecond, egress.NewConnectionsPerSecond),
+		MaxConnections:          policy.MaxConnections,
+		Enforce:                 policy.Enforce || egress.NewConnectionsPerSecond > 0,
+	}
+}
+
+func capped(defaultBPS, overrideBPS, burstBytes uint64) shaping.Link {
+	rate := tightest(defaultBPS, overrideBPS)
+	if rate != defaultBPS {
+		return shaping.Link{Bps: rate}
+	}
+	return shaping.Link{Bps: rate, BurstBytes: burstBytes}
+}
+
+func tightest[T uint32 | uint64](limits ...T) T {
+	var result T
+	for _, limit := range limits {
+		if limit != 0 && (result == 0 || limit < result) {
+			result = limit
+		}
+	}
+	return result
 }

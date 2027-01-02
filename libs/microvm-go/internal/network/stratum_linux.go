@@ -92,7 +92,7 @@ func (inspector *stratumInspector) failed(namespace string) nfqueue.ErrorFunc {
 	}
 }
 
-func (inspector *stratumInspector) stop() error {
+func (inspector *stratumInspector) Stop() error {
 	inspector.cancel()
 	if err := inspector.queue.Close(); err != nil {
 		return fmt.Errorf("close stratum inspection queue: %w", err)

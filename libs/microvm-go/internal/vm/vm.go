@@ -21,12 +21,13 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
 type VM struct {
 	launcher *Launcher
-	spec     Spec
+	spec     vmspec.Spec
 }
 
 func (l *Launcher) Terminate(ctx context.Context, process vmm.Process) error {

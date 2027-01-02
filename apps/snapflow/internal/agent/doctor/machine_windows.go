@@ -10,6 +10,7 @@ package doctor
 import (
 	"context"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
 )
@@ -21,9 +22,9 @@ const (
 )
 
 func (report *Diagnosis) checkMachine(ctx context.Context, cfg *config.Config) {
-	report.addRequirements(ctx, cfg, hostservice.InstalledService)
+	report.addRequirements(ctx, cfg, microvm.IsolationMicroVM, hostservice.InstalledService)
 	report.add(CheckClock, true, clockSynchronized(ctx, cfg.Profile.APIURL), clockDetail, clockRemediation())
 	storageDetail, storageErr := storage(cfg.Runtime.DataDirectory)
 	report.add(CheckStorage, true, storageErr, storageDetail, storageRemediation)
-	report.checkMachineIsolation(ctx, cfg.Profile.ProductionSecurity)
+	report.checkMachineIsolation(ctx, microvm.IsolationMicroVM, cfg.Profile.ProductionSecurity)
 }

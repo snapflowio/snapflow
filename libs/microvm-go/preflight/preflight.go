@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/trustedpath"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -31,7 +32,7 @@ const (
 	dataDirMode         = 0o755
 )
 
-func loggerOrDiscard(logger *slog.Logger) *slog.Logger {
+func LoggerOrDiscard(logger *slog.Logger) *slog.Logger {
 	if logger == nil {
 		return slog.New(slog.DiscardHandler)
 	}
@@ -39,7 +40,8 @@ func loggerOrDiscard(logger *slog.Logger) *slog.Logger {
 }
 
 type Config struct {
-	DataDir string
+	DataDir   string
+	Isolation microvm.Isolation
 }
 
 type Report struct {
@@ -63,7 +65,7 @@ func Run(ctx context.Context, config Config) (Report, error) {
 	if err := trustedpath.Create(report.DataDir, dataDirMode); err != nil {
 		return report, fmt.Errorf("create microvm data dir %s: %w", report.DataDir, err)
 	}
-	report.checkMachine(ctx)
+	report.checkMachine(ctx, config)
 	return report, nil
 }
 

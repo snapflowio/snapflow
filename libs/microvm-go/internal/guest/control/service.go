@@ -27,6 +27,7 @@ import (
 
 	"github.com/mdlayher/vsock"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const (
@@ -35,8 +36,6 @@ const (
 	controlShutdownTimeout   = 10 * time.Second
 	controlMaximumHeaderSize = 64 * 1024
 )
-
-type ListenerFactory func() (net.Listener, error)
 
 type Service struct {
 	server   *http.Server
@@ -49,18 +48,15 @@ type Service struct {
 	closing   atomic.Bool
 }
 
-func StartService(store *guestconfig.Store, listen ListenerFactory, logger *slog.Logger, pod PodController, logs LogReader) (*Service, error) {
+func StartService(platform guestconfig.Platform, store *guestconfig.Store, logger *slog.Logger, pod PodController, logs LogReader) (*Service, error) {
 	if store == nil {
 		return nil, fmt.Errorf("guest init configuration store is required")
 	}
-	if listen == nil {
-		return nil, fmt.Errorf("guest init listener factory is required")
-	}
-	controlServer, err := NewServer(store, logger, pod, logs)
+	controlServer, err := NewServer(platform, store, logger, pod, logs)
 	if err != nil {
 		return nil, fmt.Errorf("create instance control server: %w", err)
 	}
-	listener, err := listen()
+	listener, err := Listen(platform, protocol.Port)
 	if err != nil {
 		return nil, fmt.Errorf("listen for instance control: %w", err)
 	}
@@ -83,16 +79,26 @@ func serve(handler http.Handler, listener net.Listener) *Service {
 	return service
 }
 
-func ListenServicePort() (net.Listener, error) {
-	return Listen(Port)
+func Listen(platform guestconfig.Platform, port uint32) (net.Listener, error) {
+	listener, err := ListenPort(platform, port)
+	if err != nil {
+		return nil, err
+	}
+	if _, provided := listener.(*net.UnixListener); provided {
+		return listener, nil
+	}
+	return machineOnlyListener{Listener: listener}, nil
 }
 
-func Listen(port uint32) (net.Listener, error) {
+func ListenPort(platform guestconfig.Platform, port uint32) (net.Listener, error) {
+	if platform.HostProvided {
+		return (&net.ListenConfig{}).Listen(context.Background(), "unix", guestconfig.ProvidedPortPath(port))
+	}
 	listener, err := vsock.Listen(port, nil)
 	if err != nil {
 		return nil, fmt.Errorf("listen on vsock port %d: %w", port, err)
 	}
-	return machineOnlyListener{Listener: listener}, nil
+	return listener, nil
 }
 
 type machineOnlyListener struct {

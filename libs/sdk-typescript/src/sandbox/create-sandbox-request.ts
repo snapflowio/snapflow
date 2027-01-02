@@ -127,10 +127,12 @@ export function toSandboxQuoteRequest({
 	placement,
 	snapshot,
 	resources,
+	capabilities,
 }: QuoteSandboxParams): QuoteRequest {
 	return {
 		placement: toPlacementRequest(placement),
 		snapshot,
+		capabilities,
 		...toResourceRequest(resources),
 	};
 }

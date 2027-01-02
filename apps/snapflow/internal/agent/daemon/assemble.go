@@ -56,6 +56,8 @@ type services struct {
 	revocation       *revocationWatcher
 	updateStatus     updateStatusReporter
 	runtimeIdentity  string
+	hypervisor       string
+	hasGPU           bool
 	health           *healthReporter
 	poller           *jobs.Poller
 	machineInventory MachineInventory

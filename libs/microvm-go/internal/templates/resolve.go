@@ -26,6 +26,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
@@ -79,7 +80,7 @@ func (c *Cache) ResolveKey(ctx context.Context, request microvm.CreateRequest) (
 	if err != nil {
 		return Key{}, images.Record{}, fmt.Errorf("resolve template image: %w", err)
 	}
-	platform, err := images.ParsePlatform(record.Platform)
+	platform, err := imageref.ParsePlatform(record.Platform)
 	if err != nil {
 		return Key{}, images.Record{}, fmt.Errorf("parse template platform: %w", err)
 	}

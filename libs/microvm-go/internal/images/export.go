@@ -25,6 +25,8 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/scratch"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 )
 
 const (
@@ -33,17 +35,17 @@ const (
 	exportArchiveSlack         = 16 * units.MiB
 )
 
-func ParseExportReference(value string) (Reference, error) {
+func ParseExportReference(value string) (imageref.Reference, error) {
 	reference := strings.TrimSpace(value)
 	if reference == "" {
-		return Reference{}, errors.New("export reference is required")
+		return imageref.Reference{}, errors.New("export reference is required")
 	}
-	parsed, err := ParseReference(reference)
+	parsed, err := imageref.ParseReference(reference)
 	if err != nil {
-		return Reference{}, fmt.Errorf("validate export reference: %w", err)
+		return imageref.Reference{}, fmt.Errorf("validate export reference: %w", err)
 	}
 	if parsed.IsDigest() {
-		return Reference{}, errors.New("export reference must use a tag")
+		return imageref.Reference{}, errors.New("export reference must use a tag")
 	}
 	return parsed, nil
 }
@@ -56,11 +58,11 @@ func (s *Store) ExportWorkspace(ctx context.Context, instanceID string) (*scratc
 	return s.scratch.Open(ctx, exportWorkspacePrefix+instanceID, 0)
 }
 
-func (s *Store) PushExported(ctx context.Context, image v1.Image, reference Reference, registry *microvm.Registry) (microvm.ImageInfo, error) {
+func (s *Store) PushExported(ctx context.Context, image v1.Image, reference imageref.Reference, registry *microvm.Registry) (microvm.ImageInfo, error) {
 	if err := s.Push(ctx, image, reference.String(), registry); err != nil {
 		return microvm.ImageInfo{}, err
 	}
-	metadata, err := metadataFromImage(reference.String(), reference.Repository(), image)
+	metadata, err := ociregistry.MetadataFromImage(reference.String(), reference.Repository(), image)
 	if err != nil {
 		return microvm.ImageInfo{}, err
 	}

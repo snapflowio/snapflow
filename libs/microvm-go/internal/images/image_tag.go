@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 func (s *Store) Tag(sourceRef, targetRef string) error {
@@ -31,12 +32,12 @@ func (s *Store) Tag(sourceRef, targetRef string) error {
 	if err != nil {
 		return err
 	}
-	target, err := ParseReference(targetRef)
+	target, err := imageref.ParseReference(targetRef)
 	if err != nil {
 		return err
 	}
 	if target.Tag() == "" {
-		return fmt.Errorf("%w: target image %q must include a tag", ErrInvalidReference, targetRef)
+		return fmt.Errorf("%w: target image %q must include a tag", imageref.ErrInvalidReference, targetRef)
 	}
 	record := source
 	record.Reference = target.String()
@@ -59,7 +60,7 @@ func (s *Store) linkPreparedDisk(source, target Record) (resultErr error) {
 	if sourcePath == targetPath {
 		return nil
 	}
-	platform, err := ParsePlatform(source.Platform)
+	platform, err := imageref.ParsePlatform(source.Platform)
 	if err != nil {
 		return fmt.Errorf("parse source image platform before tagging: %w", err)
 	}

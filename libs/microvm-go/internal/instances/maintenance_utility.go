@@ -21,13 +21,15 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
-	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
-	"github.com/snapflowio/microvm-go/internal/volumes"
+	"github.com/snapflowio/microvm-go/internal/vmm"
+	"github.com/snapflowio/microvm-go/internal/volumes/blockstore"
 )
 
-func (m *Manager) MaintainFilesystem(ctx context.Context, maintenance volumes.Maintenance) (fsmaintenance.Result, error) {
+func (m *Manager) MaintainFilesystem(ctx context.Context, maintenance blockstore.Maintenance) (fsmaintenance.Result, error) {
 	var result fsmaintenance.Result
 	err := m.runUtilityVM(ctx, utilityRun{
 		diskGiB: maintenance.DiskGiB,
@@ -45,7 +47,7 @@ func (m *Manager) MaintainFilesystem(ctx context.Context, maintenance volumes.Ma
 }
 
 func (m *Manager) requestMaintenance(ctx context.Context, metadata instancestore.Record, request fsmaintenance.Request) (fsmaintenance.Result, error) {
-	utility := m.launcher.VM(vmSpec(metadata))
+	utility := m.launcher.VM(records.VMSpec(metadata))
 	conn, err := utility.Dial(ctx, fsmaintenance.Port)
 	if err != nil {
 		return fsmaintenance.Result{}, err
@@ -57,21 +59,21 @@ func (m *Manager) requestMaintenance(ctx context.Context, metadata instancestore
 	return result, nil
 }
 
-func (m *Manager) prepareFilesystemMaintainer(ctx context.Context, id string, maintenance volumes.Maintenance) (instancestore.Record, error) {
+func (m *Manager) prepareFilesystemMaintainer(ctx context.Context, id string, maintenance blockstore.Maintenance) (instancestore.Record, error) {
 	if maintenance.Stage != nil {
 		if err := maintenance.Stage(); err != nil {
 			return instancestore.Record{}, err
 		}
 	}
-	metadata, err := m.newUtilityRecord(ctx, id, images.MachinePlatform().String(), microvm.CreateRequest{})
+	metadata, err := m.newUtilityRecord(ctx, id, imageref.MachinePlatform().String(), microvm.CreateRequest{})
 	if err != nil {
 		return instancestore.Record{}, err
 	}
 	metadata.FilesystemMaintenance = string(maintenance.Operation)
 	metadata.AdditionalDiskQuota = maintenance.DiskGiB
-	metadata.AdditionalDisks = []instancestore.Disk{{Path: maintenance.Target, Serial: fsmaintenance.TargetSerial, Private: true}}
+	metadata.AdditionalDisks = []instancestore.Disk{{Path: maintenance.Target, Serial: fsmaintenance.TargetSerial, Format: vmm.DiskFormatRaw, Private: true}}
 	if maintenance.Operation.UsesScratch() {
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: maintenance.Scratch, Serial: fsmaintenance.ScratchSerial, Private: true})
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: maintenance.Scratch, Serial: fsmaintenance.ScratchSerial, Format: vmm.DiskFormatEXT4, Private: true})
 	}
 	if err := m.writeUtilityConfig(metadata, vm.UtilityBoot{InitMode: guestconfig.InitModeFilesystemMaintenance}); err != nil {
 		return instancestore.Record{}, err

@@ -59,6 +59,7 @@ const CREATE_SANDBOX_API_FIELDS: Partial<
 	'placement.category': 'placementCategory',
 	'placement.locations': 'locations',
 	'placement.interruptible': 'interruptible',
+	'placement.allowContainerIsolation': 'allowContainerIsolation',
 	'placement.minimumTier': 'minimumTier',
 	'placement.maxHourlyPriceMicroUsd': 'maxHourlyPriceUsd',
 };

@@ -28,12 +28,13 @@ init_settings() {
 	DISPLAY_CLASS_PREFIX="0x03"
 	DATA_DIRECTORY="/var/lib/snapflow"
 	MINIMUM_KERNEL_MAJOR=6
-	MINIMUM_KERNEL_MINOR=2
+	MINIMUM_KERNEL_MINOR=8
 	MINIMUM_FREE_GIB=10
 	KIB_PER_GIB=1048576
 	ADD_MACHINE_URL="https://snapflow.io/dashboard/machines/add"
 	SIGNER_IDENTITY='^https://github\.com/snapflowio/snapflow/\.github/workflows/release\.yml@refs/heads/main$'
 	SIGNER_ISSUER="https://token.actions.githubusercontent.com"
+	TERMINAL_DEVICE="/dev/tty"
 	TOKEN_ENVIRONMENT="SNAPFLOW_ENROLLMENT_TOKEN"
 	TAGLINE_LEAD="Your idle machines,"
 	TAGLINE_REST="earning in USDC."
@@ -45,12 +46,18 @@ init_settings() {
 	EXIT_VERIFY=65
 	EXIT_DOWNLOAD=69
 	EXIT_PERMISSION=77
+	CONNECT_TIMEOUT_SECONDS=20
+	STALLED_BYTES_PER_SECOND=1024
+	STALLED_SECONDS=60
+	DOWNLOAD_RETRIES=5
 
 	version="${SNAPFLOW_VERSION:-}"
 	channel="${SNAPFLOW_CHANNEL:-stable}"
 	token="${SNAPFLOW_ENROLLMENT_TOKEN:-}"
 	dry_run=0
 	cli_only=0
+	accept_containers=0
+	container_isolation=0
 	sudo_command=""
 	work_directory=""
 	if [ "$BASE_URL" = "$DEFAULT_BASE_URL" ] && [ "$RELEASES_API_URL" = "$DEFAULT_RELEASES_API_URL" ]; then
@@ -202,17 +209,24 @@ usage() {
 Install Snapflow and enroll this machine.
 
 Usage: SNAPFLOW_ENROLLMENT_TOKEN=KEY install.sh [--version X.Y.Z] [--channel stable|beta] [--cli-only] [--dry-run]
+                  [--accept-container-isolation]
 
   SNAPFLOW_ENROLLMENT_TOKEN  enrollment key from the dashboard's Add machine page;
                     it is read from the environment so it never shows in the process list
   --version X.Y.Z   install this release instead of the latest stable one (SNAPFLOW_VERSION)
   --channel NAME    release channel: stable or beta (SNAPFLOW_CHANNEL)
   --cli-only        install only the verified snapflow command, for example on an edge host
+  --accept-container-isolation
+                    on an x86_64 server without nested virtualization, run workloads in gVisor containers
+                    instead of virtual machines; containers of different customers share the
+                    server and the isolation between them is weaker
   --dry-run         download and verify, then print every change instead of making it
   --help            show this help
 
 With a key, the installer enrolls the machine and starts the Snapflow service
-without prompting. Rerunning it on an enrolled machine keeps its enrollment.
+without prompting, except on a server without nested virtualization, where it asks
+before it turns on container isolation. Rerunning it on an enrolled machine keeps
+its enrollment.
 USAGE
 }
 
@@ -239,6 +253,10 @@ parse_arguments() {
 			;;
 		--cli-only)
 			cli_only=1
+			shift
+			;;
+		--accept-container-isolation)
+			accept_containers=1
 			shift
 			;;
 		--dry-run)
@@ -300,15 +318,17 @@ check_kernel() {
 	if [ "${major:-0}" -lt "$MINIMUM_KERNEL_MAJOR" ] ||
 		{ [ "$major" -eq "$MINIMUM_KERNEL_MAJOR" ] && [ "${minor:-0}" -lt "$MINIMUM_KERNEL_MINOR" ]; }; then
 		fail "$EXIT_UNSUPPORTED" "Linux $release is too old; Snapflow needs Linux $MINIMUM_KERNEL_MAJOR.$MINIMUM_KERNEL_MINOR or newer" \
-			"sandboxes are confined with Landlock ABI v3, which Linux $MINIMUM_KERNEL_MAJOR.$MINIMUM_KERNEL_MINOR added" \
 			"upgrade the kernel (Ubuntu 24.04 ships 6.8), reboot, and rerun the installer"
 	fi
+	step "Kernel $release"
+}
+
+check_landlock() {
 	if [ -r "$LSM_PATH" ] && ! tr ',' '\n' <"$LSM_PATH" | grep -qx landlock; then
 		fail "$EXIT_UNSUPPORTED" "Landlock is built into Linux $release but not enabled (active: $(cat "$LSM_PATH"))" \
 			"add landlock to the lsm= kernel parameter, keeping the active list: lsm=landlock,$(cat "$LSM_PATH")" \
 			"set it in GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, run sudo update-grub, reboot, and rerun the installer"
 	fi
-	step "Kernel $release"
 }
 
 cpu_flags() {
@@ -318,7 +338,13 @@ cpu_flags() {
 check_kvm() {
 	if [ -e "$KVM_DEVICE" ]; then
 		step "KVM is available at $KVM_DEVICE"
+		[ "$accept_containers" -eq 0 ] || note "this machine can run virtual machines, so container isolation stays off"
 		return
+	fi
+	if [ "$architecture" = arm64 ]; then
+		fail "$EXIT_UNSUPPORTED" "KVM is not available: $KVM_DEVICE is missing" \
+			"use a physical arm64 computer, or ask the provider for a server with nested virtualization" \
+			"container isolation, which needs no KVM, works only on x86_64 servers"
 	fi
 	flags=$(cpu_flags)
 	if printf '%s\n' "$flags" | grep -qwE 'vmx|svm'; then
@@ -326,15 +352,54 @@ check_kvm() {
 			"load the module: sudo modprobe kvm_intel  (or kvm_amd on AMD)" \
 			"load it on every boot: echo kvm_intel | sudo tee /etc/modules-load.d/kvm.conf  (or kvm_amd)" \
 			"then rerun the installer"
+	elif printf '%s\n' "$flags" | grep -qw hypervisor; then
+		offer_container_isolation
+		return
 	elif [ -n "$flags" ]; then
 		fail "$EXIT_UNSUPPORTED" "hardware virtualization is off: $KVM_DEVICE is missing and the CPU reports no vmx or svm flag" \
 			"enable Intel VT-x or AMD-V (SVM) in the BIOS/UEFI settings and reboot" \
-			"on a cloud VM, choose an instance type with nested virtualization" \
 			"then rerun the installer"
 	fi
 	fail "$EXIT_UNSUPPORTED" "KVM is not available: $KVM_DEVICE is missing" \
 		"enable hardware virtualization in the firmware and load the kvm module" \
 		"on a cloud VM, choose an instance type with nested virtualization"
+}
+
+offer_container_isolation() {
+	say ""
+	say "${style_bold}This is a virtual machine without nested virtualization.${style_reset}"
+	say "Snapflow can only run containers here:"
+	say "  - Every app runs in containers that gVisor isolates. This is weaker than a virtual machine for each app."
+	say "  - Apps of different customers share this server. A flaw in gVisor could let one of them reach the others or this server."
+	say "  - Only customers who allow container isolation can use this server."
+	say "  - Use a server that holds nothing else you need to protect."
+	note "for full isolation, ask the provider for nested virtualization, or use a physical computer or a dedicated server"
+	note "on your own Proxmox, VMware, VirtualBox or Hyper-V, turn on nested virtualization for this VM instead"
+	say ""
+	if [ "$accept_containers" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
+		confirm_container_isolation
+	fi
+	container_isolation=1
+	if [ "$accept_containers" -eq 0 ]; then
+		note "the installer asks you to accept this before it installs anything"
+	else
+		step "Container isolation accepted"
+	fi
+}
+
+confirm_container_isolation() {
+	if ! (: <"$TERMINAL_DEVICE") 2>/dev/null; then
+		fail "$EXIT_UNSUPPORTED" "Snapflow can only run containers here, and that needs your consent" \
+			"rerun the installer with --accept-container-isolation to accept it"
+	fi
+	printf 'Use this server with container isolation only? Type yes to accept: ' >"$TERMINAL_DEVICE"
+	answer=""
+	read -r answer <"$TERMINAL_DEVICE" || answer=""
+	case "$answer" in
+	[Yy] | [Yy][Ee][Ss]) accept_containers=1 ;;
+	*) fail "$EXIT_UNSUPPORTED" "container isolation was not accepted, so nothing was installed" \
+		"rerun the installer when the server has nested virtualization, or to accept container isolation" ;;
+	esac
 }
 
 check_disk() {
@@ -411,8 +476,14 @@ select_privilege() {
 	fi
 }
 
+request() {
+	curl --proto "$curl_protocols" --tlsv1.2 -fsSL --connect-timeout "$CONNECT_TIMEOUT_SECONDS" \
+		--speed-limit "$STALLED_BYTES_PER_SECOND" --speed-time "$STALLED_SECONDS" \
+		--retry "$DOWNLOAD_RETRIES" --retry-connrefused "$@"
+}
+
 fetch() {
-	curl --proto "$curl_protocols" --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
+	request -o "$2" "$1"
 }
 
 resolve_version() {
@@ -423,7 +494,7 @@ resolve_version() {
 		resolve_beta_version
 		return
 	fi
-	latest=$(curl --proto "$curl_protocols" --tlsv1.2 -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' "$BASE_URL/latest") ||
+	latest=$(request -I -o /dev/null -w '%{url_effective}' "$BASE_URL/latest") ||
 		fail "$EXIT_DOWNLOAD" "cannot find the latest Snapflow release at $BASE_URL/latest" \
 			"check the network connection, or pass --version X.Y.Z"
 	version=${latest##*/}
@@ -453,7 +524,7 @@ download_release() {
 }
 
 resolve_beta_version() {
-	releases=$(curl --proto "$curl_protocols" --tlsv1.2 -fsSL --retry 3 \
+	releases=$(request \
 		-H "Accept: application/vnd.github+json" "$RELEASES_API_URL") ||
 		fail "$EXIT_DOWNLOAD" "cannot list the Snapflow releases at $RELEASES_API_URL" \
 			"check the network connection, or pass --version X.Y.Z"
@@ -531,6 +602,8 @@ section() {
 }
 
 enroll_machine() {
+	isolation_flag=""
+	[ "$container_isolation" -eq 0 ] || isolation_flag="--accept-container-isolation"
 	say ""
 	if [ "$dry_run" -eq 1 ]; then
 		say "Dry run: nothing was changed."
@@ -540,21 +613,21 @@ enroll_machine() {
 	if [ -z "$token" ]; then
 		channel_flag=""
 		[ "$channel" = "stable" ] || channel_flag=" --channel $channel"
-		say "Next: sudo snapflow enroll --token-file -$channel_flag, then paste the key"
+		say "Next: sudo snapflow enroll --token-file -$channel_flag${isolation_flag:+ $isolation_flag}, then paste the key"
 		note "create the key on the dashboard's Add machine page: $ADD_MACHINE_URL"
-		note "already enrolled? sudo snapflow enroll$channel_flag needs no key and keeps the enrollment"
+		note "already enrolled? sudo snapflow enroll$channel_flag${isolation_flag:+ $isolation_flag} needs no key and keeps the enrollment"
 		return
 	fi
 	say ""
 	preserve_token=""
 	[ -z "$sudo_command" ] || preserve_token="--preserve-env=$TOKEN_ENVIRONMENT"
 	if [ "$dry_run" -eq 1 ]; then
-		say "+ $TOKEN_ENVIRONMENT=<redacted> ${sudo_command:+$sudo_command $preserve_token }$INSTALL_PATH enroll --channel $channel"
+		say "+ $TOKEN_ENVIRONMENT=<redacted> ${sudo_command:+$sudo_command $preserve_token }$INSTALL_PATH enroll --channel $channel${isolation_flag:+ $isolation_flag}"
 		return
 	fi
 	SNAPFLOW_ENROLLMENT_TOKEN=$token
 	export SNAPFLOW_ENROLLMENT_TOKEN
-	${sudo_command:+"$sudo_command"} ${preserve_token:+"$preserve_token"} "$INSTALL_PATH" enroll --channel "$channel" </dev/null
+	${sudo_command:+"$sudo_command"} ${preserve_token:+"$preserve_token"} "$INSTALL_PATH" enroll --channel "$channel" ${isolation_flag:+"$isolation_flag"} </dev/null
 }
 
 main() {
@@ -570,7 +643,10 @@ main() {
 		check_kernel
 		check_kvm
 		check_disk
-		check_gpu
+		if [ "$container_isolation" -eq 0 ]; then
+			check_landlock
+			check_gpu
+		fi
 	fi
 	select_privilege
 	section "Installing the snapflow command"

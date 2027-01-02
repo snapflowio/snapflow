@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import { PlacementKind } from '@snapflow/api-client';
+import { PlacementKind, type Sandbox } from '@snapflow/api-client';
 import * as z from 'zod';
 import type { ChipRadioCard } from '#lib/components/ui/chip/chip-radio-cards.svelte';
 import {
@@ -50,6 +50,7 @@ const moveFormSchema = z
 		maxHourlyPriceUsd: z
 			.string()
 			.refine(isMaxHourlyPrice, INVALID_PRICE_MESSAGE),
+		allowContainerIsolation: z.boolean(),
 	})
 	.refine(
 		({ target, machineId }) =>
@@ -57,11 +58,18 @@ const moveFormSchema = z
 		{ path: ['machineId'], message: MACHINE_REQUIRED_MESSAGE }
 	);
 
-const MOVE_DEFAULTS: z.output<typeof moveFormSchema> = {
-	target: PlacementKind.Flexible,
-	machineId: '',
-	maxHourlyPriceUsd: '',
-};
+function moveDefaults({
+	placement,
+}: Pick<Sandbox, 'placement'>): z.output<typeof moveFormSchema> {
+	return {
+		target: PlacementKind.Flexible,
+		machineId: '',
+		maxHourlyPriceUsd: '',
+		allowContainerIsolation:
+			placement?.kind === PlacementKind.Flexible &&
+			placement.allowContainerIsolation,
+	};
+}
 </script>
 
 <script lang="ts">
@@ -91,6 +99,7 @@ import {
 	SANDBOX_ACTION_PENDING_REASON,
 } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
+import ContainerIsolationField from '#lib/features/workloads/components/placement/container-isolation-field.svelte';
 import MachineField from '#lib/features/workloads/components/placement/machine-field.svelte';
 import MaxPriceField from '#lib/features/workloads/components/placement/max-price-field.svelte';
 
@@ -117,7 +126,7 @@ const move = createMutation(() => ({
 }));
 
 const form = createAppForm(() => ({
-	defaultValues: MOVE_DEFAULTS,
+	defaultValues: moveDefaults(detail.sandbox),
 	validationLogic: revalidateLogic(),
 	validators: { onDynamic: moveFormSchema },
 	onSubmit: async ({ value, formApi }) => {
@@ -126,6 +135,10 @@ const form = createAppForm(() => ({
 				machineId:
 					value.target === PlacementKind.Pinned ? value.machineId : undefined,
 				maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd(value.maxHourlyPriceUsd),
+				allowContainerIsolation:
+					value.target === PlacementKind.Flexible
+						? value.allowContainerIsolation
+						: undefined,
 			})
 		);
 		if (moved) formApi.reset();
@@ -166,6 +179,12 @@ function useMachine({ machineId }: PlacementAlternative): void {
 				<form.AppField name="machineId">
 					{#snippet children()}
 						<MachineField />
+					{/snippet}
+				</form.AppField>
+			{:else}
+				<form.AppField name="allowContainerIsolation">
+					{#snippet children()}
+						<ContainerIsolationField />
 					{/snippet}
 				</form.AppField>
 			{/if}

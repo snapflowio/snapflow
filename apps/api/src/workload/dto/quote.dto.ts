@@ -16,6 +16,7 @@ import { publicLocationSchema } from '../../location/dto/location.dto';
 import { CpuClass, cpuClassSchema } from '../../machine/enums/cpu-class.enum';
 import { machineUnavailableReasonSchema } from '../../marketplace/enums/machine-unavailable-reason.enum';
 import { placementKindSchema } from '../../marketplace/enums/placement-kind.enum';
+import { guestCapabilitySchema } from '../enums/guest-capability.enum';
 import { gpuTypePreferences, sandboxGpu } from './fields/resource.field';
 import { placementRequestSchema } from './placement.dto';
 
@@ -33,6 +34,10 @@ export const quoteRequestSchema = contract(
 		disk: positiveInt32.optional(),
 		gpu: sandboxGpu.optional(),
 		gpuType: gpuTypePreferences.optional(),
+		capabilities: z.array(guestCapabilitySchema).optional().meta({
+			description:
+				'Guest platform capabilities it needs; only machines that supply them are quoted',
+		}),
 		volumeIds: z.array(z.string().nonempty()).optional().meta({
 			description:
 				'IDs or names of the volumes it mounts; their storage counts toward the minimum funding',
@@ -59,6 +64,10 @@ export const placementAlternativeSchema = contract(
 		priceCardId: z.uuid().optional(),
 		hourlyPriceMicroUsd: z.string(),
 		reliabilityBasisPoints: z.int(),
+		containerIsolation: z.boolean().meta({
+			description:
+				'Whether the machine runs workloads as containers isolated by gVisor instead of virtual machines',
+		}),
 	})
 );
 

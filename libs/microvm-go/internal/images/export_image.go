@@ -33,6 +33,7 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/fs/rootfsexport"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 const (
@@ -113,7 +114,7 @@ func backupImage(compressed compressedFileLayer, overrides ExportOverrides, reco
 	if err != nil {
 		return nil, fmt.Errorf("create backup layer: %w", err)
 	}
-	platform, err := ParsePlatform(record.Platform)
+	platform, err := imageref.ParsePlatform(record.Platform)
 	if err != nil {
 		return nil, err
 	}
@@ -140,10 +141,10 @@ func FromLayerFile(path string) (v1.Image, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the image layer: %w", err)
 	}
-	return singleLayerImage(fileLayer{Layer: layer, path: path}, MachinePlatform(), v1.Config{})
+	return singleLayerImage(fileLayer{Layer: layer, path: path}, imageref.MachinePlatform(), v1.Config{})
 }
 
-func singleLayerImage(layer fileLayer, platform Platform, settings v1.Config) (v1.Image, error) {
+func singleLayerImage(layer fileLayer, platform imageref.Platform, settings v1.Config) (v1.Image, error) {
 	base := mutate.ConfigMediaType(mutate.MediaType(empty.Image, registrytypes.OCIManifestSchema1), registrytypes.OCIConfigJSON)
 	img, err := mutate.AppendLayers(base, layer)
 	if err != nil {

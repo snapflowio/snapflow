@@ -17,13 +17,11 @@
 package vm
 
 import (
-	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/network"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 )
 
-const GuestNetworkMode = guestconfig.NetworkModeStatic
-
-func (l *Launcher) networkNamespace(spec Spec) string {
+func (l *Launcher) networkNamespace(spec vmspec.Spec) string {
 	if spec.Network == nil {
 		return ""
 	}

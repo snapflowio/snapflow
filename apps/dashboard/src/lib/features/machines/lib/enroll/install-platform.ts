@@ -25,9 +25,10 @@ export const INSTALL_PLATFORM_OPTIONS = [
 ] as const;
 
 const MACHINE_REQUIREMENT = {
-	[InstallPlatform.Linux]: 'Any Linux machine with KVM.',
+	[InstallPlatform.Linux]:
+		'A Linux machine with KVM, or a rented Linux server without it that runs containers with gVisor.',
 	[InstallPlatform.Windows]:
-		'Linux with KVM, or Windows 11 (beta) with virtualization turned on.',
+		'Linux with KVM, a rented Linux server without it that runs containers with gVisor, or Windows 11 (beta) with virtualization turned on.',
 } as const;
 
 function offeredPlatform(windowsEnabled: boolean): InstallPlatform {

@@ -119,6 +119,7 @@ export type BrowseFilterQuery = Pick<
 	| 'minimumTier'
 	| 'minimumReliabilityBasisPoints'
 	| 'persistentVolumes'
+	| 'containerIsolation'
 	| 'minimumGpuMemoryGiB'
 	| 'search'
 >;
@@ -137,6 +138,7 @@ export function browseFilter(
 		tiers: query.minimumTier ? tiersAtLeast(query.minimumTier) : undefined,
 		minimumReliabilityBasisPoints: query.minimumReliabilityBasisPoints,
 		persistentVolumes: query.persistentVolumes,
+		containerIsolation: query.containerIsolation,
 		minimumGpuMemoryGiB: query.minimumGpuMemoryGiB,
 		search: query.search,
 		limit: MACHINE_BROWSE_CANDIDATE_LIMIT,

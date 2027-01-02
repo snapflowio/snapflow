@@ -16,6 +16,8 @@ sources:
   - libs/microvm-go/preflight/machine_linux.go
   - libs/microvm-go/preflight/kernel_linux.go
   - libs/microvm-go/preflight/kvm_linux.go
+  - libs/microvm-go/preflight/gvisor_linux.go
+  - apps/snapflow/packaging/install.sh
   - libs/microvm-go/preflight/systemd_linux.go
   - apps/api/src/settings/constants/settings.constants.ts
   - apps/api/src/verification/utils/tier-evaluation.util.ts
@@ -36,7 +38,7 @@ status: written
 
 import { Aside, CodeSample } from '@/components/mdx';
 
-A Linux [machine](/docs/get-started/glossary/#machine) needs Linux 6.8 or newer on an x86_64 or arm64 CPU, with KVM (Kernel-based Virtual Machine) turned on. It also needs systemd, cgroup v2, a synchronized clock and 10 GiB of free disk. KVM is the part of the Linux kernel that runs virtual machines. Snapflow sets no minimum number of vCPUs or amount of memory, but the machine must pass Snapflow's benchmark before customers can rent it.
+A Linux [machine](/docs/get-started/glossary/#machine) needs Linux 6.8 or newer on an x86_64 or arm64 CPU, with KVM (Kernel-based Virtual Machine) turned on. It also needs systemd, cgroup v2, a synchronized clock and 10 GiB of free disk. KVM is the part of the Linux kernel that runs virtual machines. A rented x86_64 server without it can still be used with [container isolation](#servers-without-nested-virtualization). Snapflow sets no minimum number of vCPUs or amount of memory, but the machine must pass Snapflow's benchmark before customers can rent it.
 
 A Windows 11 PC is also supported, in beta. Its requirements and install steps are on [Windows machines (beta)](/docs/hosts/windows/).
 
@@ -64,7 +66,28 @@ This snippet runs the read-only checks from the table in one go:
 
 <CodeSample id="hosts/check-requirements" title="Check a machine" />
 
-On a cloud virtual machine, pick an instance type with nested virtualization. Without it, `/dev/kvm` does not exist.
+## Servers without nested virtualization
+
+A rented server (VPS) is often a virtual machine that cannot run virtual machines of its own, so `/dev/kvm` does not exist. Pick a plan with nested virtualization if the provider has one, or use a dedicated server or a physical computer.
+
+If that is not possible, Snapflow can run workloads in [gVisor](https://gvisor.dev/docs/) containers on the server instead. This works only on x86_64 servers, not on arm64. The installer explains this and asks you to accept it. For an install without questions, pass the flag:
+
+<CodeSample id="hosts/install-container-isolation" title="Accept container isolation" />
+
+What changes on such a machine:
+
+- Isolation is weaker. Workloads of different customers share the server's Linux kernel. A flaw in gVisor could let one of them reach the others or the server itself. Use a server that holds nothing else you need to protect.
+- Fewer customers can use it. Snapflow sends work there only when the customer allows container isolation or picks the machine. The marketplace labels it **Container isolation**.
+- It cannot rent out GPUs, and workloads on it cannot run Docker, pause or fork. [Differences from a microVM](/docs/concepts/security-and-isolation/#differences-from-a-microvm) lists everything.
+- It takes only volumes it wrote itself. Volumes from other machines cannot move to it.
+- Landlock is not needed. All other requirements on this page apply.
+- Snapflow downloads a fixed gVisor release from GitHub and checks it before use.
+- The kernel must allow user namespaces and have the `tun` module. Debian, Ubuntu and most others do by default. `snapflow doctor` names the missing setting if yours does not, and [Host troubleshooting](/docs/hosts/troubleshooting/#other-machine-checks) shows how to keep the fix after a restart.
+- The machine must pass the isolation probe before customers can rent it. Snapflow runs the probe by itself.
+
+A machine without workloads uses microVMs when `/dev/kvm` works, even if you accepted container isolation. A machine that holds workloads or volumes keeps the isolation it has until they are gone. If you turn on nested virtualization later, [decommission the machine](/docs/hosts/listing/#decommission-the-machine), wait until that finishes, then run the install command again with a new key.
+
+## Network and filesystem settings
 
 Snapflow turns on IPv4 forwarding through `/etc/sysctl.d/60-snapflow.conf`, so workloads can reach the internet. The data directory on XFS with `reflink=1`, or on Btrfs, makes workload starts and volume backups faster. Snapflow works on other filesystems too.
 
@@ -74,7 +97,7 @@ Snapflow turns on IPv4 forwarding through `/etc/sysctl.d/60-snapflow.conf`, so w
 |---|---|---|
 | Linux 6.8 or newer with systemd and cgroup v2 | Yes | Ubuntu 24.04 ships Linux 6.8. The fixes Snapflow prints name the package commands for Debian, Ubuntu, Fedora and Red Hat Enterprise Linux. |
 | Linux older than 6.8 | No | Upgrade the kernel, reboot and run the install command again |
-| Linux without systemd | No | snapflowd runs as a systemd service and places each microVM in a systemd scope |
+| Linux without systemd | No | snapflowd runs as a systemd service and places each workload in a systemd scope |
 | macOS | No | The installer stops with "Snapflow machines need Linux" |
 | Windows 11 or Windows Server 2025, x64 | Yes, in beta | Uses its own PowerShell install command. See [Windows machines (beta)](/docs/hosts/windows/) |
 
@@ -84,13 +107,13 @@ Snapflow checks that the machine can keep workloads apart. `snapflow doctor` sho
 
 | Check | Required | Passes when | Fix |
 |---|---|---|---|
-| **Landlock sandboxing** | Yes | The kernel offers Landlock version 3 or newer | Add `landlock` to the `lsm=` kernel parameter, then reboot |
-| **Kernel same-page merging** | Yes | Kernel same-page merging (KSM) is off, so microVMs never share memory pages | `echo 2 \| sudo tee /sys/kernel/mm/ksm/run`, and turn off `ksmtuned` or the `ksm` service |
-| **CPU mitigations** | Yes | The kernel reports every CPU vulnerability as mitigated or not affected | Install the latest CPU microcode and kernel, and do not boot with `mitigations=off` |
+| **Landlock sandboxing** | Yes, for microVMs | The kernel offers Landlock version 3 or newer | Add `landlock` to the `lsm=` kernel parameter, then reboot |
+| **Kernel same-page merging** | Yes | Kernel same-page merging (KSM) is off, so workloads never share memory pages | `echo 2 \| sudo tee /sys/kernel/mm/ksm/run`, and turn off `ksmtuned` or the `ksm` service |
+| **CPU mitigations** | Yes | The kernel reports every CPU vulnerability as mitigated or not affected | Install the latest CPU microcode and kernel, and do not boot with `mitigations=off`. On a rented server, only the provider can update the microcode |
 | **nftables network policy** | Yes | nftables works | `sudo modprobe nf_tables` |
-| **VM resource limits** | Yes | cgroup v2 can limit each microVM's CPU, memory and processes | Boot with `systemd.unified_cgroup_hierarchy=1` |
+| **VM resource limits** | Yes | cgroup v2 can limit each workload's CPU, memory and processes | Boot with `systemd.unified_cgroup_hierarchy=1` |
 | **Huge page defrag** | No | Guest page faults never wait for memory compaction | `echo defer \| sudo tee /sys/kernel/mm/transparent_hugepage/defrag`, and keep it after reboots |
-| **Isolation probe** | No | Two test networks cannot reach each other or your machine | Runs only when you ask for it with `snapflow doctor --isolation` |
+| **Isolation probe** | No | Two test networks cannot reach each other or your machine | Runs when you ask for it with `snapflow doctor --isolation`. On a machine with container isolation, Snapflow also runs it before customers can rent the machine. |
 
 To change a kernel parameter, edit `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, run `sudo update-grub` and reboot.
 
@@ -121,8 +144,8 @@ A machine needs no open inbound port. Every connection starts from the machine, 
 |---|---|
 | Snapflow API over HTTPS | Enrollment, status reports, the work to run and payments |
 | Snapflow [edge](/docs/get-started/glossary/#edge) servers | A tunnel that carries customers' traffic to their workloads. It uses QUIC, a fast protocol over UDP, when it can and falls back to TCP. |
-| GitHub over HTTPS | Downloading and checking Snapflow releases |
-| Snapflow's image registry | The images microVMs start from |
+| GitHub over HTTPS | Downloading and checking Snapflow releases, and gVisor on a machine with container isolation |
+| Snapflow's image registry | The images workloads start from |
 | A time server | Keeping the clock synchronized |
 | The internet | Outbound traffic from customers' workloads |
 
@@ -139,11 +162,11 @@ The install command and the service make these changes. `sudo snapflow uninstall
 | Machine identity and keys, including the host key | `/var/lib/snapflow/machine`, readable only by root |
 | Workload disks, volumes and caches | `/var/lib/snapflow/workloads` |
 | Runtime files | `/run/snapflow` |
-| systemd units | `snapflow.service` (the service, started on boot), `snapflow-update.service` with `snapflow-update.timer` (updates every 15 minutes) and `snapflow-vms.slice` (holds the microVMs), in `/etc/systemd/system` |
+| systemd units | `snapflow.service` (the service, started on boot), `snapflow-update.service` with `snapflow-update.timer` (updates every 15 minutes) and `snapflow-vms.slice` (holds the workloads), in `/etc/systemd/system`. A machine with container isolation also gets `snapflow.service.d/50-gvisor.conf`, which lets the service start gVisor. |
 | System settings | `/etc/sysctl.d/60-snapflow.conf` turns on IPv4 forwarding, and `/etc/tmpfiles.d/snapflow.conf` creates the runtime folders |
 | Firewall | Snapflow's own nftables rules and one network interface per workload, named `sfh` plus a number |
 
-The service runs as root, because it creates virtual machines and networks. It creates no user accounts. Each microVM's hypervisor runs under its own unprivileged numeric user ID from a reserved high range, confined with Landlock and cgroups.
+The service runs as root, because it creates virtual machines and networks. It creates no user accounts. Each microVM's hypervisor runs under its own unprivileged numeric user ID from a reserved high range, confined with Landlock and cgroups. gVisor sandboxes run the same way, without Landlock.
 
 <Aside type="caution">If the machine runs its own firewall, allow traffic forwarded from `sfh*` interfaces. A firewall that drops it cuts customers' workloads off from the internet.</Aside>
 

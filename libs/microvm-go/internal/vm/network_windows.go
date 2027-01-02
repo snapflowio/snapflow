@@ -19,12 +19,10 @@ package vm
 import (
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 )
 
-const GuestNetworkMode = guestconfig.NetworkModeRelayed
-
-func (l *Launcher) networkNamespace(spec Spec) string {
+func (l *Launcher) networkNamespace(spec vmspec.Spec) string {
 	if spec.Network == nil {
 		return ""
 	}

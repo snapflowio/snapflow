@@ -17,17 +17,48 @@
 package engine
 
 import (
+	"fmt"
+	"log/slog"
+
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/vmm/backends/gvisor"
 )
 
-func newBackend(assets Assets) (vmm.Backend, error) {
-	binary, err := cloudhypervisor.BinaryInfo{
-		Path:    assets.Hypervisor,
-		Version: assets.HypervisorVersion,
-	}.Normalized()
-	if err != nil {
-		return nil, err
+func IsolationFeatures(isolation microvm.Isolation) (microvm.Features, error) {
+	switch isolation {
+	case microvm.IsolationMicroVM:
+		return cloudhypervisor.Backend{}.Features(), nil
+	case microvm.IsolationGVisor:
+		return gvisor.Backend{}.Features(), nil
+	default:
+		return microvm.Features{}, unknownIsolation(isolation)
 	}
-	return cloudhypervisor.NewBackend(binary), nil
+}
+
+func newBackend(assets Assets, paths datadir.Layout, logger *slog.Logger) (vmm.Backend, error) {
+	switch assets.Isolation {
+	case microvm.IsolationMicroVM:
+		binary, err := cloudhypervisor.BinaryInfo{
+			Path:    assets.Hypervisor,
+			Version: assets.HypervisorVersion,
+		}.Normalized()
+		if err != nil {
+			return nil, err
+		}
+		return cloudhypervisor.NewBackend(binary), nil
+	case microvm.IsolationGVisor:
+		return gvisor.NewBackend(gvisor.Config{
+			Runtime: assets.Hypervisor, Version: assets.HypervisorVersion,
+			RootDirectory: paths.SystemSandboxRoots(), Logger: logger,
+		})
+	default:
+		return nil, unknownIsolation(assets.Isolation)
+	}
+}
+
+func unknownIsolation(isolation microvm.Isolation) error {
+	return fmt.Errorf("no engine on this machine provides the isolation %q", isolation)
 }

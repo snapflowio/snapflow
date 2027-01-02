@@ -32,6 +32,9 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/scratch"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
@@ -99,7 +102,7 @@ func (m *Manager) captureInstanceForExport(ctx context.Context, instanceID strin
 	if err != nil {
 		return exportCapture{}, err
 	}
-	if err := validateRequestedTransition(transitionExportImage, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionExportImage, metadata.State); err != nil {
 		return exportCapture{}, err
 	}
 	if len(metadata.ContainerImages) != exportablePodContainers || len(metadata.RawRequest.Pod.Containers) != exportablePodContainers {
@@ -146,7 +149,7 @@ func (m *Manager) exportImageMetadata(
 		if metadata.State == microvm.StateStopped {
 			return m.captureStoppedExportMetadata(ctx, metadata)
 		}
-		if metadata.State != microvm.StateStarted || !m.launcher.VM(vmSpec(metadata)).Running(ctx) {
+		if metadata.State != microvm.StateStarted || !m.launcher.VM(records.VMSpec(metadata)).Running(ctx) {
 			return instancestore.Record{}, nil, microvm.Errorf(
 				microvm.CodeInvalidState,
 				operationExportImage,
@@ -175,6 +178,9 @@ func (m *Manager) captureQuiescedExportMetadata(
 	ctx context.Context,
 	metadata instancestore.Record,
 ) (instancestore.Record, func() error, error) {
+	if err := microvm.RequireFeature(m.features.Pause || m.features.DiskFreeze, operationExportImage, "copying the disk of a running workload"); err != nil {
+		return instancestore.Record{}, nil, err
+	}
 	snapshotID := uuid.NewString()
 	reservation, err := m.reserveExportSnapshotDisk(ctx, snapshotID, metadata)
 	if err != nil {
@@ -184,16 +190,9 @@ func (m *Manager) captureQuiescedExportMetadata(
 	if err := m.quiesceGuestForSnapshot(ctx, &metadata, operationExportImage); err != nil {
 		return instancestore.Record{}, nil, err
 	}
-	if err := m.launcher.VM(vmSpec(metadata)).Pause(ctx); err != nil {
-		recoveryErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
-		return instancestore.Record{}, nil, errors.Join(err, recoveryErr)
-	}
-	if err := m.persistSnapshotPause(&metadata); err != nil {
-		resumeErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
-		return instancestore.Record{}, nil, errors.Join(err, resumeErr)
-	}
-
-	snapshotErr := m.createExportSnapshot(ctx, snapshotID, metadata)
+	snapshotErr := m.whileSourceHeld(ctx, &metadata, func(ctx context.Context) error {
+		return m.createExportSnapshot(ctx, snapshotID, metadata)
+	})
 	resumeErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
 	if snapshotErr != nil || resumeErr != nil {
 		cleanupErr := m.deleteTemporaryExportSnapshot(snapshotID)
@@ -279,7 +278,7 @@ func (m *Manager) archiveRootfsInVM(
 			return m.prepareImageExporter(ctx, id, source, overlayGiB)
 		},
 		use: func(metadata instancestore.Record) error {
-			utility := m.launcher.VM(vmSpec(metadata))
+			utility := m.launcher.VM(records.VMSpec(metadata))
 			conn, err := utility.Dial(ctx, rootfsexport.Port)
 			if err != nil {
 				return err
@@ -299,7 +298,7 @@ func (m *Manager) archiveRootfsInVM(
 }
 
 func (m *Manager) prepareImageExporter(ctx context.Context, id string, source instancestore.Record, overlayGiB int64) (instancestore.Record, error) {
-	platform, err := images.ResolvePlatform(source.Platform)
+	platform, err := imageref.ResolvePlatform(source.Platform)
 	if err != nil {
 		return instancestore.Record{}, err
 	}

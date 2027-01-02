@@ -51,12 +51,11 @@ type runtimeConfig struct {
 	KernelIdentity         string
 	InitrdIdentity         string
 	GuestPlatforms         []string
-	HypervisorVersion      string
+	Hypervisor             HypervisorAsset
 	MachineReleaseVersion  string
 	MachineReleaseDigest   string
 	ControlProtocolVersion int
 	MachineIdentity        string
-	HypervisorIdentity     string
 	BuilderImage           string
 	BenchmarkImage         string
 	GuestRegistryURL       string
@@ -72,12 +71,11 @@ type Runtime struct {
 	kernelIdentity         string
 	initrdIdentity         string
 	guestPlatforms         []string
-	hypervisorVersion      string
+	hypervisor             HypervisorAsset
 	machineReleaseVersion  string
 	machineReleaseDigest   string
 	controlProtocolVersion int
 	machineIdentity        string
-	hypervisorIdentity     string
 	builderImage           string
 	benchmarkImage         string
 	guestRegistry          *microvm.Registry
@@ -88,7 +86,7 @@ type Runtime struct {
 
 func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 	if cfg.Engine == nil {
-		return nil, errors.New("microVM engine is required")
+		return nil, errors.New("workload engine is required")
 	}
 	releaseDigest := strings.TrimSpace(cfg.GuestReleaseDigest)
 	if _, err := digest.Parse(releaseDigest); err != nil {
@@ -113,7 +111,7 @@ func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 	identities := []string{
 		cfg.MachineReleaseDigest,
 		cfg.MachineIdentity,
-		cfg.HypervisorIdentity,
+		cfg.Hypervisor.Identity,
 		cfg.KernelIdentity,
 		cfg.InitrdIdentity,
 	}
@@ -140,12 +138,11 @@ func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 		kernelIdentity:         strings.TrimSpace(cfg.KernelIdentity),
 		initrdIdentity:         strings.TrimSpace(cfg.InitrdIdentity),
 		guestPlatforms:         slices.Clone(cfg.GuestPlatforms),
-		hypervisorVersion:      strings.TrimSpace(cfg.HypervisorVersion),
+		hypervisor:             cfg.Hypervisor,
 		machineReleaseVersion:  strings.TrimSpace(cfg.MachineReleaseVersion),
 		machineReleaseDigest:   strings.TrimSpace(cfg.MachineReleaseDigest),
 		controlProtocolVersion: cfg.ControlProtocolVersion,
 		machineIdentity:        strings.TrimSpace(cfg.MachineIdentity),
-		hypervisorIdentity:     strings.TrimSpace(cfg.HypervisorIdentity),
 		builderImage:           strings.TrimSpace(cfg.BuilderImage),
 		benchmarkImage:         strings.TrimSpace(cfg.BenchmarkImage),
 		guestRegistry:          &microvm.Registry{URL: guestRegistry.String()},

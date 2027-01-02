@@ -14,6 +14,22 @@ import { isCapacityError } from '../../placement/utils/capacity-error.util';
 import type { PlacementRequestDto } from '../../workload/dto/placement.dto';
 import { ENVIRONMENT_ERRORS } from '../exceptions/environment-rule.exception';
 
+const LASTING_REASONS: ReadonlySet<MachineUnavailableReason> = new Set([
+	MachineUnavailableReason.TOO_SMALL,
+	MachineUnavailableReason.ISOLATION_NOT_ALLOWED,
+	MachineUnavailableReason.VOLUME_NOT_ACCEPTED,
+	MachineUnavailableReason.MISSING_FEATURE,
+]);
+
+export function isLastingRefusal(
+	error: unknown
+): error is MachineUnavailableException {
+	return (
+		error instanceof MachineUnavailableException &&
+		LASTING_REASONS.has(error.reason)
+	);
+}
+
 export function placementFailure(
 	error: unknown,
 	{ request }: { request: Pick<PlacementRequestDto, 'kind'> }
@@ -24,11 +40,7 @@ export function placementFailure(
 			? ENVIRONMENT_ERRORS.machineFull()
 			: error;
 	}
-	if (
-		machineUnavailable &&
-		error.reason === MachineUnavailableReason.TOO_SMALL
-	) {
-		return error;
-	}
-	return machineUnavailable ? ENVIRONMENT_ERRORS.machineUnavailable() : error;
+	return machineUnavailable && !isLastingRefusal(error)
+		? ENVIRONMENT_ERRORS.machineUnavailable()
+		: error;
 }

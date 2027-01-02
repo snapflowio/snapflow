@@ -380,6 +380,7 @@ export class VolumeBackupService {
 				packSizeBytes: null,
 				manifestSizeBytes: null,
 				changedBytes: null,
+				hostMounted: false,
 				referencedArtifactIds: [],
 				expectedVolumeSizeBytes: expectedVolumeSizeBytes(volume),
 				errorReason: null,

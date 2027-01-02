@@ -153,8 +153,7 @@ func classifyEngineCode(code microvm.Code) Classification {
 		microvm.CodeInvalidState, microvm.CodeUnsupported, microvm.CodeUnavailable, microvm.CodeForkTargetConflict,
 		microvm.CodeForkTargetIncomplete, microvm.CodeSnapshotSourceMismatch, microvm.CodeStandbySnapshotMissing,
 		microvm.CodeStandbySnapshotNotOwned, microvm.CodeGPUAssignmentFailed, microvm.CodePlatformBundleNotConfigured,
-		microvm.CodePlatformBundleMutable, microvm.CodePlatformBundleUnavailable, microvm.CodePlatformBundleDigestMismatch,
-		microvm.CodeInstancesRunning:
+		microvm.CodePlatformBundleMutable, microvm.CodePlatformBundleUnavailable, microvm.CodePlatformBundleDigestMismatch:
 		return unclassified()
 	}
 	return unclassified()

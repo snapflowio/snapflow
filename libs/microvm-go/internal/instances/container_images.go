@@ -18,25 +18,29 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
-	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 )
 
-func (m *Manager) resolveCreateImages(ctx context.Context, request microvm.CreateRequest) ([]images.Record, images.Platform, error) {
+func (m *Manager) resolveCreateImages(ctx context.Context, request microvm.CreateRequest) ([]images.Record, imageref.Platform, error) {
 	references := request.Pod.Images()
 	records := make([]images.Record, 0, len(references))
-	var platform images.Platform
+	var platform imageref.Platform
 	for index, reference := range references {
 		record, recordPlatform, err := m.resolveCreateImage(ctx, request, reference)
 		if err != nil {
-			return nil, images.Platform{}, err
+			return nil, imageref.Platform{}, err
 		}
 		if index > 0 && !recordPlatform.Matches(platform) {
-			return nil, images.Platform{}, microvm.Errorf(
+			return nil, imageref.Platform{}, microvm.Errorf(
 				microvm.CodeImageIncompatible,
 				operationCreate,
 				"the image %s is for %s in a %s pod",
@@ -46,32 +50,55 @@ func (m *Manager) resolveCreateImages(ctx context.Context, request microvm.Creat
 		platform = recordPlatform
 		records = append(records, record)
 	}
+	if err := checkContainerUsers(request.Pod, records, m.launcher.Features().IdentitySpan); err != nil {
+		return nil, imageref.Platform{}, err
+	}
 	return records, platform, nil
+}
+
+func checkContainerUsers(pod microvm.PodSpec, records []images.Record, identitySpan uint32) error {
+	if identitySpan == jail.SingleIdentity {
+		return nil
+	}
+	for index, container := range pod.Containers {
+		user := records[index].ConfigDriveImage().ResolveUser(container.User)
+		for identifier := range strings.SplitSeq(user, ":") {
+			number, err := strconv.ParseUint(identifier, 10, 64)
+			if err == nil && number >= uint64(identitySpan) {
+				return microvm.Errorf(
+					microvm.CodeInvalidRequest, operationCreate,
+					"container %q runs as user %q, but this machine runs containers with gVisor, where user and group IDs go up to %d",
+					container.Name, user, identitySpan-1,
+				)
+			}
+		}
+	}
+	return nil
 }
 
 func (m *Manager) resolveCreateImage(
 	ctx context.Context,
 	request microvm.CreateRequest,
 	reference string,
-) (images.Record, images.Platform, error) {
+) (images.Record, imageref.Platform, error) {
 	record, err := m.images.Ensure(ctx, reference, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {
-		if errors.Is(err, images.ErrInvalidReference) || errors.Is(err, images.ErrInvalidPlatform) {
-			return images.Record{}, images.Platform{}, microvm.WithCause(
+		if errors.Is(err, imageref.ErrInvalidReference) || errors.Is(err, imageref.ErrInvalidPlatform) {
+			return images.Record{}, imageref.Platform{}, microvm.WithCause(
 				microvm.CodeImageIncompatible,
 				operationCreate,
 				"the workload image is incompatible with its requested platform",
 				err,
 			)
 		}
-		return images.Record{}, images.Platform{}, err
+		return images.Record{}, imageref.Platform{}, err
 	}
-	platform, err := images.ParsePlatform(record.Platform)
+	platform, err := imageref.ParsePlatform(record.Platform)
 	if err != nil {
-		return images.Record{}, images.Platform{}, err
+		return images.Record{}, imageref.Platform{}, err
 	}
 	if err := platform.RequireNative(); err != nil {
-		return images.Record{}, images.Platform{}, err
+		return images.Record{}, imageref.Platform{}, err
 	}
 	return record, platform, nil
 }
@@ -117,10 +144,10 @@ func configDriveImages(records []images.Record) []guestconfig.Image {
 	return configs
 }
 
-func (m *Manager) writeInstanceConfigDrive(spec vm.Spec, metadata instancestore.Record) error {
+func (m *Manager) writeInstanceConfigDrive(spec vmspec.Spec, metadata instancestore.Record) error {
 	records, err := m.instanceImageRecords(metadata)
 	if err != nil {
 		return err
 	}
-	return vm.WriteConfigDrive(spec, configDriveImages(records))
+	return vmspec.WriteConfigDrive(spec, configDriveImages(records))
 }

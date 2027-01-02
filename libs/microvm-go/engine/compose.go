@@ -26,19 +26,25 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/builds"
+	"github.com/snapflowio/microvm-go/internal/builds/output"
 	"github.com/snapflowio/microvm-go/internal/forks"
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/fs/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fs/scratch"
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 	"github.com/snapflowio/microvm-go/internal/instances"
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/instances/access"
+	"github.com/snapflowio/microvm-go/internal/instances/locks"
+	"github.com/snapflowio/microvm-go/internal/jail/topology"
 	"github.com/snapflowio/microvm-go/internal/network"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/snapshots"
 	"github.com/snapflowio/microvm-go/internal/templates"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/internal/volumes"
+	"github.com/snapflowio/microvm-go/internal/volumes/blockstore"
 	"github.com/snapflowio/microvm-go/preflight"
 )
 
@@ -61,12 +67,12 @@ func (e *Engine) compose(cfg Config, valid validatedConfig, paths datadir.Layout
 	if err != nil {
 		return fmt.Errorf("list the GPUs of this machine: %w", err)
 	}
-	cores, err := jail.Cores()
+	cores, err := topology.Cores()
 	if err != nil {
 		return fmt.Errorf("read CPU topology for whole-core admission: %w", err)
 	}
-	coreVCPUs := int64(jail.ThreadsPerCore(cores))
-	sharesCores, err := jail.SharesCoresAcrossGroups()
+	coreVCPUs := int64(topology.ThreadsPerCore(cores))
+	sharesCores, err := topology.SharesCoresAcrossGroups()
 	if err != nil {
 		return fmt.Errorf("detect core sharing support: %w", err)
 	}
@@ -93,12 +99,13 @@ func (e *Engine) compose(cfg Config, valid validatedConfig, paths datadir.Layout
 		GPUs:           len(cards),
 	})
 	e.gpus = gpu.NewAllocator(gpus, paths, plan.records)
+	lifecycle := locks.NewCoordinator()
 	e.manager = instances.NewManager(instances.Config{
 		Paths:          paths,
 		Launcher:       e.launcher,
+		Lifecycle:      lifecycle,
 		Records:        plan.records,
 		GPUs:           e.gpus,
-		Objects:        transfer.NewStreams(plan.valid.transfers),
 		RestartSecrets: cfg.Guest.RestartSecrets,
 		Features:       e.features,
 		Logger:         logger,
@@ -108,6 +115,14 @@ func (e *Engine) compose(cfg Config, valid validatedConfig, paths datadir.Layout
 		return err
 	}
 	e.manager.Attach(subsystems)
+	e.access = access.New(access.Config{
+		Paths:     paths,
+		Launcher:  e.launcher,
+		Networks:  subsystems.Networks,
+		Lifecycle: lifecycle,
+		Objects:   transfer.NewStreams(valid.transfers),
+		Features:  e.features,
+	})
 	e.networks, e.admission, e.images = subsystems.Networks, subsystems.Admission, subsystems.Images
 	e.volumes, e.templates, e.builds = subsystems.Volumes, subsystems.Templates, subsystems.Builds
 	return nil
@@ -120,13 +135,13 @@ func (e *Engine) subsystems(plan composition, hooks instances.Hooks) (instances.
 	if err != nil {
 		return instances.Subsystems{}, err
 	}
-	filesystems := volumes.NewFilesystems(hooks.Instances)
+	filesystems := blockstore.NewFilesystems(hooks.Instances)
 	var cache *templates.Cache
 	reclaimDisk := func(ctx context.Context, diskGiB int64, protectedIDs ...string) {
 		cache.ReclaimDisk(ctx, diskGiB, protectedIDs...)
 	}
 	workspaces := scratch.NewStore(scratch.Config{Paths: plan.paths, Admission: controller, ReclaimDisk: reclaimDisk})
-	formatter := erofs.NewIsolatedFormatter(builds.NewErofsBuilder(controller, reclaimDisk, hooks.Instances))
+	formatter := erofs.NewIsolatedFormatter(output.NewErofsBuilder(controller, reclaimDisk, hooks.Instances), e.features.FileAttributes)
 	store, err := newImageStore(plan, formatter, hooks.Instances, workspaces)
 	if err != nil {
 		return instances.Subsystems{}, err
@@ -180,7 +195,7 @@ func (e *Engine) subsystems(plan composition, hooks instances.Hooks) (instances.
 			Hold:           hooks.Instances,
 			Transfers:      plan.valid.transfers,
 			CloneAvailable: plan.clones,
-			Writeback:      e.features.WritebackObservation,
+			Features:       e.features,
 			Logger:         plan.logger,
 		}),
 		Forks: forks.NewManager(forks.Config{
@@ -194,9 +209,9 @@ func (e *Engine) subsystems(plan composition, hooks instances.Hooks) (instances.
 	}, nil
 }
 
-func (e *Engine) networkConfig(plan composition) network.Config {
+func (e *Engine) networkConfig(plan composition) addressing.Config {
 	identities := e.launcher.Identities()
-	return network.Config{
+	return addressing.Config{
 		MachineServicePorts: append([]uint16(nil), plan.cfg.Guest.MachineServicePorts...),
 		PoolSize:            plan.cfg.Network.PoolSize,
 		StateDirectory:      plan.paths.SystemNetwork(),
@@ -224,7 +239,7 @@ func (e *Engine) templateCache(plan composition, hooks instances.Hooks, shared t
 func newBuildManager(plan composition, hooks instances.Hooks, shared builds.Config) (*builds.Manager, error) {
 	shared.BuilderImage = plan.cfg.Builds.Image
 	shared.WorkspaceGiB = plan.cfg.Builds.WorkspaceGiB
-	shared.MachineGateway = network.GatewayIP
+	shared.MachineGateway = addressing.GatewayIP
 	shared.Paths = plan.paths
 	shared.Transfers = plan.valid.transfers
 	shared.VMs = hooks.BuilderVMs
@@ -265,7 +280,7 @@ func newImageStore(plan composition, formatter *erofs.Formatter, protected image
 	store, err := images.NewStore(images.StoreConfig{
 		Paths:          plan.paths,
 		Formatter:      formatter,
-		Guard:          images.NewRegistryGuard(append([]string{trustedRegistry}, plan.cfg.Images.TrustedRegistryHosts...)...),
+		Guard:          ociregistry.NewRegistryGuard(append([]string{trustedRegistry}, plan.cfg.Images.TrustedRegistryHosts...)...),
 		Transfers:      plan.valid.transfers,
 		Pinned:         append([]string(nil), plan.cfg.Images.PinnedImages...),
 		Bundles:        append([]guest.Bundle(nil), plan.cfg.Guest.Bundles...),

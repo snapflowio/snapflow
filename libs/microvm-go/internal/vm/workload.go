@@ -24,7 +24,8 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -39,7 +40,7 @@ type RestoredGuestTimings struct {
 	WorkloadReadyAt time.Time
 }
 
-func RestoreInitialization(spec Spec, startOptions microvm.StartRequest) (*microvm.WorkloadInitialization, error) {
+func RestoreInitialization(spec vmspec.Spec, startOptions microvm.StartRequest) (*microvm.WorkloadInitialization, error) {
 	if spec.TemplateKey == "" || spec.WorkloadInitialized {
 		return nil, nil
 	}
@@ -49,14 +50,14 @@ func RestoreInitialization(spec Spec, startOptions microvm.StartRequest) (*micro
 	return startOptions.Initialization, nil
 }
 
-func workloadRequest(spec Spec, initialization *microvm.WorkloadInitialization) (*guestcontrol.InitializeWorkloadRequest, error) {
+func workloadRequest(spec vmspec.Spec, initialization *microvm.WorkloadInitialization) (*protocol.InitializeWorkloadRequest, error) {
 	if initialization == nil {
 		return nil, nil
 	}
 	if initialization.InstanceID != spec.ID || initialization.GenerationID != spec.GenerationID {
 		return nil, errors.New("workload initialization identity does not match runtime metadata")
 	}
-	return &guestcontrol.InitializeWorkloadRequest{
+	return &protocol.InitializeWorkloadRequest{
 		InstanceID:   initialization.InstanceID,
 		GenerationID: initialization.GenerationID,
 		SecretEnv:    initialization.SecretEnv,
@@ -73,7 +74,7 @@ func RestoreReachedWorkload(err error) bool {
 	}
 	var problem *guest.ControlProblem
 	if errors.As(err, &problem) {
-		return problem.Details != nil && slices.Contains([]string{guestcontrol.RestoreStepWorkload, guestcontrol.RestoreStepSession}, problem.Details.Step)
+		return problem.Details != nil && slices.Contains([]string{protocol.RestoreStepWorkload, protocol.RestoreStepSession}, problem.Details.Step)
 	}
 	return true
 }

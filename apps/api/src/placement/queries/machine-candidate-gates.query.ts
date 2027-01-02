@@ -24,7 +24,10 @@ import type {
 	PlacementRequest,
 	WorkloadRequirements,
 } from '../../machine/types/machine-scheduling.types';
-import { HYPERVISOR_AVAILABLE_SQL } from '../../machine/utils/machine-tenancy.util';
+import {
+	containerIsolationSql,
+	HYPERVISOR_AVAILABLE_SQL,
+} from '../../machine/utils/machine-tenancy.util';
 import { MACHINE_TIER_ORDER } from '../../marketplace/constants/marketplace.constants';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
 import {
@@ -38,11 +41,15 @@ import { SystemRole } from '../../user/enums/system-role.enum';
 import type { GuestCapability } from '../../workload/enums/guest-capability.enum';
 import type { GpuPart, LocalityPart } from '../types/machine-candidate.types';
 import { type CpuWorkParams, cpuWorkGate } from './cpu-work-gate.query';
+import { movedVolumeGates } from './moved-volume-gate.query';
 
 const MINIMUM_TIER_SQL =
 	'array_position(ARRAY[?]::varchar[], machine.tier) >= array_position(ARRAY[?]::varchar[], ?::varchar)';
 
+const CONTAINER_ISOLATION_SQL = containerIsolationSql('machine');
+
 const TRUSTED_MACHINE_SQL = `machine."restrictedAt" IS NULL
+	AND NOT ${CONTAINER_ISOLATION_SQL}
 	AND ${HYPERVISOR_AVAILABLE_SQL}
 	AND machine."organizationId" IN (
 		SELECT member."organizationId" FROM member
@@ -132,6 +139,7 @@ export function runtimeGate(params: WorkloadRequirements): SqlFragment {
 			bindings: [[...volumeIds]],
 		});
 	}
+	parts.push(...movedVolumeGates(params));
 	for (const capability of params.capabilities ?? []) {
 		parts.push({
 			sql: `EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(machine."runtimeCapabilities"->'platformArtifacts', '[]'::jsonb)) AS artifact WHERE jsonb_exists(artifact->'capabilities', ?))`,
@@ -186,6 +194,9 @@ export function marketplaceGate(
 			bindings: [...RENTER_LISTING_SQL.bindings, customerOrganizationId],
 		},
 	];
+	if (!placement.allowContainerIsolation) {
+		parts.push({ sql: `NOT ${CONTAINER_ISOLATION_SQL}`, bindings: [] });
+	}
 	if (placement.kind === PlacementKind.PINNED) {
 		parts.push({ sql: 'machine.id = ?', bindings: [placement.machineId] });
 		return conjunction(parts);

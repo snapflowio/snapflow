@@ -34,6 +34,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/hcsvmm"
 	"github.com/snapflowio/microvm-go/preflight"
@@ -93,7 +94,7 @@ func prove(ctx context.Context, arguments []string) (returnErr error) {
 func newProof(workspace string, options proveOptions) (*proof, error) {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	paths := datadir.New(workspace)
-	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir())
+	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir(), jail.SingleIdentity)
 	if err != nil {
 		return nil, err
 	}
@@ -162,8 +163,8 @@ func proveNetworkProcess(ctx context.Context) error {
 
 func (p *proof) perform(ctx context.Context, exchange exchange) (_ fsmaintenance.Result, returnErr error) {
 	instance := uuid.NewString()
-	spec := vm.Spec{
-		ID: instance, Kind: vm.KindFilesystemMaintainer,
+	spec := vmspec.Spec{
+		ID: instance, Kind: vmspec.KindFilesystemMaintainer,
 		CPUQuota: vm.UtilityVCPUs, MemoryQuota: vm.UtilityMemoryGiB,
 		ConfigDisk: p.paths.InstanceConfigDisk(instance), AdditionalDisks: exchange.disks,
 	}

@@ -24,7 +24,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/hcs"
 	"golang.org/x/sys/windows"
@@ -53,7 +53,7 @@ func host(ctx context.Context, logger *slog.Logger) (returnErr error) {
 	if err := json.NewDecoder(os.Stdin).Decode(&accepted); err != nil {
 		return fmt.Errorf("read the microVM request: %w", err)
 	}
-	scope, err := jail.JoinScope(accepted.ID)
+	scope, err := scopes.JoinScope(accepted.ID)
 	if err != nil {
 		return answer(err)
 	}

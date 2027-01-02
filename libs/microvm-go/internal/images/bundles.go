@@ -22,6 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 type BundleDisk struct {
@@ -107,7 +108,7 @@ func (s *Store) VerifyBundle(ctx context.Context, persisted guest.Bundle, platfo
 	if record.Digest != digest {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleDigestMismatch,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q no longer matches persisted identity", persisted.Name),
 			fmt.Errorf("persisted digest %s, resolved digest %s", digest, record.Digest),
 		)
@@ -122,7 +123,7 @@ func (s *Store) pinnedDigests(platform string) ([]Record, error) {
 			records = append(records, record)
 			continue
 		}
-		reference, err := ParseReference(image)
+		reference, err := imageref.ParseReference(image)
 		if err != nil {
 			return nil, fmt.Errorf("parse pinned image %s: %w", image, err)
 		}
@@ -140,7 +141,7 @@ func (s *Store) fetchBundle(ctx context.Context, bundle guest.Bundle, platform s
 	if err != nil {
 		return Record{}, microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q could not be resolved", bundle.Name),
 			err,
 		)
@@ -175,7 +176,7 @@ func (s *Store) releaseStaleBundles(ctx context.Context, current []Record) error
 func BundleContractError(cause error) error {
 	return microvm.WithCause(
 		microvm.CodePlatformBundleMountFailed,
-		OperationPrepareBundle,
+		imageref.OperationPrepareBundle,
 		"sandbox platform bundle mount contract is invalid",
 		cause,
 	)
@@ -186,21 +187,21 @@ func BundleSelectionError(err error) error {
 	case errors.Is(err, guest.ErrMutableBundleReference):
 		return microvm.WithCause(
 			microvm.CodePlatformBundleMutable,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			"platform bundle must use an immutable digest reference",
 			err,
 		)
 	case errors.Is(err, guest.ErrBundleNotConfigured):
 		return microvm.WithCause(
 			microvm.CodePlatformBundleNotConfigured,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			"requested guest capabilities are not configured on this machine",
 			err,
 		)
 	default:
 		return microvm.WithCause(
 			microvm.CodePlatformBundleNotConfigured,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			"platform bundle configuration is invalid",
 			err,
 		)
@@ -208,11 +209,11 @@ func BundleSelectionError(err error) error {
 }
 
 func validateBundleRecord(bundle guest.Bundle, requestedPlatform string, record Record, diskPath string) error {
-	reference, err := ParseReference(bundle.Image)
+	reference, err := imageref.ParseReference(bundle.Image)
 	if err != nil {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q has an invalid OCI reference", bundle.Name),
 			err,
 		)
@@ -220,28 +221,28 @@ func validateBundleRecord(bundle guest.Bundle, requestedPlatform string, record 
 	if reference.IsDigest() && reference.Digest() != record.Digest {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleDigestMismatch,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q resolved to an unexpected digest", bundle.Name),
 			fmt.Errorf("requested digest %s, resolved digest %s", reference.Digest(), record.Digest),
 		)
 	}
-	requested, err := ParsePlatform(requestedPlatform)
+	requested, err := imageref.ParsePlatform(requestedPlatform)
 	if err != nil {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleUnavailable,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q was requested for an invalid platform", bundle.Name),
 			err,
 		)
 	}
-	resolved, err := ParsePlatform(record.Platform)
+	resolved, err := imageref.ParsePlatform(record.Platform)
 	if err != nil || !requested.Matches(resolved) {
 		if err == nil {
 			err = fmt.Errorf("requested platform %s, resolved platform %s", requested, resolved)
 		}
 		return microvm.WithCause(
 			microvm.CodePlatformBundleUnavailable,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q is unavailable for %s", bundle.Name, requested),
 			err,
 		)
@@ -249,7 +250,7 @@ func validateBundleRecord(bundle guest.Bundle, requestedPlatform string, record 
 	if record.Status != StatusReady {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q is not ready", bundle.Name),
 			fmt.Errorf("image status is %q", record.Status),
 		)
@@ -258,7 +259,7 @@ func validateBundleRecord(bundle guest.Bundle, requestedPlatform string, record 
 	if err != nil {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q disk is unavailable", bundle.Name),
 			err,
 		)
@@ -266,7 +267,7 @@ func validateBundleRecord(bundle guest.Bundle, requestedPlatform string, record 
 	if !info.Mode().IsRegular() {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
-			OperationPrepareBundle,
+			imageref.OperationPrepareBundle,
 			fmt.Sprintf("platform bundle %q disk is invalid", bundle.Name),
 			fmt.Errorf("prepared disk %s is not a regular file", diskPath),
 		)

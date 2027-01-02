@@ -21,7 +21,8 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
-	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
@@ -44,7 +45,7 @@ func (m *Manager) cleanGPU(ctx context.Context, assignment gpu.Assignment) (fsma
 }
 
 func (m *Manager) prepareGPUCleaner(ctx context.Context, id string, assignment gpu.Assignment) (instancestore.Record, error) {
-	platform := images.MachinePlatform().String()
+	platform := imageref.MachinePlatform().String()
 	metadata, err := m.newUtilityRecord(ctx, id, platform, microvm.CreateRequest{
 		MemoryQuota: gpuCleanerMemoryGiB, GPUQuota: 1, Capabilities: gpu.GuestFeatures(),
 	})
@@ -56,7 +57,7 @@ func (m *Manager) prepareGPUCleaner(ctx context.Context, id string, assignment g
 	}
 	assignments := []gpu.Assignment{assignment}
 	metadata.FilesystemMaintenance = string(fsmaintenance.OperationCleanGPU)
-	metadata.GPUAssignments = gpuAssignmentRecords(assignments)
+	metadata.GPUAssignments = records.GPUAssignmentRecords(assignments)
 	metadata.PCIDevices = gpu.DevicePaths(assignments)
 	if err := m.writeUtilityConfig(metadata, vm.UtilityBoot{InitMode: guestconfig.InitModeFilesystemMaintenance}); err != nil {
 		return instancestore.Record{}, err

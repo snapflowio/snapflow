@@ -49,6 +49,7 @@ import {
 import Badge from '#lib/components/ui/badge.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import {
+	CONTAINER_ISOLATION_LABEL,
 	formatGpu,
 	MACHINE_TIER_LABELS,
 	MACHINE_UNAVAILABLE_REASON_LABELS,
@@ -162,6 +163,9 @@ function preload(machineId: string): void {
 		name={machine.name}
 		href={detailHref(machine)}
 		tile={{ icon: ServerIcon }}
+		secondary={machine.containerIsolation
+			? CONTAINER_ISOLATION_LABEL
+			: undefined}
 		{badge}
 	/>
 {/snippet}

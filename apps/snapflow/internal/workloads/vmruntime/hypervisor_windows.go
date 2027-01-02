@@ -12,10 +12,7 @@ import (
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-const (
-	HypervisorName     = "Hyper-V"
-	HostHypervisorKind = apiclient.MachineHypervisorKindHyperV
-)
+const releaseHypervisorKind = apiclient.MachineHypervisorKindHyperV
 
 func hostHypervisorVersion(string) (string, error) {
 	return preflight.KernelRelease()

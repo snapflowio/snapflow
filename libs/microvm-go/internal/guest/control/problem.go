@@ -24,6 +24,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const guestControlRetryAfterSeconds = 1
@@ -38,7 +39,7 @@ func decodeBoundedJSON(c *echo.Context, destination any, maximumBytes int64) err
 }
 
 func writeProblem(c *echo.Context, status int, code, message string, retryable bool, details *guest.ControlProblemDetails) error {
-	return c.JSON(status, Problem{Code: code, Message: message, Retryable: retryable, Details: details})
+	return c.JSON(status, protocol.Problem{Code: code, Message: message, Retryable: retryable, Details: details})
 }
 
 func writeControlError(c *echo.Context, err error, step *string) error {
@@ -69,7 +70,7 @@ func writeReceipt(c *echo.Context, state string, request any) error {
 		return internalError(fmt.Errorf("encode mutation receipt: %w", err))
 	}
 	digest := sha256.Sum256(data)
-	return c.JSON(http.StatusOK, Response{
+	return c.JSON(http.StatusOK, protocol.Response{
 		Status:                state,
 		AcceptedRequestDigest: "sha256:" + hex.EncodeToString(digest[:]),
 	})
