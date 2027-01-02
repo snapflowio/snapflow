@@ -19,6 +19,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/klauspost/compress/zstd"
@@ -176,20 +177,31 @@ func unpackGVisor(archive *tar.Reader, root *os.Root) (files []File, err error) 
 		if header.Typeflag != tar.TypeReg || name != gvisorRuntime && path.Dir(name) != gvisorSidecars {
 			continue
 		}
-		if header.Size > maximumArchiveFileBytes {
-			return nil, fmt.Errorf("%s is too large", name)
-		}
-		if err := extractRegularFile(archive, root, name, header.Size, executableFileMode); err != nil {
+		file, err := storeGVisorFile(archive, root, name, header.Size)
+		if err != nil {
 			return nil, err
 		}
-		identity, err := fileDigest(filepath.Join(root.Name(), filepath.FromSlash(name)), header.Size)
-		if err != nil {
-			return nil, fmt.Errorf("hash %s: %w", name, err)
-		}
-		files = append(files, File{
-			Role: RoleGVisor, Path: name, Version: GVisorVersion, SHA256: identity, Size: header.Size, Mode: executableFileMode,
-		})
+		files = append(files, file)
 	}
+}
+
+func storeGVisorFile(archive io.Reader, root *os.Root, name string, size int64) (File, error) {
+	if strings.Contains(name, "..") {
+		return File{}, fmt.Errorf("the gVisor archive contains unsafe path %q", name)
+	}
+	if size > maximumArchiveFileBytes {
+		return File{}, fmt.Errorf("%s is too large", name)
+	}
+	if err := extractRegularFile(archive, root, name, size, executableFileMode); err != nil {
+		return File{}, err
+	}
+	identity, err := fileDigest(filepath.Join(root.Name(), filepath.FromSlash(name)), size)
+	if err != nil {
+		return File{}, fmt.Errorf("hash %s: %w", name, err)
+	}
+	return File{
+		Role: RoleGVisor, Path: name, Version: GVisorVersion, SHA256: identity, Size: size, Mode: executableFileMode,
+	}, nil
 }
 
 func recordGVisor(directory string, files []File) error {
