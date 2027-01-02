@@ -27,6 +27,11 @@ type TrafficSettings = Pick<
 
 type MeasuredLinks = Pick<Machine, 'networkUplinkMbps' | 'networkDownlinkMbps'>;
 
+export const UNMEASURED_LINKS: MeasuredLinks = {
+	networkUplinkMbps: null,
+	networkDownlinkMbps: null,
+};
+
 function linkShareMbps(measuredMbps: number | null): number | null {
 	if (measuredMbps === null || measuredMbps <= 0) return null;
 	return Math.max(
