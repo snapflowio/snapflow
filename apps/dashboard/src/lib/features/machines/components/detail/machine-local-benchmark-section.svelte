@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Gauge from '@lucide/svelte/icons/gauge';
 import type { MachineLocalBenchmark } from '@snapflow/api-client';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
@@ -17,6 +16,7 @@ import Stat from '#lib/components/stat/stat.svelte';
 import StatGroup, { statColumns } from '#lib/components/stat/stat-group.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { localBenchmarkMetrics } from '#lib/features/machines/lib/detail/machine-health.ts';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
 
 const RUN_HINT = 'Run this command on the machine to measure it.';
 const RUN_COMMAND = 'snapflow doctor --benchmark';

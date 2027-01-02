@@ -10,7 +10,7 @@
 <script lang="ts" module>
 const TOAST_CLASSES = {
 	toast:
-		'pointer-events-auto w-(--width) overflow-hidden font-sans rounded-xl border border-border bg-surface-3 text-(--text-body) shadow-(--shadow-raised)',
+		'pointer-events-auto w-(--width) overflow-hidden font-sans surface-floating text-(--text-body)',
 };
 </script>
 

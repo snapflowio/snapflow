@@ -8,12 +8,8 @@
 -->
 
 <script lang="ts">
-import DatabaseBackup from '@lucide/svelte/icons/database-backup';
-import GitFork from '@lucide/svelte/icons/git-fork';
-import ImageUp from '@lucide/svelte/icons/image-up';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import HeaderActionCluster from '#lib/components/page/header-action-cluster.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import {
@@ -44,6 +40,10 @@ import {
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import { getSandboxDetailActions } from '#lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts';
 import { goto } from '$app/navigation';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import DatabaseArrowUp from '~icons/keyline-icons/database-arrow-up-two-tone';
+import GitFork from '~icons/keyline-icons/git-fork-two-tone';
+import ImageArrowUp from '~icons/keyline-icons/image-arrow-up-two-tone';
 
 const COLUMN_WIDTH = { kind: 120, size: 104 } as const;
 const NAME_COLUMN_GROW = 2;
@@ -69,7 +69,7 @@ const columns: ResourceColumnDefs<RecoveryRow> = [
 				href: row.original.deleted
 					? undefined
 					: sandboxHref(row.original.sandbox.id),
-				tile: { icon: TerminalWindow },
+				tile: { icon: AppWindowTerminal },
 			}),
 	}),
 	column.accessor('kind', {
@@ -96,7 +96,7 @@ const headerActions: readonly HeaderAction[] = $derived([
 	{
 		id: 'back-up',
 		label: 'Back up',
-		icon: DatabaseBackup,
+		icon: DatabaseArrowUp,
 		visible: detail.canWrite,
 		pending: recovery.backupMutation.isPending,
 		disabled: recovery.backupBlockedReason !== null,
@@ -106,7 +106,7 @@ const headerActions: readonly HeaderAction[] = $derived([
 	{
 		id: 'snapshot',
 		label: 'Create snapshot',
-		icon: ImageUp,
+		icon: ImageArrowUp,
 		visible: detail.canWrite,
 		disabled: recovery.snapshotBlockedReason !== null,
 		disabledReason: recovery.snapshotBlockedReason ?? undefined,

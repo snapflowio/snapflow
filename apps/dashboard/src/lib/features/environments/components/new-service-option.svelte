@@ -14,46 +14,36 @@ import type { TileVisual } from '#lib/components/ui/avatar/icon-tile.svelte';
 interface NewServiceOptionProps {
 	tile: TileVisual | Snippet;
 	title: string;
-	source: string;
 	description: string;
 	href: string;
 }
 </script>
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
 
-let { tile, title, source, description, href }: NewServiceOptionProps =
-	$props();
+let { tile, title, description, href }: NewServiceOptionProps = $props();
 </script>
 
 <li
-	class="group relative flex min-h-36 min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-3 p-4 transition-colors duration-(--motion-quick) hover-hover:bg-surface-5"
+	class="group relative flex min-w-0 items-center gap-3 surface-card surface-interactive px-4 py-3.5"
 >
-	<div class="flex min-w-0 items-start gap-3">
-		{#if typeof tile === 'function'}
-			{@render tile()}
-		{:else}
-			<IconTile size="sm" {...tile} />
-		{/if}
-		<div class="flex min-w-0 flex-col gap-0.5">
-			<a
-				{href}
-				class="truncate font-medium text-(--text-primary) text-sm leading-4 outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:focus-ring"
-			>
-				{title}
-			</a>
-			<span class="truncate text-(--text-muted) text-xs">{source}</span>
-		</div>
+	{#if typeof tile === 'function'}
+		{@render tile()}
+	{:else}
+		<IconTile {...tile} />
+	{/if}
+	<div class="flex min-w-0 flex-col gap-0.5">
+		<a
+			{href}
+			class="truncate font-medium text-(--text-primary) text-sm outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:focus-ring"
+		>
+			{title}
+		</a>
+		<p
+			class="line-clamp-2 text-pretty text-(--text-muted) text-sm leading-snug"
+		>
+			{description}
+		</p>
 	</div>
-	<p class="line-clamp-3 text-pretty text-(--text-muted) text-sm">
-		{description}
-	</p>
-	<span
-		class="mt-auto flex items-center gap-1.5 font-medium text-(--text-primary) text-sm"
-	>
-		Configure
-		<ArrowRight class="size-3.5" />
-	</span>
 </li>

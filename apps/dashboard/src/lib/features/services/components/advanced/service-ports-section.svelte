@@ -19,7 +19,6 @@ function portLabel(port: ServicePort): string {
 </script>
 
 <script lang="ts">
-import Cable from '@lucide/svelte/icons/cable';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { renderSnippet } from '@tanstack/svelte-table';
 import {
@@ -34,6 +33,7 @@ import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import ServiceRecordsView from '#lib/features/services/components/service-records-view.svelte';
 import { deleteRecordCopy } from '#lib/features/services/lib/forms/advanced-forms.ts';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
+import Cable from '~icons/keyline-icons/cable-two-tone';
 import ServicePortModal from './service-port-modal.svelte';
 
 let { detail }: { detail: ServiceDetail } = $props();

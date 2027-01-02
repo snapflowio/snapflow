@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ReceiptText from '@lucide/svelte/icons/receipt-text';
 import type { CustomerRefund } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -38,6 +37,7 @@ import {
 } from '#lib/features/admin/lib/lists/refunds-list.ts';
 import { RefundsList } from '#lib/features/admin/state/refunds-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Receipt from '~icons/keyline-icons/receipt-two-tone';
 
 const list = new RefundsList();
 
@@ -50,7 +50,7 @@ const columns = [
 		cell: ({ row }) =>
 			resourceNameCell({
 				name: row.original.organizationId,
-				tile: { icon: ReceiptText },
+				tile: { icon: Receipt },
 				secondary: REFUND_REASON_LABEL[row.original.reason],
 			}),
 	}),

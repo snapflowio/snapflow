@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Eye from '@lucide/svelte/icons/eye';
 import { HOST_PROFILE_LIMITS } from '@snapflow/schemas/marketplace/constants/host-profile.constants';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
@@ -26,6 +25,7 @@ import HostProfilePreviewModal from '#lib/features/listings/components/host/host
 import HostVerificationSection from '#lib/features/listings/components/host/host-verification-section.svelte';
 import { HostProfileEditor } from '#lib/features/listings/state/host-profile-editor.svelte.ts';
 import HostTaxSection from '#lib/features/tax/components/host-tax-section.svelte';
+import Eye from '~icons/keyline-icons/eye-two-tone';
 
 const PREVIEW_OPTIONS = { closeOnOutside: true } as const;
 

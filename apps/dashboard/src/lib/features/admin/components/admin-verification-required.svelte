@@ -8,12 +8,12 @@
 -->
 
 <script lang="ts">
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import { SECOND_FACTOR_PURPOSE } from '#lib/api/auth/second-factor.ts';
 import { secondFactorStepUp } from '#lib/api/auth/second-factor-step-up.svelte.ts';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import PageColumn from '#lib/components/page/page-column.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 </script>
 
 <svelte:head>

@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import Dices from '@lucide/svelte/icons/dices';
-import Plus from '@lucide/svelte/icons/plus';
 import { DomainOwnerKind } from '@snapflow/api-client';
 import type { DomainOwner } from '#lib/api/domains.ts';
 import HeaderActionCluster from '#lib/components/page/header-action-cluster.svelte';
@@ -20,6 +18,8 @@ import { OwnedDomains } from '#lib/features/domains/state/owned-domains.svelte.t
 import ServicePageFrame from '#lib/features/services/components/service-page-frame.svelte';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import Dice5 from '~icons/keyline-icons/dice-5-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 const detail = getServiceDetail();
 const owner: DomainOwner = $derived({
@@ -34,14 +34,13 @@ const actions: readonly HeaderAction[] = $derived([
 	{
 		id: 'generate',
 		label: 'Generate domain',
-		icon: Dices,
+		icon: Dice5,
 		visible: list.canWrite,
 		pending: list.generate.isPending,
 		onSelect: list.addGenerated,
 	},
 	{
 		id: 'add',
-		kind: 'primary',
 		label: 'Add domain',
 		icon: Plus,
 		visible: list.canWrite,

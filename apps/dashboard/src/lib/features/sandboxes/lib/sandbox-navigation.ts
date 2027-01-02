@@ -7,22 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Activity from '@lucide/svelte/icons/activity';
-import Cpu from '@lucide/svelte/icons/cpu';
-import EthernetPort from '@lucide/svelte/icons/ethernet-port';
-import FolderTree from '@lucide/svelte/icons/folder-tree';
-import GitFork from '@lucide/svelte/icons/git-fork';
-import Globe from '@lucide/svelte/icons/globe';
-import KeyRound from '@lucide/svelte/icons/key-round';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import Monitor from '@lucide/svelte/icons/monitor';
-import Network from '@lucide/svelte/icons/network';
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import ServerIcon from '@lucide/svelte/icons/server';
-import SettingsIcon from '@lucide/svelte/icons/settings';
-import Shield from '@lucide/svelte/icons/shield';
-import SquareTerminal from '@lucide/svelte/icons/square-terminal';
-import Variable from '@lucide/svelte/icons/variable';
 import type {
 	SidebarHint,
 	SidebarPaneGroup,
@@ -32,6 +16,22 @@ import {
 	type ResourcePageMeta,
 	resourcePaneGroups,
 } from '#lib/components/resource/resource-navigation.ts';
+import Activity from '~icons/keyline-icons/activity-two-tone';
+import Cpu from '~icons/keyline-icons/cpu-two-tone';
+import EthernetPort from '~icons/keyline-icons/ethernet-port-two-tone';
+import FolderTree from '~icons/keyline-icons/folder-tree-two-tone';
+import GitFork from '~icons/keyline-icons/git-fork-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import Monitor from '~icons/keyline-icons/monitor-two-tone';
+import Network from '~icons/keyline-icons/network-two-tone';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
+import SettingsIcon from '~icons/keyline-icons/settings-two-tone';
+import Shield from '~icons/keyline-icons/shield-two-tone';
+import SquareTerminal from '~icons/keyline-icons/square-terminal-two-tone';
+import Variable from '~icons/keyline-icons/variable-two-tone';
 import {
 	SandboxPage,
 	sandboxPageHref,
@@ -49,7 +49,7 @@ export const SANDBOX_PAGE_META: Readonly<
 	[SandboxPage.Logs]: {
 		label: 'Logs',
 		description: 'Output of the sandbox.',
-		icon: ScrollText,
+		icon: Scroll,
 	},
 	[SandboxPage.Metrics]: {
 		label: 'Metrics',

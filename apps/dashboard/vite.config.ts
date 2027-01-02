@@ -11,7 +11,10 @@ import path from 'node:path';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
+import icons from 'unplugin-icons/vite';
 import { defineConfig } from 'vite';
+
+const ICON_SIZE = '16';
 
 export default defineConfig({
 	server: {
@@ -29,6 +32,14 @@ export default defineConfig({
 	},
 	plugins: [
 		tailwindcss(),
+		icons({
+			compiler: 'svelte',
+			iconCustomizer: (_collection, _icon, props) => {
+				props['aria-hidden'] = 'true';
+				props['width'] = ICON_SIZE;
+				props['height'] = ICON_SIZE;
+			},
+		}),
 		sveltekit({
 			adapter: adapter({
 				pages: '../../dist/apps/dashboard',

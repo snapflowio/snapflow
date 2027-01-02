@@ -19,8 +19,6 @@ interface EnvironmentSwitcherProps {
 </script>
 
 <script lang="ts">
-import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
-import Plus from '@lucide/svelte/icons/plus';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
 import DropdownMenuItem from '#lib/components/ui/dropdown-menu/dropdown-menu-item.svelte';
@@ -30,6 +28,8 @@ import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { goto } from '$app/navigation';
+import ChevronsUpDown from '~icons/keyline-icons/chevrons-up-down-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 let { environments, environmentId }: EnvironmentSwitcherProps = $props();
 </script>

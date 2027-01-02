@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ServerIcon from '@lucide/svelte/icons/server';
 import type { Snippet } from 'svelte';
 import SectionError from '#lib/components/app/section-error.svelte';
 import QueryFeedbackState from '#lib/components/feedback/query-feedback-state.svelte';
@@ -24,6 +23,7 @@ import {
 } from '#lib/features/machines/state/machine-detail.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { resolve } from '$app/paths';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 
 interface MachineDetailLayoutProps {
 	machineId: string;

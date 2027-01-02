@@ -27,14 +27,12 @@ let { secret }: EdgeEnrollmentSecretProps = $props();
 </ModalField>
 <KeyValueList framed={false}>
 	<KeyValueRow
-		align="end"
 		label="Edge ID"
 		value={secret.edgeId}
 		mono
 		copy={secret.edgeId}
 	/>
 	<KeyValueRow
-		align="end"
 		label="Expires"
 		value={formatDateTime(secret.enrollmentSecretExpiresAt)}
 	/>

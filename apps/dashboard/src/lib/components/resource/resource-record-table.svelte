@@ -10,7 +10,6 @@
 <script lang="ts" module>
 import type { RowData } from '@tanstack/svelte-table';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import type { ResourceCreateAction } from './resource-header.svelte';
 import type { ResourceSortConfig } from './resource-options.ts';
 import type { ResourceRowAction } from './resource-row-action.ts';
 import type { ResourceColumnDefs } from './table/resource-table-model.ts';
@@ -33,7 +32,6 @@ interface ResourceRecordTableProps<TData extends RowData> {
 	sortConfig?: ResourceSortConfig;
 	footer: string;
 	empty: { icon: IconComponent; message: string; description?: string };
-	create?: ResourceCreateAction;
 	search?: string;
 	onClearSearch?: () => void;
 	selectedId?: string | null;
@@ -61,7 +59,6 @@ let {
 	sortConfig,
 	footer,
 	empty,
-	create,
 	search,
 	onClearSearch,
 	selectedId,
@@ -97,13 +94,7 @@ function contextActions(rowId: string | null): readonly ResourceRowAction[] {
 {/snippet}
 
 {#snippet emptyState()}
-	<ResourceListEmpty
-		{...empty}
-		{create}
-		{search}
-		{resource}
-		onClear={onClearSearch}
-	/>
+	<ResourceListEmpty {...empty} {search} {resource} onClear={onClearSearch} />
 {/snippet}
 
 {#if failed}

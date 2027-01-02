@@ -11,6 +11,7 @@
 const TITLE = 'Deployments';
 const RESOURCE = 'deployments';
 const EMPTY_NOTE = 'No deployments yet';
+const PERIOD_CAPTION = 'in the last 7 days';
 const COMPARISON = 'compared to the 7 days before';
 
 interface DeploymentsWidgetProps {
@@ -32,7 +33,6 @@ import { DEPLOYMENT_PANEL_PARAM } from '#lib/features/deployments/lib/deployment
 import {
 	RECENT_DEPLOYMENT_ROWS,
 	WidgetAccess,
-	WidgetWindow,
 } from '#lib/features/home/lib/home-widgets.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatCount } from '#lib/utils/format.ts';
@@ -52,7 +52,9 @@ const latest = createQuery(() => ({
 }));
 const counts = $derived(statistics.data?.deployments);
 const change = $derived(
-	counts && periodChange(BigInt(counts.recent), BigInt(counts.previous))
+	counts && counts.recent > 0
+		? periodChange(BigInt(counts.recent), BigInt(counts.previous))
+		: null
 );
 const rows = $derived(latest.data?.items ?? []);
 
@@ -73,7 +75,7 @@ function deploymentHref(deploymentId: string): string {
 <Stat
 	size="lg"
 	label={TITLE}
-	context={WidgetWindow.LAST_7_DAYS}
+	unit={PERIOD_CAPTION}
 	href={allowed ? resolvePath(Path.DEPLOYMENTS) : undefined}
 	hrefLabel="Open deployments"
 	loading={counts === undefined}

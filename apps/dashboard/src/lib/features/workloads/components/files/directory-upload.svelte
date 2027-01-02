@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import Upload from '@lucide/svelte/icons/upload';
 import type { FilesystemNode } from '#lib/api/workloads/filesystem-path.ts';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import Upload from '~icons/keyline-icons/upload-two-tone';
 
 interface DirectoryUploadProps {
 	node: FilesystemNode;

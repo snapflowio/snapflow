@@ -46,7 +46,6 @@ interface CreateApiKeyModalProps {
 </script>
 
 <script lang="ts">
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import QueryView from '#lib/components/feedback/query-view.svelte';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
@@ -54,10 +53,7 @@ import FieldError from '#lib/components/form/field-error.svelte';
 import { firstFieldError } from '#lib/components/form/field-errors.ts';
 import { formSubmitHandler } from '#lib/components/form/submit.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import {
-	chipFieldSurfaceClass,
-	chipFieldTextClass,
-} from '#lib/components/ui/chip/chip-chrome.ts';
+import { chipFieldTextClass } from '#lib/components/ui/chip/chip-chrome.ts';
 import ChipRadioCards from '#lib/components/ui/chip/chip-radio-cards.svelte';
 import CopyCodeButton from '#lib/components/ui/clipboard/copy-code-button.svelte';
 import SecretReveal from '#lib/components/ui/clipboard/secret-reveal.svelte';
@@ -90,6 +86,7 @@ import {
 } from '#lib/features/organizations/lib/api-key-form.ts';
 import { isProjectCredentialScope } from '#lib/features/organizations/lib/api-key-permissions.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 
 let { creation }: CreateApiKeyModalProps = $props();
 
@@ -164,7 +161,12 @@ function isGrantable(resource: string, action: string): boolean {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={status.current.submitting} onclick={steps.back}>Back</Chip>
+	<Chip
+		variant="secondary"
+		disabled={status.current.submitting}
+		onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 {#snippet createAction()}
@@ -289,10 +291,7 @@ function isGrantable(resource: string, action: string): boolean {
 				<SecretReveal value={secret} onCopied={() => (copied = true)} />
 				<ModalField label="Use it from a shell">
 					<div
-						class={cn(
-							'flex h-10 w-full items-center gap-2 overflow-hidden pr-1 pl-3',
-							chipFieldSurfaceClass
-						)}
+						class="surface-well flex h-10 w-full items-center gap-2 overflow-hidden pr-1 pl-3"
 					>
 						<code class={cn(chipFieldTextClass, 'flex-1 truncate font-mono')}>
 							export {API_KEY_VARIABLE}=…

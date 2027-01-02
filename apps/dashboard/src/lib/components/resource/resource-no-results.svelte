@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import Search from '@lucide/svelte/icons/search';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import { clearNarrowingLabel } from '#lib/components/resource/resource-list.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import Search from '~icons/keyline-icons/search-two-tone';
 import {
 	filterTagSummary,
 	type ResourceFilterTag,

@@ -16,7 +16,6 @@ import { provideKeyValueList } from './key-value-list-context.ts';
 interface KeyValueListProps {
 	children: Snippet;
 	framed?: boolean;
-	review?: boolean;
 	label?: string;
 	class?: ClassValue;
 }
@@ -24,7 +23,6 @@ interface KeyValueListProps {
 let {
 	children,
 	framed = true,
-	review = false,
 	label,
 	class: className,
 }: KeyValueListProps = $props();
@@ -33,19 +31,16 @@ provideKeyValueList({
 	get framed() {
 		return framed;
 	},
-	get review() {
-		return review;
-	},
 });
 </script>
 
 <dl
 	aria-label={label}
 	class={cn(
-		'flex flex-col',
-		review && '@container',
-		framed &&
-			'divide-y divide-border overflow-hidden rounded-2xl border border-border',
+		'detail-columns flex flex-col',
+		framed
+			? 'rows-inset overflow-hidden surface-card py-1'
+			: 'divide-y divide-border',
 		className
 	)}
 >

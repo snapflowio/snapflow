@@ -13,12 +13,12 @@ import {
 	deleteSshKnownHostMutationOptions,
 	sshKnownHostsQueryOptions,
 } from '#lib/api/ssh-keys.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
 import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { deleteKnownHostCopy } from '#lib/features/ssh-keys/lib/known-host-confirm-copy.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
 
 export class KnownHosts {
 	readonly #permission = getOrganizationPermission();
@@ -38,7 +38,7 @@ export class KnownHosts {
 
 	rowActions = (knownHost: SshKnownHost): ResourceRowAction[] => [
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canDelete,

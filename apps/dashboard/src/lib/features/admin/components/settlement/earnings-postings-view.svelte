@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import HandCoins from '@lucide/svelte/icons/hand-coins';
 import type { AdminEarningsPosting } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
@@ -34,6 +33,7 @@ import AdminListPage from '#lib/features/admin/components/shared/admin-list-page
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import { EarningsPostingsList } from '#lib/features/admin/state/settlement-lists.svelte.ts';
 import { countLabel, formatCount } from '#lib/utils/format.ts';
+import HandCoins from '~icons/keyline-icons/hand-coins-two-tone';
 
 const list = new EarningsPostingsList();
 

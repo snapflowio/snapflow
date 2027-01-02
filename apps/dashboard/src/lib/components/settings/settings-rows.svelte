@@ -25,10 +25,12 @@ provideFieldRows();
 
 <section
 	aria-labelledby={title ? titleId : undefined}
-	class="flex min-w-0 flex-col border-border not-first:border-t *:px-6 *:data-settings-row:py-4 [&>[data-settings-row]+[data-settings-row]]:border-border [&>[data-settings-row]+[data-settings-row]]:border-t"
+	class="flex min-w-0 flex-col rows-inset detail-columns *:px-(--card-padding) *:data-settings-row:py-2.75"
 >
 	{#if title}
-		<h3 id={titleId} class="pt-5 text-(--text-muted) text-sm">{title}</h3>
+		<h3 id={titleId} class="pt-4 pb-1 font-medium text-(--text-subtle) text-xs">
+			{title}
+		</h3>
 	{/if}
 	{@render children()}
 </section>

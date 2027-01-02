@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Plus from '@lucide/svelte/icons/plus';
 import type { ContainerRegistry } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -20,8 +17,6 @@ import {
 } from '#lib/api/admin/platform-settings.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import QueryView from '#lib/components/feedback/query-view.svelte';
-import HexSimple from '#lib/components/icons/hex-simple.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
@@ -30,6 +25,11 @@ import { adminLoadErrorMessage } from '#lib/features/admin/lib/admin-load-error.
 import { copyId } from '#lib/features/admin/lib/lists/admin-list.ts';
 import SettingsGroupCell from '#lib/features/organizations/components/settings/settings-group-cell.svelte';
 import EditRegistryModal from '#lib/features/registries/components/edit-registry-modal.svelte';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Container from '~icons/keyline-icons/container-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import CreatePlatformRegistryModal from './create-platform-registry-modal.svelte';
 
 const registriesQuery = createQuery(() => platformRegistriesQueryOptions());
@@ -60,7 +60,7 @@ function confirmDelete(registry: ContainerRegistry): void {
 				error: true,
 			},
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete registry',
 		tone: ConfirmTone.Danger,
 		action: () => remove.mutateAsync(registry),
 	});
@@ -84,11 +84,11 @@ function confirmDelete(registry: ContainerRegistry): void {
 				<SettingsResourceRow
 					title={registry.registryName}
 					meta={registry.registryUrl}
-					icon={HexSimple}
+					icon={Container}
 					actionsLabel={`${registry.registryName} actions`}
 					actions={[
 						{
-							icon: Pencil,
+							icon: Pen,
 							label: 'Edit',
 							onSelect: () => openEdit(registry),
 						},
@@ -98,7 +98,7 @@ function confirmDelete(registry: ContainerRegistry): void {
 							onSelect: () => copyId(registry.id),
 						},
 						{
-							icon: Trash,
+							icon: Bin2,
 							label: 'Delete',
 							destructive: true,
 							onSelect: () => confirmDelete(registry),

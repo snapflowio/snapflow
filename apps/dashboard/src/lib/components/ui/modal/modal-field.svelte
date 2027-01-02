@@ -11,11 +11,10 @@
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
 import {
-	FIELD_ERROR_CLASS,
 	FIELD_HINT_CLASS,
 	fieldClass,
-	fieldLabelClass,
 } from '#lib/components/form/field-layout.ts';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import Label from '#lib/components/ui/label.svelte';
 import { cn } from '#lib/utils/utils.ts';
 
@@ -51,7 +50,7 @@ let {
 <div class={cn(fieldClass(), flush && 'px-0', className)}>
 	{#if label}
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<Label for={controlId} class={fieldLabelClass(Boolean(errorText))}>
+			<Label for={controlId}>
 				{label}
 				{#if required}
 					<span class="sr-only">(required)</span>
@@ -62,9 +61,7 @@ let {
 	{/if}
 	{@render children()}
 	{#if errorText}
-		<p id={errorId} role="alert" class={FIELD_ERROR_CLASS}>
-			{errorText}
-		</p>
+		<FieldMessage id={errorId} message={errorText} />
 	{:else if hint}
 		<p id={hintId} class={FIELD_HINT_CLASS}>{hint}</p>
 	{/if}

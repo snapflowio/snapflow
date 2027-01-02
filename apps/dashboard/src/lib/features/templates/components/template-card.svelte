@@ -26,7 +26,7 @@ let { template, href }: TemplateCardProps = $props();
 
 <article
 	data-row-id={template.id}
-	class="group/card relative flex min-h-36 min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-1 p-4 transition-colors duration-(--motion-quick) focus-within:bg-surface-3 hover-hover:bg-surface-3"
+	class="group/card relative flex min-h-36 min-w-0 flex-col gap-3 surface-card surface-interactive p-4"
 >
 	<div class="flex min-w-0 items-start gap-3">
 		<TemplateLogo src={template.logoUrl} darkSrc={template.logoDarkUrl} />
@@ -34,7 +34,7 @@ let { template, href }: TemplateCardProps = $props();
 			<a
 				{href}
 				data-sveltekit-noscroll
-				class="truncate font-medium text-(--text-primary) text-sm leading-4 outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:focus-ring"
+				class="truncate font-medium text-(--text-primary) text-sm leading-4 outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:focus-ring"
 			>
 				{template.name}
 			</a>

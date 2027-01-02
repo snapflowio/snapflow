@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Duplicate from '@lucide/svelte/icons/copy';
 import type { ClassValue } from 'svelte/elements';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Duplicate from '~icons/keyline-icons/copy-two-tone';
 import { CopyToClipboard } from './copy-to-clipboard.svelte.ts';
 
 interface CopyCodeButtonProps {

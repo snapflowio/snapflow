@@ -9,7 +9,6 @@
 
 import {
 	type ProjectStatistics,
-	ServiceKind,
 	ServiceRuntimeState,
 } from '@snapflow/api-client';
 
@@ -17,13 +16,6 @@ type ServiceCounts = ProjectStatistics['services'];
 
 export function serviceTotal(services: ServiceCounts): number {
 	return services.reduce((total, { count }) => total + count, 0);
-}
-
-export function countsByKind(services: ServiceCounts) {
-	return Object.values(ServiceKind).map((kind) => ({
-		kind,
-		count: serviceTotal(services.filter((group) => group.kind === kind)),
-	}));
 }
 
 export function countsByState(services: ServiceCounts) {

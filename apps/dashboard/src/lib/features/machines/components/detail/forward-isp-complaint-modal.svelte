@@ -30,7 +30,6 @@ interface ForwardIspComplaintModalProps {
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
 import type { IspComplaint } from '@snapflow/api-client';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
@@ -53,6 +52,7 @@ import {
 	toCreateIspComplaint,
 } from '#lib/features/machines/lib/detail/isp-complaint.ts';
 import type { MachineIspComplaints } from '#lib/features/machines/state/machine-isp-complaints.svelte.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
 
 let { complaints }: ForwardIspComplaintModalProps = $props();
 
@@ -205,7 +205,12 @@ function download(): void {
 		{:else}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={modal.pending}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
 					<form.SubmitButton loading={modal.pending}>Forward</form.SubmitButton>

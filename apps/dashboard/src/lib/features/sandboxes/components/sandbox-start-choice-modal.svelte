@@ -69,6 +69,7 @@ async function choose(choice: Choice): Promise<void> {
 
 {#snippet waitButton()}
 	<Chip
+		variant="secondary"
 		loading={modal.pending && chosen === Choice.Wait}
 		disabled={modal.pending}
 		onclick={() => void choose(Choice.Wait)}

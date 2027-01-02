@@ -24,8 +24,6 @@ const PAPER_INFO =
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import FileCheck from '@lucide/svelte/icons/file-check';
 import {
 	TAX_PROFILE_LIMITS,
 	TAX_YEAR_CHANGED_ERROR_CODE,
@@ -60,6 +58,8 @@ import {
 import { PendingDownloads } from '#lib/features/admin/state/pending-downloads.svelte.ts';
 import { TaxExportDigests } from '#lib/features/admin/state/tax-export-digests.svelte.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import FileCheck from '~icons/keyline-icons/file-check-two-tone';
 
 interface TaxYearFilesModalProps {
 	year: number;

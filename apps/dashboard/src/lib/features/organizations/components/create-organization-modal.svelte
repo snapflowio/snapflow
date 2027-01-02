@@ -108,7 +108,7 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton>Create</form.SubmitButton>
+				<form.SubmitButton>Create organization</form.SubmitButton>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

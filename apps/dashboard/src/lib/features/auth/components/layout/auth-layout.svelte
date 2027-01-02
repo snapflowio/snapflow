@@ -22,7 +22,7 @@ let { children, footer }: AuthLayoutProps = $props();
 	class="relative isolate flex min-h-dvh w-full flex-col items-center justify-center gap-6 bg-bg px-4 py-12 text-(--text-primary)"
 >
 	<main
-		class="flex w-full max-w-md flex-col justify-between gap-8 rounded-3xl bg-surface-1 p-8 sm:p-12"
+		class="flex w-full max-w-md flex-col justify-between gap-8 surface-card rounded-3xl p-8 sm:p-12"
 	>
 		{@render children()}
 	</main>

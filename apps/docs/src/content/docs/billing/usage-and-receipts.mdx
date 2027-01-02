@@ -17,8 +17,6 @@ sources:
   - apps/dashboard/src/lib/features/home/components/home-overview.svelte
   - apps/dashboard/src/lib/features/home/components/cells/balance-widget.svelte
   - apps/dashboard/src/lib/features/home/components/cells/spend-this-month-widget.svelte
-  - apps/dashboard/src/lib/features/home/components/cells/top-sandboxes-widget.svelte
-  - apps/dashboard/src/lib/features/home/components/cells/monthly-spend-widget.svelte
   - apps/dashboard/src/lib/features/billing/components/overview/billing-overview.svelte
   - apps/dashboard/src/lib/features/billing/components/overview/recent-activity-section.svelte
   - apps/dashboard/src/lib/features/billing/components/usage/usage-page.svelte
@@ -53,14 +51,12 @@ You need the billing read permission. Adding billing details also needs permissi
 
 ## Check spend on the home page
 
-The dashboard's **Home** page shows four spend widgets. The SDK has no widgets, but `snapflow.settlement.escrowAccount()`, `snapflow.billing.overview()` and `snapflow.billing.monthlySpend()` return the same numbers.
+The dashboard's **Home** page shows two spend widgets. The SDK has no widgets, but `snapflow.settlement.escrowAccount()` and `snapflow.billing.overview()` return the same numbers. `snapflow.billing.monthlySpend()` returns what you spent in past months.
 
 | Widget | Shows |
 |---|---|
 | **Balance** | Your available balance, the **Runway** it lasts and how fast you are **Spending** now |
 | **Spend** | What you spent this month, with a chart of daily spend |
-| **Top sandboxes** | The sandboxes that cost the most this month |
-| **Monthly spend** | What you spent in each of the last 6 months |
 
 The **Billing** page shows the same balance and this month's spend at the top. Below them are a daily spend chart and the 5 latest transactions under **Recent activity**.
 

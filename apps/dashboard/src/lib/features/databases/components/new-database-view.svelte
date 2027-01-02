@@ -83,7 +83,7 @@ const values = form.useSelector((state) => state.values);
 	<form.AppForm>
 		<form
 			novalidate
-			class="flex w-full max-w-[920px] flex-col gap-6"
+			class="flex w-full flex-col gap-4"
 			onsubmit={formSubmitHandler(form)}
 		>
 			{#snippet footer()}

@@ -313,9 +313,7 @@ const machines = $derived(sanctionsCase.machines);
 						{const batchName = $derived(
 							`${BLOCKED_PROPERTY_BATCH_KIND_LABEL[batch.kind]}, built ${formatDateTime(batch.builtAt)}`
 						)}
-						<div
-							class="flex flex-col gap-2 rounded-lg border border-border p-3"
-						>
+						<div class="flex flex-col gap-2 surface-card rounded-xl p-3">
 							<KeyValueList framed={false}>
 								<KeyValueRow
 									label={BLOCKED_PROPERTY_BATCH_KIND_LABEL[batch.kind]}

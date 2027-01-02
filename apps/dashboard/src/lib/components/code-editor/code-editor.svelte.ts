@@ -153,11 +153,11 @@ const editorTheme = EditorView.theme({
 	'.cm-selectionMatch': { backgroundColor: 'var(--surface-7)' },
 	'.cm-placeholder': { color: 'var(--text-subtle)' },
 	'.cm-tooltip': {
-		backgroundColor: 'var(--surface-3)',
+		backgroundColor: 'var(--floating)',
 		color: 'var(--text-body)',
 		border: '1px solid var(--border)',
 		borderRadius: 'var(--radius-xl)',
-		boxShadow: 'var(--shadow-overlay)',
+		boxShadow: 'var(--shadow-floating)',
 		padding: '0.375rem',
 	},
 	'.cm-tooltip.cm-tooltip-autocomplete > ul': {
@@ -171,7 +171,7 @@ const editorTheme = EditorView.theme({
 		color: 'var(--text-body)',
 	},
 	'.cm-tooltip-autocomplete ul li[aria-selected]': {
-		backgroundColor: 'var(--surface-5)',
+		backgroundColor: 'var(--surface-active)',
 		color: 'var(--text-primary)',
 	},
 	'.cm-completionDetail, .cm-completionInfo': { color: 'var(--text-muted)' },
@@ -180,7 +180,7 @@ const editorTheme = EditorView.theme({
 		color: 'var(--accent)',
 	},
 	'.cm-panels': {
-		backgroundColor: 'var(--surface-3)',
+		backgroundColor: 'var(--floating)',
 		color: 'var(--text-body)',
 		borderColor: 'var(--border)',
 	},

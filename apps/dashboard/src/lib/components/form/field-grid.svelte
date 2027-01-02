@@ -15,7 +15,7 @@ let { children }: { children: Snippet } = $props();
 
 <div class="@container/fields">
 	<div
-		class="grid grid-cols-1 items-start gap-x-4 gap-y-6 @md/fields:grid-cols-2"
+		class="grid grid-cols-1 items-start gap-x-4 gap-y-5 @md/fields:grid-cols-2"
 	>
 		{@render children()}
 	</div>

@@ -24,12 +24,12 @@ const MENU_SIDE_OFFSET = 4;
 </script>
 
 <script lang="ts">
-import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import { hasVisibleRowActions } from '#lib/components/resource/resource-row-action.ts';
 import ResourceRowActionItems from '#lib/components/resource/resource-row-action-items.svelte';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
 import Chip from './chip.svelte';
 
 let {

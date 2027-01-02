@@ -112,7 +112,7 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton variant="destructive">Ban</form.SubmitButton>
+				<form.SubmitButton variant="destructive">Ban user</form.SubmitButton>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

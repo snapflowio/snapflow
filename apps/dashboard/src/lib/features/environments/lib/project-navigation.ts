@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Layers from '@lucide/svelte/icons/layers';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import LayoutTemplate from '@lucide/svelte/icons/layout-template';
-import MapPin from '@lucide/svelte/icons/map-pin';
-import Variable from '@lucide/svelte/icons/variable';
 import type { EnvironmentSummary } from '@snapflow/api-client';
 import {
 	type SidebarHint,
@@ -20,6 +15,11 @@ import {
 	type SidebarPaneItem,
 } from '#lib/components/page/sidebar-pane.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Layers from '~icons/keyline-icons/layers-two-tone';
+import LayoutBento from '~icons/keyline-icons/layout-bento-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import MapPin from '~icons/keyline-icons/map-pin-two-tone';
+import Variable from '~icons/keyline-icons/variable-two-tone';
 import {
 	ENVIRONMENT_ROUTE,
 	ENVIRONMENT_VARIABLES_ROUTE,
@@ -185,7 +185,7 @@ export function environmentPaneGroups({
 		items.push({
 			id: 'templates',
 			label: 'Templates',
-			icon: LayoutTemplate,
+			icon: LayoutBento,
 			href: newTemplateHref(projectId, environmentId),
 			active: routeId === NEW_TEMPLATE_ROUTE,
 		});

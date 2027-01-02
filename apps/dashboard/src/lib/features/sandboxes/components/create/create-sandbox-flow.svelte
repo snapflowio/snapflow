@@ -7,14 +7,6 @@
   ~ SPDX-License-Identifier: AGPL-3.0
 -->
 <script lang="ts" module>
-import Camera from '@lucide/svelte/icons/camera';
-import Container from '@lucide/svelte/icons/container';
-import Globe from '@lucide/svelte/icons/globe';
-import MapPin from '@lucide/svelte/icons/map-pin';
-import Network from '@lucide/svelte/icons/network';
-import Server from '@lucide/svelte/icons/server';
-import Timer from '@lucide/svelte/icons/timer';
-import Variable from '@lucide/svelte/icons/variable';
 import { PlacementKind } from '@snapflow/api-client';
 import { PLACEMENT_KIND_LABELS } from '#lib/features/sandboxes/lib/create/create-sandbox-placement.ts';
 import {
@@ -22,6 +14,14 @@ import {
 	SOURCE,
 } from '#lib/features/sandboxes/lib/create/create-sandbox-schema.ts';
 import { CreateSandboxStep } from '#lib/features/sandboxes/lib/create/create-sandbox-steps.ts';
+import Camera from '~icons/keyline-icons/camera-two-tone';
+import Container from '~icons/keyline-icons/container-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import MapPin from '~icons/keyline-icons/map-pin-two-tone';
+import Network from '~icons/keyline-icons/network-two-tone';
+import Server from '~icons/keyline-icons/server-two-tone';
+import Timer from '~icons/keyline-icons/timer-two-tone';
+import Variable from '~icons/keyline-icons/variable-two-tone';
 
 const BASICS_TITLES = {
 	[SOURCE.SNAPSHOT]: 'Sandbox from a snapshot',
@@ -182,7 +182,12 @@ function submit(
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={isSubmitting.current} onclick={creation.back}>Back</Chip>
+	<Chip
+		variant="secondary"
+		disabled={isSubmitting.current}
+		onclick={creation.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader

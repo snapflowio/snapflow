@@ -15,7 +15,6 @@ const PROPOSAL_DESCRIPTION =
 </script>
 
 <script lang="ts">
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import type { AbuseAppealRecord, AbuseCase } from '@snapflow/api-client';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
@@ -33,6 +32,7 @@ import {
 } from '#lib/features/admin/lib/abuse-case-review.ts';
 import { AbuseCaseReview } from '#lib/features/admin/state/abuse-case-review.svelte.ts';
 import { formatDateTime, formatOptionalDateTime } from '#lib/utils/format.ts';
+import TriangleAlert from '~icons/keyline-icons/triangle-alert-two-tone';
 
 interface AbuseCaseReviewProps {
 	abuseCase: AbuseCase;

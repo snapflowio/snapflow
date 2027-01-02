@@ -13,10 +13,6 @@ const SUMMARY_SEPARATOR = ' · ';
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import Plus from '@lucide/svelte/icons/plus';
-import SettingsIcon from '@lucide/svelte/icons/settings';
-import Variable from '@lucide/svelte/icons/variable';
 import { createQuery } from '@tanstack/svelte-query';
 import { projectQueryOptions } from '#lib/api/projects.ts';
 import QueryView from '#lib/components/feedback/query-view.svelte';
@@ -36,6 +32,10 @@ import ProjectModal from '#lib/features/projects/components/project-modal.svelte
 import { EXPORT_PROJECT_PERMISSIONS } from '#lib/features/projects/lib/project-transfer.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { matchesSearch, pluralize } from '#lib/utils/text.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import SettingsIcon from '~icons/keyline-icons/settings-two-tone';
+import Variable from '~icons/keyline-icons/variable-two-tone';
 
 let { projectId }: { projectId: string } = $props();
 

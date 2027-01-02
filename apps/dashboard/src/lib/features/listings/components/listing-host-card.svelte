@@ -12,7 +12,6 @@ const NONE_YET = 'None yet';
 </script>
 
 <script lang="ts">
-import BadgeCheck from '@lucide/svelte/icons/badge-check';
 import { createQuery } from '@tanstack/svelte-query';
 import { listingHostQueryOptions } from '#lib/api/host-profile.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
@@ -23,6 +22,7 @@ import Badge from '#lib/components/ui/badge.svelte';
 import { MACHINE_TIER_LABELS } from '#lib/features/listings/lib/listing-format.ts';
 import { getListingDetail } from '#lib/features/listings/state/listing-detail.svelte.ts';
 import { formatCount } from '#lib/utils/format.ts';
+import BadgeCheck from '~icons/keyline-icons/badge-check-two-tone';
 
 const detail = getListingDetail();
 const listing = $derived(detail.loaded);

@@ -36,44 +36,40 @@ let {
 }: FormCardProps = $props();
 
 const form = useFormContext();
-const dirty = form.useSelector(
-	({ isDefaultValue, isSubmitting }) => !(isDefaultValue || isSubmitting)
+const status = form.useSelector(({ isDefaultValue, isSubmitting }) => ({
+	pristine: isDefaultValue,
+	submitting: isSubmitting,
+}));
+const pristine = $derived(status.current.pristine);
+const submitting = $derived(status.current.submitting);
+const showActions = $derived(
+	canSave && (!pristine || submitting || saveUnchanged)
 );
 
 useUnsavedChanges(() => ({
-	dirty: dirty.current,
+	dirty: !(pristine || submitting),
 	discard: () => form.reset(),
 }));
 </script>
 
 {#snippet footer()}
-	<form.Subscribe
-		selector={(state) => [state.isDefaultValue, state.isSubmitting] as const}
+	{#if !pristine}
+		<Chip variant="ghost" disabled={submitting} onclick={() => form.reset()}>
+			Discard
+		</Chip>
+	{/if}
+	<Chip
+		type="submit"
+		variant="primary"
+		loading={submitting}
+		disabled={submitting}
 	>
-		{#snippet children([pristine, submitting])}
-			{#if !pristine}
-				<Chip
-					variant="ghost"
-					disabled={submitting}
-					onclick={() => form.reset()}
-				>
-					Discard
-				</Chip>
-			{/if}
-			<Chip
-				type="submit"
-				variant="primary"
-				loading={submitting}
-				disabled={(pristine && !saveUnchanged) || submitting}
-			>
-				{saveLabel}
-			</Chip>
-		{/snippet}
-	</form.Subscribe>
+		{saveLabel}
+	</Chip>
 {/snippet}
 
 <form novalidate {onsubmit}>
-	<SectionCard {...card} {body} footer={canSave ? footer : undefined}>
+	<SectionCard {...card} {body} footer={showActions ? footer : undefined}>
 		<fieldset disabled={!canSave} class="contents">
 			{@render children()}
 		</fieldset>

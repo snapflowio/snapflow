@@ -24,11 +24,11 @@ let benchmarkOpen = $state(false);
 </script>
 
 <MachinePageFrame page={MachinePage.Health}>
+	<MachineDiagnosticsSection diagnostics={machine.diagnostics} />
 	<MachineLocalBenchmarkSection
 		benchmark={machine.localBenchmark}
 		onOpen={() => (benchmarkOpen = true)}
 	/>
-	<MachineDiagnosticsSection diagnostics={machine.diagnostics} />
 	<MachineDiskCleanupSection
 		machineId={machine.id}
 		canWrite={detail.canWrite}

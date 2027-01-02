@@ -8,11 +8,11 @@
  */
 
 export const REFRESH_INTERVALS = [
-	{ label: 'Off', milliseconds: false, value: 'off' },
-	{ label: 'Every 5s', milliseconds: 5_000, value: '5000' },
-	{ label: 'Every 10s', milliseconds: 10_000, value: '10000' },
-	{ label: 'Every 30s', milliseconds: 30_000, value: '30000' },
-	{ label: 'Every 1m', milliseconds: 60_000, value: '60000' },
+	{ label: 'Manual', milliseconds: false, value: 'off' },
+	{ label: 'Every 5 s', milliseconds: 5_000, value: '5000' },
+	{ label: 'Every 10 s', milliseconds: 10_000, value: '10000' },
+	{ label: 'Every 30 s', milliseconds: 30_000, value: '30000' },
+	{ label: 'Every 1 min', milliseconds: 60_000, value: '60000' },
 ] as const;
 
 export type ResourceRefreshInterval =

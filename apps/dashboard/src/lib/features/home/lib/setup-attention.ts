@@ -167,7 +167,7 @@ function hostingSteps(hosting: SetupSources['hosting']): SetupStep[] {
 		steps.push({
 			id: `${SETUP_ID_PREFIX}machine`,
 			area: AttentionArea.Machines,
-			title: 'Enrol a machine',
+			title: 'Enroll a machine',
 			action: hosting.canAddMachine
 				? { label: 'Add machine', href: resolvePath(Path.MACHINES_ADD) }
 				: undefined,

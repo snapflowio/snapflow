@@ -11,13 +11,14 @@ import type { Sandbox } from '@snapflow/api-client';
 import { gpuCardName } from '@snapflow/schemas/gpu/utils/gpu-catalog.util';
 
 const NO_GPU_LABEL = 'None';
-const ANY_GPU_LABEL = 'Any';
+const ANY_GPU_LABEL = 'any GPU';
+const SINGLE_ANY_GPU_LABEL = 'Any GPU';
 
 export function sandboxGpuLabel({
 	gpu,
 	gpuType,
 }: Pick<Sandbox, 'gpu' | 'gpuType'>): string {
-	return gpu > 0
-		? `${gpu} × ${gpuType ? gpuCardName(gpuType) : ANY_GPU_LABEL}`
-		: NO_GPU_LABEL;
+	if (gpu === 0) return NO_GPU_LABEL;
+	if (gpu === 1 && !gpuType) return SINGLE_ANY_GPU_LABEL;
+	return `${gpu} × ${gpuType ? gpuCardName(gpuType) : ANY_GPU_LABEL}`;
 }

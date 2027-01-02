@@ -152,7 +152,9 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton>{role ? 'Save' : 'Create'}</form.SubmitButton>
+				<form.SubmitButton
+					>{role ? 'Save role' : 'Create role'}</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

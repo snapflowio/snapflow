@@ -149,7 +149,12 @@ function chooseOrganization(organizationId: string): void {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={status.current.submitting} onclick={steps.back}>Back</Chip>
+	<Chip
+		variant="secondary"
+		disabled={status.current.submitting}
+		onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={reviewing ? steps.back : undefined}>
@@ -161,33 +166,22 @@ function chooseOrganization(organizationId: string): void {
 			<ModalViewport key={steps.current} direction={steps.direction}>
 				{#if reviewing}
 					<ModalReviewSection title="Reduction">
+						<KeyValueRow label="Host organization" value={organizationName} />
+						<KeyValueRow label="Machine" value={machineName} />
+						<KeyValueRow label="Host key" value={values.hostAddress} mono />
+						<KeyValueRow label="Amount" value={amount} />
 						<KeyValueRow
-							align="end"
-							label="Host organization"
-							value={organizationName}
-						/>
-						<KeyValueRow align="end" label="Machine" value={machineName} />
-						<KeyValueRow
-							align="end"
-							label="Host key"
-							value={values.hostAddress}
-							mono
-						/>
-						<KeyValueRow align="end" label="Amount" value={amount} />
-						<KeyValueRow
-							align="end"
 							label="Reason"
 							value={REDUCTION_REASON_LABEL[values.reason]}
 						/>
 						{#if isSanctionsBlock(values.reason)}
 							<KeyValueRow
-								align="end"
 								label="Sanctions case"
 								value={values.sanctionsCaseId}
 								mono
 							/>
 						{/if}
-						<KeyValueRow align="end" label="Note" value={values.note} />
+						<KeyValueRow label="Note" value={values.note} />
 					</ModalReviewSection>
 					<section class="flex flex-col gap-y-2">
 						<h3 class="card-title">{CONSEQUENCE_TITLE}</h3>

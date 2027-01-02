@@ -116,7 +116,9 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton>{tag ? 'Update' : 'Create'}</form.SubmitButton>
+				<form.SubmitButton
+					>{tag ? 'Update tag' : 'Create tag'}</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

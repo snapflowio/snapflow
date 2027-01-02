@@ -42,7 +42,7 @@ let { enrollment }: EnrollmentProgressSectionProps = $props();
 
 <ul class="flex flex-col gap-2">
 	{#each enrollment.progress as entry (entry.machine.id)}
-		<li class="flex flex-col gap-3 rounded-xl bg-surface-3 px-5 py-4">
+		<li class="flex flex-col gap-3 surface-card px-5 py-4">
 			<div class="flex items-center justify-between gap-3">
 				<a
 					href={resolve('/(app)/(dashboard)/machines/[machineId]', {

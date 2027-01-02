@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-import Compass from '@lucide/svelte/icons/compass';
 import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import ErrorShell from '#lib/components/app/error-shell.svelte';
 import SectionError from '#lib/components/app/section-error.svelte';
@@ -18,6 +16,8 @@ import { Path } from '#lib/routing/paths.ts';
 import { refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
+import ArrowLeft from '~icons/keyline-icons/arrow-left-two-tone';
+import Compass from '~icons/keyline-icons/compass-two-tone';
 
 interface RouteErrorProps {
 	title?: string;

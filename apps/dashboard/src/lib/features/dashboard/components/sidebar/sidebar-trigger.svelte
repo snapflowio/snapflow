@@ -13,13 +13,13 @@ const EXPAND_LABEL = 'Expand sidebar';
 </script>
 
 <script lang="ts">
-import PanelLeft from '@lucide/svelte/icons/panel-left';
 import {
 	SIDEBAR_KEYSHORTCUTS,
 	SIDEBAR_NAVIGATION_ID,
 	SIDEBAR_SHORTCUT,
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
+import PanelLeft from '~icons/keyline-icons/panel-left-two-tone';
 import SidebarAction from './sidebar-action.svelte';
 
 const sidebar = getSidebar();

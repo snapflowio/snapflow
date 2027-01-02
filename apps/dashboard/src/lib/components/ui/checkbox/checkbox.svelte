@@ -16,14 +16,14 @@ export type CheckboxState = boolean | typeof INDETERMINATE;
 
 const checkboxVariants = cva(
 	[
-		'peer relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xs border outline-none transition-[background-color,border-color] duration-(--motion-quick)',
-		'border-border-control bg-surface-3 text-(--text-on-accent) hover-hover:border-(--text-subtle)',
+		'peer relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[5px] border outline-none transition-[background-color,border-color] duration-(--motion-quick)',
+		'border-border-control text-(--text-on-accent) aria-invalid:border-(--error) hover-hover:border-(--text-subtle)',
 		'before:absolute before:-inset-1.5 before:content-[""] pointer-coarse:before:-inset-3',
 		'focus-visible:focus-ring',
 		'data-disabled:cursor-not-allowed data-disabled:opacity-50',
-		'data-[state=checked]:border-(--accent-fill) data-[state=checked]:bg-(--accent-fill)',
+		'data-[state=checked]:border-(--accent-fill) data-[state=checked]:bg-(--accent-fill) data-[state=checked]:raised-accent',
 		'hover-hover:data-[state=checked]:border-(--accent-fill-hover) hover-hover:data-[state=checked]:bg-(--accent-fill-hover)',
-		'data-[state=indeterminate]:border-(--accent-fill) data-[state=indeterminate]:text-(--accent)',
+		'data-[state=indeterminate]:border-(--accent-fill) data-[state=indeterminate]:bg-(--accent-fill) data-[state=indeterminate]:raised-accent',
 	].join(' '),
 	{
 		variants: {
@@ -42,8 +42,8 @@ const checkboxIconVariants = cva(
 	{
 		variants: {
 			size: {
-				sm: 'size-2.5 [stroke-width:3.5]',
-				md: 'size-3 [stroke-width:3]',
+				sm: 'size-2.5 *:[stroke-width:4]',
+				md: 'size-3 *:[stroke-width:3.5]',
 			},
 			shown: {
 				true: 'scale-100 opacity-100',
@@ -59,11 +59,11 @@ const checkboxIconVariants = cva(
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Minus from '@lucide/svelte/icons/minus';
 import { Checkbox as CheckboxPrimitive } from 'bits-ui';
 import type { VariantProps } from 'class-variance-authority';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Minus from '~icons/keyline-icons/minus-two-tone';
 
 interface CheckboxProps
 	extends Omit<

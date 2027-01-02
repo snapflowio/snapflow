@@ -59,14 +59,14 @@ function shortForm(value: string): string {
 </script>
 
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 let {
 	value,

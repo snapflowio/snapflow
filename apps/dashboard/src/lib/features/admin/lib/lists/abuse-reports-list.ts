@@ -7,14 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import CirclePause from '@lucide/svelte/icons/circle-pause';
-import CircleSlash from '@lucide/svelte/icons/circle-slash';
-import EyeOff from '@lucide/svelte/icons/eye-off';
-import Landmark from '@lucide/svelte/icons/landmark';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
-import WifiLow from '@lucide/svelte/icons/wifi-low';
-import WifiOff from '@lucide/svelte/icons/wifi-off';
 import {
 	type AbuseCase,
 	AbuseCaseAction,
@@ -30,7 +22,6 @@ import {
 import * as z from 'zod';
 import type { AbuseReportDecisionInput } from '#lib/api/admin/abuse-reports.ts';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { NoticeTone } from '#lib/components/ui/notice.svelte';
 import {
 	adminSearchField,
@@ -39,6 +30,15 @@ import {
 import { searchParamArray } from '#lib/routing/search-params.ts';
 import { formatDateTime, formatOptionalDateTime } from '#lib/utils/format.ts';
 import { titleCase } from '#lib/utils/text.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import CirclePause from '~icons/keyline-icons/circle-pause-two-tone';
+import CircleSlash from '~icons/keyline-icons/circle-slash-two-tone';
+import EyeOff from '~icons/keyline-icons/eye-off-two-tone';
+import Landmark from '~icons/keyline-icons/landmark-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
+import WifiLow from '~icons/keyline-icons/wifi-low-two-tone';
+import WifiX from '~icons/keyline-icons/wifi-x-two-tone';
 
 type AbuseReportDecision = AbuseReportDecisionInput['body']['decision'];
 
@@ -94,9 +94,9 @@ export const ABUSE_CASE_ACTION_LABEL = {
 export const ABUSE_CASE_ACTION_ICON = {
 	[AbuseCaseAction.DisablePreview]: EyeOff,
 	[AbuseCaseAction.TightenCaps]: WifiLow,
-	[AbuseCaseAction.BlockEgress]: WifiOff,
+	[AbuseCaseAction.BlockEgress]: WifiX,
 	[AbuseCaseAction.PauseSandbox]: CirclePause,
-	[AbuseCaseAction.TerminateSandbox]: Trash,
+	[AbuseCaseAction.TerminateSandbox]: Bin2,
 	[AbuseCaseAction.SuspendOrganization]: Ban,
 	[AbuseCaseAction.Refer]: Landmark,
 } as const satisfies Record<AbuseCaseAction, IconComponent>;

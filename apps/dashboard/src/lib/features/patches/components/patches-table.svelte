@@ -25,7 +25,6 @@ interface PatchesTableProps {
 </script>
 
 <script lang="ts">
-import FileDiff from '@lucide/svelte/icons/file-diff';
 import { SERVICE_PATCH_LIMITS } from '@snapflow/schemas/service/constants/service-patch.constants';
 import { renderSnippet } from '@tanstack/svelte-table';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -42,6 +41,7 @@ import {
 	PATCH_TYPE_LABEL,
 	patchName,
 } from '#lib/features/patches/lib/patch.ts';
+import FileDiff from '~icons/keyline-icons/file-diff-two-tone';
 import PatchTypeBadge from './patch-type-badge.svelte';
 
 let { list, onOpen, onDelete }: PatchesTableProps = $props();

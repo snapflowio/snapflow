@@ -132,13 +132,11 @@ function restrictionAttention(
 		<AttentionNotices items={startNotices} />
 		<ModalReviewSection title="Price">
 			<KeyValueRow
-				align="end"
 				label="Running"
 				value={formatHourlyPrice(data.hourlyPriceMicroUsd)}
 			/>
 			{#if consumptionTax}
 				<KeyValueRow
-					align="end"
 					label={`Running with ${consumptionTaxLabel(consumptionTax)}`}
 					value={formatHourlyPrice(
 						grossMicroUsd(data.hourlyPriceMicroUsd, consumptionTax)
@@ -146,7 +144,6 @@ function restrictionAttention(
 				/>
 			{/if}
 			<KeyValueRow
-				align="end"
 				label="Stopped on the host"
 				value={formatHourlyPrice(data.stoppedHourlyPriceMicroUsd)}
 			/>
@@ -163,30 +160,22 @@ function restrictionAttention(
 						/>
 					</span>
 				{/snippet}
-				<KeyValueRow
-					align="end"
-					label={WHOLE_MACHINE_LABEL}
-					value={wholeMachineChoice}
-				/>
+				<KeyValueRow label={WHOLE_MACHINE_LABEL} value={wholeMachineChoice} />
 			{/if}
 			<KeyValueRow
-				align="end"
 				label="Daily · monthly"
 				value={`${formatMicroUsd(data.dailyPriceMicroUsd)} · ${formatMicroUsd(data.monthlyPriceMicroUsd)}`}
 			/>
 			<KeyValueRow
-				align="end"
 				label="Balance needed to start"
 				value={formatMicroUsd(data.minimumFundingMicroUsd)}
 			/>
 			<KeyValueRow
-				align="end"
 				label="Price increases apply"
 				value={`At the next start or after ${data.priceLockDays} days`}
 			/>
 			{#if data.placementKind === PlacementKind.Flexible}
 				<KeyValueRow
-					align="end"
 					label="Eligible machines"
 					value={formatCount(data.eligibleMachineCount)}
 				/>

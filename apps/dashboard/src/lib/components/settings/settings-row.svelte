@@ -32,32 +32,35 @@ export interface SettingsRowProps {
 
 const LAYOUT_CLASS: Record<SettingsRowLayout, string> = {
 	inline:
-		'flex min-h-8 flex-col gap-x-8 gap-y-3 @lg/settings-row:flex-row @lg/settings-row:items-center @lg/settings-row:justify-between',
-	toggle: 'flex min-h-8 items-center justify-between gap-x-8',
+		'flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 @lg/settings-row:flex-nowrap',
+	toggle: 'flex items-center justify-between gap-x-8',
 	split:
-		'flex flex-col gap-x-12 gap-y-3 @xl/settings-row:grid @xl/settings-row:grid-cols-[minmax(12rem,1fr)_minmax(14rem,1fr)] @xl/settings-row:items-start',
+		'flex flex-col gap-x-12 gap-y-2 @xl/settings-row:grid @xl/settings-row:grid-cols-[minmax(12rem,1fr)_minmax(14rem,1fr)] @xl/settings-row:items-start',
 	stacked: 'flex flex-col gap-y-4',
 };
 
 const LABEL_CLASS: Record<SettingsRowLayout, string> = {
-	inline: 'min-w-0 flex-1 @lg/settings-row:min-w-40',
+	inline: 'min-w-0 flex-[1_1_10rem]',
 	toggle: 'flex-1',
-	split: 'w-full @xl/settings-row:pt-2.5',
+	split: 'w-full @xl/settings-row:pt-2',
 	stacked: '',
 };
 
+const DETAIL_LABEL_CLASS = 'min-w-0 max-w-full';
+
 const CONTROL_CLASS: Record<SettingsRowLayout, string> = {
 	inline:
-		'flex min-w-0 flex-wrap items-center gap-2 text-(--text-primary) text-sm @lg/settings-row:max-w-2/3 @lg/settings-row:shrink-0 @lg/settings-row:justify-end @lg/settings-row:text-right',
+		'flex min-w-0 max-w-full flex-wrap items-center gap-2 text-(--text-primary) text-sm @lg/settings-row:max-w-2/3 @lg/settings-row:shrink-0 @lg/settings-row:justify-end @lg/settings-row:text-right',
 	toggle: 'flex shrink-0 items-center',
 	split:
-		'flex w-full min-w-0 items-center @xl/settings-row:min-h-10 @xl/settings-row:justify-end',
+		'flex w-full min-w-0 items-center @xl/settings-row:min-h-9 @xl/settings-row:justify-end',
 	stacked: 'min-w-0',
 };
 </script>
 
 <script lang="ts">
 import FieldContentView from '#lib/components/form/field-content.svelte';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import Label from '#lib/components/ui/label.svelte';
 import { cn } from '#lib/utils/utils.ts';
@@ -94,11 +97,22 @@ const describedBy = $derived(
 		.join(' ') || undefined
 );
 const labelTarget = $derived(controlId ?? (control ? generatedId : undefined));
+const detail = $derived(
+	layout === 'inline' && !(labelTarget || labelId || description)
+);
 </script>
 
-<div data-settings-row="" class={cn('@container/settings-row', className)}>
+<div
+	data-settings-row={detail ? 'detail' : 'setting'}
+	class={cn('@container/settings-row', className)}
+>
 	<div class={LAYOUT_CLASS[layout]}>
-		<div class={cn('flex min-w-0 flex-col gap-1', LABEL_CLASS[layout])}>
+		<div
+			class={cn(
+				'flex min-w-0 flex-col gap-0.5',
+				detail ? DETAIL_LABEL_CLASS : LABEL_CLASS[layout]
+			)}
+		>
 			<div class="flex min-w-0 items-center gap-1.5">
 				{#if labelTarget}
 					<Label id={labelId} for={labelTarget} class="leading-5"
@@ -107,6 +121,7 @@ const labelTarget = $derived(controlId ?? (control ? generatedId : undefined));
 				{:else}
 					<span
 						id={labelId}
+						data-row-label=""
 						class="font-medium text-(--text-primary) text-sm leading-5"
 						><FieldContentView content={label} /></span
 					>
@@ -132,13 +147,7 @@ const labelTarget = $derived(controlId ?? (control ? generatedId : undefined));
 				</p>
 			{/if}
 			{#if errorText}
-				<p
-					id={messageId}
-					role="alert"
-					class="font-medium text-(--text-error) text-sm"
-				>
-					{errorText}
-				</p>
+				<FieldMessage id={messageId} message={errorText} />
 			{/if}
 		</div>
 		<div class={CONTROL_CLASS[layout]}>

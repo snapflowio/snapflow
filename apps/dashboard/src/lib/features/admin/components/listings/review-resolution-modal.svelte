@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts" module>
-import Ban from '@lucide/svelte/icons/ban';
-import HandCoins from '@lucide/svelte/icons/hand-coins';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import {
 	type ResolveVerificationReview,
 	type VerificationReview,
@@ -18,6 +15,9 @@ import {
 } from '@snapflow/api-client';
 import { RESOLUTION_REASON_MAXIMUM_LENGTH } from '@snapflow/schemas/machine/constants/machine-review.constants';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import HandCoins from '~icons/keyline-icons/hand-coins-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 
 const CHOOSE_TITLE = 'Resolve review';
 const REASON_REQUIRED = 'A reason is required';
@@ -121,7 +121,9 @@ async function submit(): Promise<void> {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={modal.pending} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={steps.canGoBack ? steps.back : undefined}

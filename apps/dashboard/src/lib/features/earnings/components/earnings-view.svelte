@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
-import FileText from '@lucide/svelte/icons/file-text';
-import HandCoins from '@lucide/svelte/icons/hand-coins';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
@@ -34,6 +31,9 @@ import AttentionNotices from '#lib/features/home/components/attention-notices.sv
 import { AttentionArea } from '#lib/features/home/lib/attention-item.ts';
 import { PayoutAttentionId } from '#lib/features/home/lib/payout-attention.ts';
 import { getAttention } from '#lib/features/home/state/attention.svelte.ts';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
+import HandCoins from '~icons/keyline-icons/hand-coins-two-tone';
 import EarningsOffsetsTable from './earnings-offsets-table.svelte';
 import EarningsPostingsTable from './earnings-postings-table.svelte';
 import EarningsReductionsTable from './earnings-reductions-table.svelte';

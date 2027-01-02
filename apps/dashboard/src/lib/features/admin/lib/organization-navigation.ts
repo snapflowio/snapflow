@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Gauge from '@lucide/svelte/icons/gauge';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
-import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import * as z from 'zod';
 import type { SidebarPaneGroup } from '#lib/components/page/sidebar-pane.svelte.ts';
 import {
@@ -18,6 +14,10 @@ import {
 	type ResourcePageMeta,
 	resourcePaneGroups,
 } from '#lib/components/resource/resource-navigation.ts';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
+import SlidersHorizontal from '~icons/keyline-icons/sliders-horizontal-two-tone';
 
 export const OrganizationPage = {
 	Overview: 'overview',

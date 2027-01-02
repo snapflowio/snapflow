@@ -20,7 +20,6 @@ const COLUMN_WIDTH = { answer: 188 } as const;
 </script>
 
 <script lang="ts">
-import Mail from '@lucide/svelte/icons/mail';
 import { renderSnippet } from '@tanstack/svelte-table';
 import { watch } from 'runed';
 import { tick } from 'svelte';
@@ -37,6 +36,7 @@ import Chip, { type ChipVariant } from '#lib/components/ui/chip/chip.svelte';
 import { UserInvitations } from '#lib/features/organizations/state/user-invitations.svelte.ts';
 import { formatOrganizationRoles } from '#lib/utils/organization-roles.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Mail from '~icons/keyline-icons/mail-two-tone';
 
 const page = new UserInvitations();
 const answering = $derived(

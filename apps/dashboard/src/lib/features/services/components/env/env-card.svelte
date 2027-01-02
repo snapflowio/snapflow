@@ -83,7 +83,7 @@ const options = $derived(
 	{title}
 	tabs={tabs.length > 1 ? switcher : undefined}
 	footerNote={note}
-	footer={active.editor.readOnly ? undefined : footer}
+	footer={active.editor.dirty || active.editor.pending ? footer : undefined}
 >
 	<p class="text-pretty text-(--text-muted) text-sm">{active.description}</p>
 	<StoredTextConflict text={active.editor.text} />

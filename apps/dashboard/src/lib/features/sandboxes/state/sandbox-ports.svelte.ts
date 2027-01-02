@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import SquareArrowUpRight from '@lucide/svelte/icons/square-arrow-up-right';
-import X from '@lucide/svelte/icons/x';
 import {
 	type Exposure,
 	ExposureKind,
@@ -36,6 +34,8 @@ import {
 } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import { openResolvedUrlInNewTab } from '#lib/utils/open-new-tab.ts';
+import SquareArrowUpRight from '~icons/keyline-icons/square-arrow-up-right-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 
 const START_TO_OPEN_REASON = 'Start the sandbox to open a port';
 const CLOSE_FAILURE = 'Failed to close the port';

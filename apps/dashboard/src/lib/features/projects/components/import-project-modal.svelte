@@ -175,7 +175,12 @@ async function confirm(): Promise<void> {
 		{:else if steps.current === ImportStep.Review}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={modal.pending}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
 					<Chip

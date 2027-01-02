@@ -8,10 +8,6 @@
 -->
 
 <script lang="ts">
-import Ban from '@lucide/svelte/icons/ban';
-import Copy from '@lucide/svelte/icons/copy';
-import Mail from '@lucide/svelte/icons/mail';
-import Send from '@lucide/svelte/icons/send';
 import type { OrganizationInvitation } from '#lib/api/organizations/invitations.ts';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
@@ -30,6 +26,10 @@ import {
 } from '#lib/features/organizations/lib/members-page.ts';
 import type { MembersPage } from '#lib/features/organizations/state/members-page.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Mail from '~icons/keyline-icons/mail-two-tone';
+import Send from '~icons/keyline-icons/send-two-tone';
 
 let { page }: { page: MembersPage } = $props();
 

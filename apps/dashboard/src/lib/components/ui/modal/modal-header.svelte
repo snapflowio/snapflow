@@ -9,15 +9,17 @@
 
 <script lang="ts" module>
 const ICON_BUTTON_CLASS =
-	'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-(--text-subtle) outline-none transition-colors duration-(--motion-quick) hover-hover:bg-surface-5 hover-hover:text-(--text-muted) focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50';
+	'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-(--text-subtle) outline-none transition-colors duration-(--motion-quick) hover-hover:bg-surface-active hover-hover:text-(--text-muted) focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50';
+const TITLE_CLASS =
+	'line-clamp-2 min-w-0 wrap-break-word font-semibold text-(--text-primary) text-base';
 </script>
 
 <script lang="ts">
-import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-import X from '@lucide/svelte/icons/x';
 import { Dialog as DialogPrimitive } from 'bits-ui';
 import type { Snippet } from 'svelte';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronLeft from '~icons/keyline-icons/chevron-left-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 import { requestDismiss } from './modal-dismiss.ts';
 import { ModalKind, useModal } from './modal-entry.svelte.ts';
 import { modals } from './modal-stack.svelte.ts';
@@ -38,19 +40,13 @@ const backAction = $derived(
 			? () => modal.settle()
 			: undefined)
 );
-const titleClass = $derived(
-	cn(
-		'min-w-0 truncate font-normal text-sm',
-		modals.sheet ? 'text-(--text-primary)' : 'text-(--text-subtle)'
-	)
-);
 </script>
 
 <div
-	data-modal-header=""
 	class={cn(
-		'flex h-(--modal-header-height) min-w-0 shrink-0 items-center gap-1 pr-1',
-		backAction ? 'pl-1' : 'pl-4'
+		'flex min-w-0 shrink-0 items-center gap-1 pr-3',
+		modals.sheet ? 'min-h-14 border-border border-b py-2' : 'pt-3.5',
+		backAction ? 'pl-3' : 'pl-5'
 	)}
 >
 	{#if backAction}
@@ -67,11 +63,11 @@ const titleClass = $derived(
 	{#if modals.top === modal}
 		<DialogPrimitive.Title>
 			{#snippet child({ props })}
-				<h2 {...props} class={titleClass}>{@render children?.()}</h2>
+				<h2 {...props} class={TITLE_CLASS}>{@render children?.()}</h2>
 			{/snippet}
 		</DialogPrimitive.Title>
 	{:else}
-		<h2 class={titleClass}>{@render children?.()}</h2>
+		<h2 class={TITLE_CLASS}>{@render children?.()}</h2>
 	{/if}
 	<div class="ml-auto flex shrink-0 items-center gap-0.5">
 		{#if step}

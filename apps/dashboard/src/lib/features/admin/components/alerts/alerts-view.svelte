@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import BellRing from '@lucide/svelte/icons/bell-ring';
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import type { SettlementAlert } from '@snapflow/api-client';
 import { ADMIN_NOTE_MAX_LENGTH } from '@snapflow/schemas/billing/constants/admin-note.constants';
 import {
@@ -75,6 +72,9 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel, formatCount, formatDateTime } from '#lib/utils/format.ts';
+import BellRing from '~icons/keyline-icons/bell-ring-two-tone';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 const params = new SearchParams(alertsSearchSchema);
 const stateQuery = $derived(alertStateQuery(params.current.state));
@@ -176,7 +176,7 @@ function startAcknowledge(alert: SettlementAlert): void {
 		description: `${ALERT_KIND_LABEL[alert.kind]} stops paging. If the problem is still there, the next check opens a new alert.`,
 		label: 'What was done',
 		placeholder: 'Kept with the alert',
-		confirmLabel: 'Acknowledge',
+		confirmLabel: 'Acknowledge alert',
 		maxLength: ADMIN_NOTE_MAX_LENGTH,
 		onSubmit: (note: string) =>
 			acknowledge.mutateAsync({ alertId: alert.id, body: { note } }),

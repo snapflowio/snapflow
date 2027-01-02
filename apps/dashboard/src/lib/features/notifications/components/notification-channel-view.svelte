@@ -17,8 +17,6 @@ const NO_EVENTS_LABEL = 'No events';
 </script>
 
 <script lang="ts">
-import Bell from '@lucide/svelte/icons/bell';
-import Send from '@lucide/svelte/icons/send';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -46,6 +44,8 @@ import {
 import { NOTIFICATION_TYPE_SPECS } from '#lib/features/notifications/lib/notification-channel-types.ts';
 import { NotificationChannelDetail } from '#lib/features/notifications/state/notification-channel-detail.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import Bell from '~icons/keyline-icons/bell-two-tone';
+import Send from '~icons/keyline-icons/send-two-tone';
 
 let { channelId }: { channelId: string } = $props();
 

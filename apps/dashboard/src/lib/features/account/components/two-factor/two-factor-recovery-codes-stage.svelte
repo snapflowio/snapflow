@@ -8,16 +8,14 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import { chipFieldSurfaceClass } from '#lib/components/ui/chip/chip-chrome.ts';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
 import { useModal } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import ModalField from '#lib/components/ui/modal/modal-field.svelte';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
-import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 const CODE_SEPARATOR = '\n';
 
@@ -45,10 +43,7 @@ function takeFocus(element: HTMLElement): void {
 			aria-label="Recovery codes"
 			tabindex="-1"
 			{@attach takeFocus}
-			class={cn(
-				'grid grid-cols-2 gap-x-6 gap-y-2 p-4 outline-none',
-				chipFieldSurfaceClass
-			)}
+			class="surface-well grid grid-cols-2 gap-x-6 gap-y-2 p-4 outline-none"
 		>
 			{#each codes as code (code)}
 				<code class="font-mono text-(--text-body) text-sm">{code}</code>
@@ -59,6 +54,7 @@ function takeFocus(element: HTMLElement): void {
 <ModalFooter>
 	{#snippet secondary()}
 		<Chip
+			variant="secondary"
 			leftIcon={clipboard.copied ? Check : Copy}
 			onclick={() => void clipboard.copy(codes.join(CODE_SEPARATOR))}
 		>

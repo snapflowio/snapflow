@@ -62,7 +62,6 @@ function useLabel({
 			{#each alternatives as alternative (alternative.machineId)}
 				<KeyValueRow
 					label={locationLabel(alternative.location)}
-					align="end"
 					action={onUseMachine ? useAction : undefined}
 				>
 					{#if alternative.containerIsolation}

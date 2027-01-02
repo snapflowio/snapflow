@@ -74,7 +74,7 @@ async function rotate(): Promise<void> {
 				loading={modal.pending}
 				onclick={() => void rotate()}
 			>
-				Rotate
+				Rotate secret
 			</Chip>
 		{/snippet}
 	</ModalFooter>

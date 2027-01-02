@@ -11,17 +11,6 @@
 	font-synthesis-weight: none;
 }
 
-@utility heading-xxs {
-	font-size: 1.125rem;
-	line-height: 1.375;
-	font-weight: var(--font-weight-normal);
-	color: var(--text-primary);
-
-	@media (width >= 48rem) {
-		font-size: 1.25rem;
-	}
-}
-
 @utility heading-xs {
 	font-size: 1.25rem;
 	line-height: 1.375;
@@ -70,9 +59,9 @@
 }
 
 @utility card-title {
-	font-size: 0.875rem;
-	line-height: 1.25rem;
-	font-weight: var(--font-weight-medium);
+	font-size: 0.9375rem;
+	line-height: 1.375rem;
+	font-weight: var(--font-weight-semibold);
 	color: var(--text-primary);
 }
 

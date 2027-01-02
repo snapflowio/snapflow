@@ -13,11 +13,11 @@ const TAX_FORM_DESCRIPTION =
 </script>
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Notice from '#lib/components/ui/notice.svelte';
 import { Path } from '#lib/routing/paths.ts';
 import { resolve } from '$app/paths';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
 </script>
 
 {#snippet taxFormAction()}

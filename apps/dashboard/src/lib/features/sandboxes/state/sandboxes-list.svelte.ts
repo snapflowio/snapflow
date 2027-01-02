@@ -82,7 +82,7 @@ const CREATE_LABEL = 'New sandbox';
 const LIMITS_LOADING_REASON = 'Loading limits';
 const LIMITS_UNAVAILABLE_REASON = "Limits couldn't load";
 const LIMITS_FAILED_MESSAGE = "Organization limits couldn't load";
-const CREATE_SHEET = { size: ModalSize.Sheet } as const;
+const CREATE_OPTIONS = { size: ModalSize.Lg } as const;
 
 export class SandboxesList {
 	readonly #permission = getOrganizationPermission();
@@ -341,7 +341,7 @@ export class SandboxesList {
 					presetEnvironment: this.presetEnvironment,
 					presetSnapshot: this.presetSnapshot,
 				},
-				CREATE_SHEET
+				CREATE_OPTIONS
 			)
 			.then((result) => {
 				this.#creating = false;

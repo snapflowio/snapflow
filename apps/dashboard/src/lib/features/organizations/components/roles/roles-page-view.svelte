@@ -13,7 +13,6 @@ const TYPE_COLUMN_WIDTH = 112;
 </script>
 
 <script lang="ts">
-import UserCog from '@lucide/svelte/icons/user-cog';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
 import {
@@ -33,6 +32,7 @@ import {
 } from '#lib/features/organizations/state/roles-page.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import UserCog from '~icons/keyline-icons/user-cog-two-tone';
 
 const page = new RolesPage();
 

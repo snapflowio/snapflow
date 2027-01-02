@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Pencil from '@lucide/svelte/icons/pencil';
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import Send from '@lucide/svelte/icons/send';
 import type { WebhookDelivery } from '@snapflow/api-client';
 import {
 	createInfiniteQuery,
@@ -43,6 +40,9 @@ import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { goto } from '$app/navigation';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import Send from '~icons/keyline-icons/send-two-tone';
 import { WebhookEndpointActions } from './webhook-endpoint-actions.svelte.ts';
 
 const ENABLE_FIRST_REASON = 'Enable the endpoint to send a test event';
@@ -120,7 +120,7 @@ export class WebhookEndpointDetail {
 			{
 				id: 'edit',
 				label: 'Edit',
-				icon: Pencil,
+				icon: Pen,
 				mobileIconOnly: true,
 				visible: this.actions.canWrite,
 				onSelect: () => this.actions.openEdit(endpoint),

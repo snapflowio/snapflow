@@ -152,7 +152,7 @@ export class EarningsPage {
 				' stops receiving payouts. ',
 				{ text: 'Listed machines stop taking rentals.', error: true },
 			],
-			confirmLabel: 'Unlink',
+			confirmLabel: 'Unlink payout wallet',
 			cancelLabel: 'Keep wallet',
 			tone: ConfirmTone.Danger,
 			action: () => this.#unlink.mutateAsync(),

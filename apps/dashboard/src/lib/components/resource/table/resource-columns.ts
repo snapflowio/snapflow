@@ -10,7 +10,7 @@
 import type { ResourceColumnMeta } from './resource-table.ts';
 
 const COLUMN_WIDTH_PX = {
-	TIME: 144,
+	TIME: 152,
 	STATUS: 168,
 	BADGE: 120,
 	MONEY: 128,

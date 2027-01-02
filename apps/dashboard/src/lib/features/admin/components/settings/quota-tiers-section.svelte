@@ -8,13 +8,10 @@
 -->
 
 <script lang="ts">
-import Pencil from '@lucide/svelte/icons/pencil';
-import Plus from '@lucide/svelte/icons/plus';
 import type { QuotaTier, Settings } from '@snapflow/api-client';
 import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 import { updateSettingsMutationOptions } from '#lib/api/admin/platform-settings.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -29,6 +26,9 @@ import {
 import { handleSettingsSaveError } from '#lib/features/admin/lib/settings/settings-save-error.ts';
 import SettingsGroupCell from '#lib/features/organizations/components/settings/settings-group-cell.svelte';
 import { tierLabel } from '#lib/features/organizations/lib/quota-tiers.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import QuotaTierModal from './quota-tier-modal.svelte';
 
 interface QuotaTiersSectionProps {
@@ -63,21 +63,21 @@ function openEdit(tier: QuotaTier): void {
 			tier,
 			onSave: (edited: QuotaTier) => save(replacedQuotaTier(tiers, edited)),
 		},
-		{ size: ModalSize.Sheet }
+		{ size: ModalSize.Lg }
 	);
 }
 
 function tierActions(tier: QuotaTier): ResourceRowAction[] {
 	const actions: ResourceRowAction[] = [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			onSelect: () => openEdit(tier),
 		},
 	];
 	if (tier === lastTier && tiers.length > 1) {
 		actions.push({
-			icon: Trash,
+			icon: Bin2,
 			label: 'Remove',
 			destructive: true,
 			onSelect: () => confirmRemove(tier),
@@ -98,7 +98,7 @@ function confirmRemove(removed: QuotaTier): void {
 				error: true,
 			},
 		],
-		confirmLabel: 'Remove',
+		confirmLabel: 'Remove quota tier',
 		tone: ConfirmTone.Danger,
 		action: () => save(tiers.filter((tier) => tier.tier !== removed.tier)),
 	});

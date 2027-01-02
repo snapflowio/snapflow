@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ReceiptText from '@lucide/svelte/icons/receipt-text';
 import type { HostPosting } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -34,6 +33,7 @@ import {
 import type { EarningsPostings } from '#lib/features/earnings/state/earnings-postings.svelte.ts';
 import { minuteClock } from '#lib/utils/clock.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Receipt from '~icons/keyline-icons/receipt-two-tone';
 import PostingDetailsPanel from './posting-details-panel.svelte';
 
 interface EarningsPostingsTableProps {
@@ -104,7 +104,7 @@ const columns: ResourceColumnDefs<HostPosting> = [
 
 {#snippet empty()}
 	<EmptyState
-		icon={ReceiptText}
+		icon={Receipt}
 		bordered={false}
 		title={filtered ? 'No postings for this machine yet' : 'No postings yet'}
 	>

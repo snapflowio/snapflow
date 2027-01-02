@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Gauge from '@lucide/svelte/icons/gauge';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import type { SidebarPaneGroup } from '#lib/components/page/sidebar-pane.svelte.ts';
 import {
 	type ResourceNavigationGroup,
@@ -17,6 +14,9 @@ import {
 	resourcePaneGroups,
 } from '#lib/components/resource/resource-navigation.ts';
 import { resolve } from '$app/paths';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 
 const LISTING_ROUTE = '/(app)/(dashboard)/listings/[machineId]';
 

@@ -17,7 +17,6 @@ interface ServiceIconFieldProps {
 </script>
 
 <script lang="ts">
-import Upload from '@lucide/svelte/icons/upload';
 import { useFieldContext } from '#lib/components/form/form-context.ts';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
@@ -28,6 +27,7 @@ import {
 	SERVICE_ICON_HINT,
 	serviceIconFromFile,
 } from '#lib/features/services/lib/service-icon-image.ts';
+import Upload from '~icons/keyline-icons/upload-two-tone';
 
 let { fallback, disabled }: ServiceIconFieldProps = $props();
 

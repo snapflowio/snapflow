@@ -16,8 +16,6 @@ const SSH_DISABLED_REASONS = {
 </script>
 
 <script lang="ts">
-import KeyRound from '@lucide/svelte/icons/key-round';
-import Plus from '@lucide/svelte/icons/plus';
 import type { SshAccessGrant } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -32,13 +30,14 @@ import RefreshNotice from '#lib/components/feedback/refresh-notice.svelte';
 import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
-import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import SandboxPageFrame from '#lib/features/sandboxes/components/sandbox-page-frame.svelte';
 import { SandboxPage } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { isSandboxInteractive } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import CreateSshAccessModal from './create-ssh-access-modal.svelte';
 
 const detail = getSandboxDetail();
@@ -70,18 +69,14 @@ function grantOrigin({ createdAt, createdBy }: SshAccessGrant): string {
 }
 
 function openCreate(): void {
-	void modals.open(
-		CreateSshAccessModal,
-		{ sandboxId: detail.sandbox.id },
-		{ size: ModalSize.Sheet }
-	);
+	void modals.open(CreateSshAccessModal, { sandboxId: detail.sandbox.id });
 }
 
 function revokeAll(): Promise<boolean> {
 	return confirm({
 		title: 'Revoke all SSH access',
 		text: 'Every active SSH command for this sandbox stops working immediately.',
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke all SSH access',
 		tone: ConfirmTone.Danger,
 		action: () =>
 			revokeAllMutation.mutateAsync({
@@ -98,7 +93,7 @@ function revokeGrant(grant: SshAccessGrant): Promise<boolean> {
 			{ text: formatDateTime(grant.expiresAt), bold: true },
 			' stops working immediately.',
 		],
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke SSH access',
 		tone: ConfirmTone.Danger,
 		action: () =>
 			revokeGrantMutation.mutateAsync({

@@ -7,17 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Bell from '@lucide/svelte/icons/bell';
-import BellRing from '@lucide/svelte/icons/bell-ring';
-import Bird from '@lucide/svelte/icons/bird';
-import Hash from '@lucide/svelte/icons/hash';
-import Mail from '@lucide/svelte/icons/mail';
-import MessageCircle from '@lucide/svelte/icons/message-circle';
-import MessageSquare from '@lucide/svelte/icons/message-square';
-import Send from '@lucide/svelte/icons/send';
-import Smartphone from '@lucide/svelte/icons/smartphone';
-import Users from '@lucide/svelte/icons/users';
-import Webhook from '@lucide/svelte/icons/webhook';
 import { NotificationChannelType } from '@snapflow/api-client';
 import {
 	GOTIFY_PRIORITY,
@@ -27,6 +16,17 @@ import {
 	PUSHOVER_RETRY_MINIMUM_SECONDS,
 } from '@snapflow/schemas/notification-channel/constants/notification-channel.constants';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import BellRing from '~icons/keyline-icons/bell-ring-two-tone';
+import Bell from '~icons/keyline-icons/bell-two-tone';
+import Bird from '~icons/keyline-icons/bird-two-tone';
+import Hash from '~icons/keyline-icons/hash-two-tone';
+import Mail from '~icons/keyline-icons/mail-two-tone';
+import MessageSquare from '~icons/keyline-icons/message-square-two-tone';
+import MessageIcon from '~icons/keyline-icons/message-two-tone';
+import Send from '~icons/keyline-icons/send-two-tone';
+import Smartphone from '~icons/keyline-icons/smartphone-two-tone';
+import Users from '~icons/keyline-icons/users-two-tone';
+import Webhook from '~icons/keyline-icons/webhook-two-tone';
 import type { NotificationTextField } from './notification-channel-form.ts';
 
 export interface NotificationFieldSpec {
@@ -97,7 +97,7 @@ export const NOTIFICATION_TYPE_SPECS: Readonly<
 	},
 	[NotificationChannelType.Discord]: {
 		label: 'Discord',
-		icon: MessageCircle,
+		icon: MessageIcon,
 		fields: [
 			webhookField(
 				'https://discord.com/api/webhooks/123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ'

@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ImageIcon from '@lucide/svelte/icons/image';
-import Layers from '@lucide/svelte/icons/layers';
-import ServerIcon from '@lucide/svelte/icons/server';
 import type {
 	Machine,
 	ProjectSummary,
@@ -17,9 +14,7 @@ import type {
 	ServiceListItem,
 	Snapshot,
 } from '@snapflow/api-client';
-import Folder from '#lib/components/icons/folder.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import {
 	type OrganizationAccess,
 	SANDBOX_ACCESS,
@@ -31,6 +26,11 @@ import { SNAPSHOT_PANEL_PARAM } from '#lib/features/snapshots/lib/snapshots-list
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
 import { resolve } from '$app/paths';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
+import ImageIcon from '~icons/keyline-icons/image-two-tone';
+import Layers from '~icons/keyline-icons/layers-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 
 export const PALETTE_SEARCH_LIMIT = 5;
 const LABEL_SEPARATOR = ' · ';
@@ -79,7 +79,7 @@ export const PALETTE_SCOPES: Readonly<Record<PaletteScopeId, PaletteScope>> = {
 	[PaletteScopeId.Sandboxes]: {
 		id: PaletteScopeId.Sandboxes,
 		label: 'Sandboxes',
-		icon: TerminalWindow,
+		icon: AppWindowTerminal,
 		placeholder: 'Search sandboxes by name',
 		permission: SANDBOX_ACCESS,
 	},

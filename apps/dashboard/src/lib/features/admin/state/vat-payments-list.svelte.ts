@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Undo2 from '@lucide/svelte/icons/undo-2';
 import type { ConsumptionTaxRemittance } from '@snapflow/api-client';
 import { ADMIN_NOTE_MAX_LENGTH } from '@snapflow/schemas/billing/constants/admin-note.constants';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
@@ -38,6 +36,8 @@ import {
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Undo from '~icons/keyline-icons/undo-two-tone';
 
 const REFERENCE_COPY_LABEL = 'Payment reference';
 const REVERSE_DESCRIPTION =
@@ -123,7 +123,7 @@ export class VatPaymentsList {
 
 	paymentActions = (payment: ConsumptionTaxRemittance): ResourceRowAction[] => [
 		{
-			icon: Undo2,
+			icon: Undo,
 			label: 'Reverse payment',
 			onSelect: () => this.reverse(payment),
 			visible: vatPaymentReversible(payment),

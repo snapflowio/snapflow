@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import { DomainOwnerKind } from '@snapflow/api-client';
 import type { DomainOwner } from '#lib/api/domains.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -17,6 +16,7 @@ import { OwnedDomains } from '#lib/features/domains/state/owned-domains.svelte.t
 import SandboxPageFrame from '#lib/features/sandboxes/components/sandbox-page-frame.svelte';
 import { SandboxPage } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 const detail = getSandboxDetail();
 const owner: DomainOwner = $derived({

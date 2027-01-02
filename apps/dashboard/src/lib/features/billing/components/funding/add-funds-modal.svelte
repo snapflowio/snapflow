@@ -70,11 +70,6 @@ const STEP_TITLES = {
 </script>
 
 <script lang="ts">
-import ArrowDownToLine from '@lucide/svelte/icons/arrow-down-to-line';
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
-import Globe from '@lucide/svelte/icons/globe';
-import Wallet from '@lucide/svelte/icons/wallet';
 import { BILLING_PROFILE_LIMITS } from '@snapflow/schemas/billing/constants/billing-profile.constants';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { onDestroy } from 'svelte';
@@ -117,6 +112,11 @@ import { usdcBalanceQueryOptions } from '#lib/integrations/wallet/usdc-balance.t
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd, INVALID_USDC_AMOUNT_MESSAGE } from '#lib/utils/usd.ts';
+import ArrowDownToLine from '~icons/keyline-icons/arrow-down-to-line-two-tone';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 import ModalIntro from '../finance/modal-intro.svelte';
 import AddFundsTransfer from './add-funds-transfer.svelte';
 import ConsumerOrderTerms from './consumer-order-terms.svelte';
@@ -409,7 +409,6 @@ function startDeposit(): void {
 				/>
 			</div>
 			<KeyValueRow
-				align="end"
 				label="Current balance"
 				value={formatUsd(balance.toString())}
 			/>
@@ -427,11 +426,7 @@ function startDeposit(): void {
 			{/if}
 		{:else}
 			<ModalReviewSection title="From">
-				<KeyValueRow
-					align="end"
-					label={PAYER_SOURCES[deposit.payer]}
-					value={payerDetail}
-				/>
+				<KeyValueRow label={PAYER_SOURCES[deposit.payer]} value={payerDetail} />
 			</ModalReviewSection>
 			{#if deposit.payer === FundingPayer.Connected && !funding.connected.ready}
 				<div class="flex justify-end">
@@ -457,12 +452,10 @@ function startDeposit(): void {
 			</ModalField>
 			<ModalReviewSection title="After this">
 				<KeyValueRow
-					align="end"
 					label="Balance"
 					value={formatUsd(deposit.availableAfter.toString())}
 				/>
 				<KeyValueRow
-					align="end"
 					label="Lasts"
 					value={deposit.runwayAfterSeconds === null
 						? 'Nothing running'
@@ -472,7 +465,6 @@ function startDeposit(): void {
 							)}
 				/>
 				<KeyValueRow
-					align="end"
 					label="Network fee"
 					value={NETWORK_FEE_LABELS[deposit.payer]}
 				/>
@@ -485,7 +477,6 @@ function startDeposit(): void {
 			{#if consumerProtected}
 				<ModalReviewSection title="Order">
 					<KeyValueRow
-						align="end"
 						label="Total"
 						value={deposit.amount === null
 							? 'Enter an amount'

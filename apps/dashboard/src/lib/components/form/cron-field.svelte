@@ -26,11 +26,7 @@ import { CRON_OPTIONS, upcomingCronRun } from '#lib/utils/cron.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
 import FieldError from './field-error.svelte';
 import { firstFieldError } from './field-errors.ts';
-import {
-	FIELD_HINT_CLASS,
-	fieldClass,
-	fieldLabelClass,
-} from './field-layout.ts';
+import { FIELD_HINT_CLASS, fieldClass } from './field-layout.ts';
 import { useFieldContext } from './form-context.ts';
 
 let { label, timeZone }: CronFieldProps = $props();
@@ -69,11 +65,7 @@ const wrapperClass = fieldClass();
 </script>
 
 <div class={wrapperClass}>
-	<Label
-		id={labelId}
-		for={isCustom ? customInputId : inputId}
-		class={fieldLabelClass(hasError)}
-	>
+	<Label id={labelId} for={isCustom ? customInputId : inputId}>
 		{label}
 	</Label>
 	<ChipDropdown

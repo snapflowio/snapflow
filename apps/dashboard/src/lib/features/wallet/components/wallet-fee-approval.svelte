@@ -30,17 +30,12 @@ const actions = $derived(
 
 <WalletFeeReview feeMicroUsd={prepared.transaction.feeMicroUsd}>
 	{#each actions as action, index (index)}
-		<KeyValueRow align="end" label="Action" value={action.label} />
+		<KeyValueRow label="Action" value={action.label} />
 		{#if action.detail}
-			<KeyValueRow
-				align="end"
-				label={action.detailLabel}
-				value={action.detail}
-			/>
+			<KeyValueRow label={action.detailLabel} value={action.detail} />
 		{/if}
 	{:else}
 		<KeyValueRow
-			align="end"
 			label="Action"
 			value="Not recognized: decline unless you started it"
 		/>

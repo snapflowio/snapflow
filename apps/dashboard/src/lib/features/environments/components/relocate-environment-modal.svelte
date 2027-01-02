@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts" module>
-import MapPin from '@lucide/svelte/icons/map-pin';
-import Server from '@lucide/svelte/icons/server';
 import { DeployTarget, type EnvironmentSummary } from '@snapflow/api-client';
 import * as z from 'zod';
+import MapPin from '~icons/keyline-icons/map-pin-two-tone';
+import Server from '~icons/keyline-icons/server-two-tone';
 
 const TARGET_CHOICES = [
 	{
@@ -151,7 +151,12 @@ function choose(value: DeployTarget): void {
 		{#if steps.current === RelocateStep.Details}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={modal.pending}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
 					<form.SubmitButton>Move environment</form.SubmitButton>

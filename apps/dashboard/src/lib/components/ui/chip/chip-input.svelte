@@ -26,16 +26,12 @@ export interface ChipInputProps extends Omit<HTMLInputAttributes, 'size'> {
 </script>
 
 <script lang="ts">
-import Eye from '@lucide/svelte/icons/eye';
-import EyeOff from '@lucide/svelte/icons/eye-off';
-import X from '@lucide/svelte/icons/x';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { cn } from '#lib/utils/utils.ts';
-import {
-	chipFieldSurfaceClass,
-	chipFieldTextClass,
-	FIELD_FOCUS_WITHIN_CLASS,
-} from './chip-chrome.ts';
+import EyeOff from '~icons/keyline-icons/eye-off-two-tone';
+import Eye from '~icons/keyline-icons/eye-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
+import { chipFieldTextClass } from './chip-chrome.ts';
 
 let {
 	class: className,
@@ -79,10 +75,7 @@ function clear(): void {
 
 <div
 	class={cn(
-		'flex h-10 w-full items-center gap-2 px-3 has-[input:disabled]:opacity-50',
-		chipFieldSurfaceClass,
-		!disabled && FIELD_FOCUS_WITHIN_CLASS,
-		invalid && 'border-(--text-error)/60',
+		'field-surface flex h-10 w-full items-center gap-2 px-3',
 		className
 	)}
 >
@@ -99,7 +92,7 @@ function clear(): void {
 		aria-invalid={invalid || undefined}
 		autocomplete={concealable ? 'off' : undefined}
 		class={[
-			'h-full w-full min-w-0 bg-transparent read-only:cursor-default disabled:cursor-not-allowed',
+			'h-full w-full min-w-0 bg-transparent read-only:cursor-default disabled:cursor-not-allowed disabled:text-(--text-subtle)',
 			chipFieldTextClass,
 		]}
 		{...rest}

@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import type { HostOffset } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -30,6 +29,7 @@ import { OFFSET_NOTE } from '#lib/features/earnings/lib/earnings-copy.ts';
 import { REDUCTION_REASON_LABEL } from '#lib/features/earnings/lib/earnings-status.ts';
 import type { EarningsOffsets } from '#lib/features/earnings/state/earnings-offsets.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 
 interface EarningsOffsetsTableProps {
 	offsets: EarningsOffsets;

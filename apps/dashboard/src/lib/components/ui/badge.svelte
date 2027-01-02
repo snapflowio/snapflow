@@ -17,10 +17,14 @@ const badgeVariants = cva(
 	{
 		variants: {
 			variant: {
-				neutral: 'bg-(--badge-gray-bg) text-(--badge-gray-text)',
-				success: 'bg-(--badge-success-bg) text-(--badge-success-text)',
-				warning: 'bg-(--badge-amber-bg) text-(--badge-amber-text)',
-				error: 'bg-(--badge-error-bg) text-(--badge-error-text)',
+				neutral:
+					'bg-(--badge-gray-bg) inset-ring inset-ring-current/12 text-(--badge-gray-text)',
+				success:
+					'bg-(--badge-success-bg) inset-ring inset-ring-current/12 text-(--badge-success-text)',
+				warning:
+					'bg-(--badge-amber-bg) inset-ring inset-ring-current/12 text-(--badge-amber-text)',
+				error:
+					'bg-(--badge-error-bg) inset-ring inset-ring-current/12 text-(--badge-error-text)',
 				outline: 'border border-border bg-transparent text-(--text-tertiary)',
 			},
 			size: {

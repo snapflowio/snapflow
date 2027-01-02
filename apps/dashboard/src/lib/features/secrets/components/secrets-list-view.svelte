@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Key from '@lucide/svelte/icons/key';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
@@ -18,6 +17,7 @@ import SecretsTable from '#lib/features/secrets/components/secrets-table.svelte'
 import { SECRET_SEARCH_PLACEHOLDER } from '#lib/features/secrets/lib/secrets-list.ts';
 import { SecretsList } from '#lib/features/secrets/state/secrets-list.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Key from '~icons/keyline-icons/key-two-tone';
 
 const list = new SecretsList();
 const create = $derived<ResourceCreateAction>({
@@ -33,7 +33,6 @@ const create = $derived<ResourceCreateAction>({
 		icon={Key}
 		message="No secrets yet"
 		description="Secrets give your services and sandboxes encrypted values."
-		{create}
 		search={list.search.value}
 		resource="secrets"
 		onClear={list.clearSearch}

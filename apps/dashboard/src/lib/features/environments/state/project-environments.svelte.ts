@@ -7,16 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Server from '@lucide/svelte/icons/server';
 import type { EnvironmentSummary } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	deleteEnvironmentMutationOptions,
 	environmentsQueryOptions,
 } from '#lib/api/environments.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import {
 	type ConfirmCopy,
@@ -39,6 +35,10 @@ import {
 import { workloadsBlockingDeletion } from '#lib/features/environments/lib/workload-counts.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { goto } from '$app/navigation';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Server from '~icons/keyline-icons/server-two-tone';
 
 interface ProjectEnvironmentsArgs {
 	projectId: string;
@@ -64,7 +64,7 @@ function deleteEnvironmentCopy(environment: EnvironmentSummary): ConfirmCopy {
 					'? ',
 					{ text: 'This action cannot be undone.', error: true },
 				],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete environment',
 	};
 }
 
@@ -141,7 +141,7 @@ export class ProjectEnvironments {
 
 	actions = (environment: EnvironmentSummary): ResourceRowAction[] => [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: this.canWrite && !environment.isDefault,
 			onSelect: () => this.openEdit(environment),
@@ -159,7 +159,7 @@ export class ProjectEnvironments {
 			onSelect: () => this.openRelocate(environment),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canDelete && !environment.isDefault,

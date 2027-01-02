@@ -34,8 +34,6 @@ interface VatReturnModalProps {
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import FileCheck from '@lucide/svelte/icons/file-check';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	adminVatReturnQueryOptions,
@@ -65,6 +63,8 @@ import {
 } from '#lib/features/admin/lib/lists/vat-payments-list.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { formatMicroUsd } from '#lib/utils/usd.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import FileCheck from '~icons/keyline-icons/file-check-two-tone';
 
 let { quarter, quarterLabel }: VatReturnModalProps = $props();
 
@@ -95,7 +95,7 @@ function markFiled(): void {
 {#snippet lines(label: string, rows: readonly VatReturnLine[])}
 	<KeyValueList {label}>
 		{#each rows as row (row.id)}
-			<KeyValueRow align="end" label={row.label} value={row.value} />
+			<KeyValueRow label={row.label} value={row.value} />
 		{/each}
 	</KeyValueList>
 {/snippet}
@@ -139,12 +139,8 @@ function markFiled(): void {
 			</section>
 		{/if}
 		<KeyValueList label="Return">
-			<KeyValueRow
-				align="end"
-				label="Status"
-				value={vatFilingLabel(report.data.filedAt)}
-			/>
-			<KeyValueRow align="end" label="VAT the return declares">
+			<KeyValueRow label="Status" value={vatFilingLabel(report.data.filedAt)} />
+			<KeyValueRow label="VAT the return declares">
 				<span class="font-medium">
 					{formatMicroUsd(report.data.taxMicroUsd)}
 				</span>

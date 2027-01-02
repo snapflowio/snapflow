@@ -8,13 +8,6 @@
 -->
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import FolderLock from '@lucide/svelte/icons/folder-lock';
-import History from '@lucide/svelte/icons/history';
-import LogOut from '@lucide/svelte/icons/log-out';
-import Pencil from '@lucide/svelte/icons/pencil';
-import UserMinus from '@lucide/svelte/icons/user-minus';
-import Users from '@lucide/svelte/icons/users';
 import { renderSnippet } from '@tanstack/svelte-table';
 import { splitMemberRoles } from '#lib/api/organizations/member-roles.ts';
 import type { OrganizationMember } from '#lib/api/organizations/members.ts';
@@ -35,6 +28,13 @@ import {
 } from '#lib/utils/organization-roles.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FolderLock from '~icons/keyline-icons/folder-lock-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import LogOut from '~icons/keyline-icons/log-out-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import UserMinus from '~icons/keyline-icons/user-minus-two-tone';
+import Users from '~icons/keyline-icons/users-two-tone';
 
 let { page }: { page: MembersPage } = $props();
 
@@ -70,7 +70,7 @@ function rowActions(member: OrganizationMember): ResourceRowAction[] {
 	const editable = page.editableMember(roles);
 	return [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Change role',
 			visible: editable,
 			onSelect: () => page.openEdit(member),

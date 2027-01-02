@@ -51,7 +51,7 @@ export function deleteMachineCopy(machine: Machine): ConfirmCopy {
 			'? ',
 			{ text: 'The machine is removed permanently.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete machine',
 	};
 }
 
@@ -65,6 +65,6 @@ export function deleteMachinesCopy(machines: readonly Machine[]): ConfirmCopy {
 			'? ',
 			{ text: 'The machines are removed permanently.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: `Delete ${count}`,
 	};
 }

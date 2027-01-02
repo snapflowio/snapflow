@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 import type { AbuseCaseListItem } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -41,6 +39,8 @@ import {
 } from '#lib/features/admin/lib/lists/abuse-cases-list.ts';
 import { AbuseCasesList } from '#lib/features/admin/state/abuse-cases-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import ShieldAlert from '~icons/keyline-icons/shield-alert-two-tone';
 import AbuseCaseDetails from './abuse-case-details.svelte';
 import AbuseCaseReview from './abuse-case-review.svelte';
 

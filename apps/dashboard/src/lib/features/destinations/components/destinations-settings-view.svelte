@@ -14,7 +14,6 @@ const COLUMN_GROW = { name: 3, bucket: 2, endpoint: 2 } as const;
 </script>
 
 <script lang="ts">
-import HardDriveUpload from '@lucide/svelte/icons/hard-drive-upload';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
 import {
@@ -28,6 +27,7 @@ import {
 import Badge from '#lib/components/ui/badge.svelte';
 import { DestinationsSettings } from '#lib/features/destinations/state/destinations-settings.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import CloudUpload from '~icons/keyline-icons/cloud-upload-two-tone';
 
 const settings = new DestinationsSettings();
 
@@ -39,7 +39,7 @@ const columns: ResourceColumnDefs<Destination> = [
 		cell: ({ row }) =>
 			resourceNameCell({
 				name: row.original.name,
-				tile: { icon: HardDriveUpload },
+				tile: { icon: CloudUpload },
 				badge: row.original.encryptionEnabled ? encryptedBadge : undefined,
 			}),
 	}),
@@ -75,10 +75,9 @@ const columns: ResourceColumnDefs<Destination> = [
 		rowActions={settings.rowActions}
 		footer={pluralize(settings.destinations.length, 'destination')}
 		empty={{
-			icon: HardDriveUpload,
+			icon: CloudUpload,
 			message: 'No destinations yet',
 			description: 'Add a bucket to back up databases and volumes.',
 		}}
-		create={settings.create}
 	/>
 </ResourceListPage>

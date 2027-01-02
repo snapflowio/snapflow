@@ -7,29 +7,26 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import CircleAlert from '@lucide/svelte/icons/circle-alert';
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import Info from '@lucide/svelte/icons/info';
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import { getContext, setContext } from 'svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import CircleAlert from '~icons/keyline-icons/circle-alert-two-tone';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import Info from '~icons/keyline-icons/info-two-tone';
+import TriangleAlert from '~icons/keyline-icons/triangle-alert-two-tone';
 
 export type NoticeTone = 'info' | 'warning' | 'error' | 'success';
 
 export interface NoticeToneStyle {
 	icon: IconComponent;
-	iconColor: string;
+	toneClass: string;
 }
 
 export const NOTICE_TONE_STYLES = {
-	info: { icon: Info, iconColor: 'text-(--text-muted)' },
-	success: { icon: CircleCheck, iconColor: 'text-(--success)' },
-	warning: { icon: TriangleAlert, iconColor: 'text-(--warning)' },
-	error: { icon: CircleAlert, iconColor: 'text-(--error)' },
+	info: { icon: Info, toneClass: '[--tone:var(--text-muted)]' },
+	success: { icon: CircleCheck, toneClass: '[--tone:var(--success)]' },
+	warning: { icon: TriangleAlert, toneClass: '[--tone:var(--warning)]' },
+	error: { icon: CircleAlert, toneClass: '[--tone:var(--error)]' },
 } as const satisfies Record<NoticeTone, NoticeToneStyle>;
-
-export const NOTICE_SURFACE_CLASS =
-	'border-border bg-surface-1 text-(--text-primary)';
 
 const NOTICE_TONE_KEY = Symbol('notice-tone');
 

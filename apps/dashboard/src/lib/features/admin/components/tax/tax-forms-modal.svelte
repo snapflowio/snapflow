@@ -19,7 +19,6 @@ interface TaxFormsModalProps {
 </script>
 
 <script lang="ts">
-import FileDown from '@lucide/svelte/icons/file-down';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	adminTaxFormDocumentMutationOptions,
@@ -41,6 +40,7 @@ import { countryName } from '#lib/features/locations/lib/countries.ts';
 import { TIN_TYPE_LABELS } from '#lib/features/tax/lib/tax-profile.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
+import FileArrowDown from '~icons/keyline-icons/file-arrow-down-two-tone';
 
 let { recipient }: TaxFormsModalProps = $props();
 
@@ -101,7 +101,7 @@ function download(form: TaxFormRecord): void {
 						<Chip
 							variant="secondary"
 							size="compact"
-							leftIcon={FileDown}
+							leftIcon={FileArrowDown}
 							aria-label={`Download ${taxFormTitle(form)}`}
 							loading={downloads.has(form.id)}
 							onclick={() => download(form)}

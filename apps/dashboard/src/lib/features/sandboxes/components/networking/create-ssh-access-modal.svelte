@@ -159,7 +159,7 @@ modal.guard({
 		{:else}
 			<ModalFooter>
 				{#snippet primary()}
-					<form.SubmitButton>Create</form.SubmitButton>
+					<form.SubmitButton>Create access</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{/if}

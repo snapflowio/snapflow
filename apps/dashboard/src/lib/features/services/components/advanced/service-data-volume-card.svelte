@@ -84,7 +84,7 @@ function openGrow(): void {
 		description: volume
 			? 'All data stays on the volume.'
 			: 'The first deployment uses a volume of this size.',
-		submitLabel: volume ? 'Grow' : 'Save',
+		submitLabel: volume ? 'Grow volume' : 'Save size',
 		notice: restarts
 			? {
 					title: `${service.name} restarts.`,

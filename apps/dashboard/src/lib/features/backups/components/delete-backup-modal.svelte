@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
 			loading={modal.pending}
 			onclick={() => void submit()}
 		>
-			Delete
+			Delete backup
 		</Chip>
 	{/snippet}
 </ModalFooter>

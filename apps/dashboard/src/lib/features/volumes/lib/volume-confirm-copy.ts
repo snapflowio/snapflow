@@ -40,7 +40,7 @@ export function deleteVolumeCopy(volume: Volume): ConfirmCopy {
 			'? ',
 			{ text: 'All data stored on it will be lost.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete volume',
 	};
 }
 
@@ -70,6 +70,6 @@ export function deleteVolumesCopy(volumes: readonly Volume[]): ConfirmCopy {
 			'? ',
 			{ text: 'All data stored on them will be lost.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete volumes',
 	};
 }

@@ -8,6 +8,7 @@
  */
 
 import { createQuery } from '@tanstack/svelte-query';
+import { watch } from 'runed';
 import {
 	allHostMachinesQueryOptions,
 	machineMarketQueryOptions,
@@ -24,6 +25,7 @@ import {
 import {
 	computeHourMicroUsd,
 	DEFAULT_INTERRUPTIBLE_PERCENT,
+	HOST_RATE_KEYS,
 	type HostRates,
 	initialInterruptiblePercent,
 	interruptibleRates,
@@ -32,6 +34,7 @@ import {
 	parseRateInputs,
 	type RateInputs,
 	rateInputs,
+	suggestedRateInputs,
 } from '#lib/features/host-pricing/lib/host-rates.ts';
 import {
 	EMPTY_POWER_INPUTS,
@@ -55,6 +58,8 @@ const CUSTOM_MACHINE_OPTION: ChipOption = {
 export class RateCalculator {
 	readonly #permission = getOrganizationPermission();
 	readonly #canRead = $derived(this.#permission.can({ listings: ['read'] }));
+
+	#picked = false;
 
 	machineId = $state<string>(CUSTOM_MACHINE);
 	rates = $state<RateInputs>(rateInputs(null));
@@ -121,8 +126,8 @@ export class RateCalculator {
 		return [
 			...examples,
 			{
-				label: 'Whole machine, interruptible',
-				shape: `${formatBasisPointsPercent(this.interruptibleBasisPoints)} of compute`,
+				label: 'Interruptible',
+				shape: `${formatBasisPointsPercent(this.interruptibleBasisPoints)} of the whole machine`,
 				hostHourMicroUsd: computeHourMicroUsd(
 					interruptibleRates(this.parsedRates, this.interruptibleBasisPoints),
 					machineShape(this.spec)
@@ -131,10 +136,34 @@ export class RateCalculator {
 		];
 	});
 
+	constructor() {
+		watch(
+			() => this.machinesQuery.data,
+			(machines) => {
+				const first = machines?.find(({ offered }) => offered) ?? machines?.[0];
+				if (!this.#picked && first) this.selectMachine(first.machineId);
+			}
+		);
+		watch(
+			() => this.marketQuery.data,
+			(market) => {
+				if (!market || this.machine?.currentPriceCard) return;
+				if (HOST_RATE_KEYS.every((key) => this.rates[key] === '')) {
+					this.rates = suggestedRateInputs(market.suggestedRates);
+				}
+			}
+		);
+	}
+
 	selectMachine = (machineId: string): void => {
+		this.#picked = true;
 		this.machineId = machineId;
-		const card = this.machine?.currentPriceCard;
-		if (!card) return;
+		if (!this.machine) return;
+		const card = this.machine.currentPriceCard;
+		if (!card) {
+			this.rates = suggestedRateInputs(this.marketQuery.data?.suggestedRates);
+			return;
+		}
 		this.rates = rateInputs(card);
 		this.interruptiblePercent = initialInterruptiblePercent(card);
 	};

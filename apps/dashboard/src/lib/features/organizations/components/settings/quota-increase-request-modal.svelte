@@ -178,7 +178,11 @@ modal.guard({
 		{:else}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={status.current.submitting} onclick={steps.back}>
+					<Chip
+						variant="secondary"
+						disabled={status.current.submitting}
+						onclick={steps.back}
+					>
 						Back
 					</Chip>
 				{/snippet}

@@ -17,4 +17,4 @@ interface ChipInputSuffixProps {
 let { children }: ChipInputSuffixProps = $props();
 </script>
 
-<span class="shrink-0 text-(--text-muted) text-sm"> {@render children()} </span>
+<span class="shrink-0 text-(--text-muted) text-sm">{@render children()}</span>

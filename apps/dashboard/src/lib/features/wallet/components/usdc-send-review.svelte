@@ -36,10 +36,6 @@ let { send, feeMicroUsd, amountLabel }: UsdcSendReviewProps = $props();
 {/if}
 <WalletFeeReview {feeMicroUsd}>
 	{#if send.units !== null}
-		<KeyValueRow
-			align="end"
-			label={amountLabel}
-			value={formatUsd(send.units.toString())}
-		/>
+		<KeyValueRow label={amountLabel} value={formatUsd(send.units.toString())} />
 	{/if}
 </WalletFeeReview>

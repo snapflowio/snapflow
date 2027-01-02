@@ -78,7 +78,7 @@ const ROW_CLASS =
 				class={[
 					ROW_CLASS,
 					runHref &&
-						'relative transition-colors duration-(--motion-quick) hover-hover:bg-surface-3',
+						'relative transition-colors duration-(--motion-quick) hover-hover:bg-surface-hover',
 				]}
 			>
 				{@render row(run, runHref?.(run.id) ?? null)}

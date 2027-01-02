@@ -7,12 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ServerIcon from '@lucide/svelte/icons/server';
 import type { MachineDetail } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { createContext } from 'svelte';
 import { listingQueryOptions } from '#lib/api/listings.ts';
-import Play from '#lib/components/icons/play.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import type { SidebarPaneGroup } from '#lib/components/page/sidebar-pane.svelte.ts';
 import type { ResourceCrumb } from '#lib/components/resource/resource-breadcrumbs.svelte';
@@ -28,6 +26,8 @@ import { Path } from '#lib/routing/paths.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
+import Play from '~icons/keyline-icons/play-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 
 const DEPLOY_PERMISSION_REASON = 'You need sandbox write access';
 const UNAVAILABLE_REASON = "This machine can't take this shape right now";

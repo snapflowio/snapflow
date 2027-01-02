@@ -14,14 +14,14 @@ const TOGGLE_SLOT_CLASS = '-mr-1 size-6 shrink-0';
 </script>
 
 <script lang="ts">
-import GitFork from '@lucide/svelte/icons/git-fork';
 import type { Sandbox } from '@snapflow/api-client';
-import ChevronDown from '#lib/components/icons/chevron-down.svelte';
-import ChevronRight from '#lib/components/icons/chevron-right.svelte';
-import Loader from '#lib/components/icons/loader.svelte';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
 import OverflowText from '#lib/components/ui/overflow/overflow-text.svelte';
 import { sandboxStateLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import GitFork from '~icons/keyline-icons/git-fork-two-tone';
+import LoaderCircle from '~icons/keyline-icons/loader-circle-two-tone';
 
 interface SandboxTreeRowProps {
 	canExpand?: boolean;
@@ -64,7 +64,7 @@ let {
 			aria-busy={loading || undefined}
 		>
 			{#if loading}
-				<Loader class="size-3 animate-spin" />
+				<LoaderCircle class="size-3 animate-spin motion-reduce:animate-none" />
 			{:else if expanded}
 				<ChevronDown class="size-3" />
 			{:else}

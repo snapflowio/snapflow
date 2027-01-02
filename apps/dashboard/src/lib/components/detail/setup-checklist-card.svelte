@@ -55,13 +55,13 @@ function shapeOf(step: SetupChecklistStep): StatusRingShape {
 
 <section
 	aria-labelledby={titleId}
-	class="grid overflow-hidden rounded-2xl border border-border bg-bg lg:grid-cols-2"
+	class="grid overflow-hidden surface-card lg:grid-cols-2"
 >
-	<div class="flex flex-col gap-y-4 p-6">
+	<div class="flex flex-col gap-y-3 p-5">
 		<div class="flex items-center gap-x-3">
 			<span
 				aria-hidden="true"
-				class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-5 text-(--text-primary)"
+				class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--control) text-(--text-primary) raised-control"
 			>
 				<Icon class="size-4" />
 			</span>
@@ -74,14 +74,14 @@ function shapeOf(step: SetupChecklistStep): StatusRingShape {
 			</div>
 		{/if}
 	</div>
-	<ol class="flex flex-col border-border border-t lg:border-t-0 lg:border-l">
+	<ol class="m-2 flex flex-col surface-well p-1.5 max-lg:mt-0">
 		{#each steps as step (step.id)}
 			{const active = $derived(step.id === current?.id)}
 			<li
 				aria-current={active ? 'step' : undefined}
 				class={cn(
-					'flex min-h-14 items-center gap-3 border-border border-b px-6 py-3 last:border-b-0',
-					active && 'bg-surface-3'
+					'flex min-h-10 items-center gap-3 rounded-lg px-3.5 py-2',
+					active && 'bg-surface-active'
 				)}
 			>
 				<StatusRing

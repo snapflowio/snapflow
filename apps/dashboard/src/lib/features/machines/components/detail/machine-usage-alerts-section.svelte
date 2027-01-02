@@ -11,6 +11,7 @@
 import { MACHINE_THRESHOLD_PERCENT } from '@snapflow/schemas/machine/constants/machine-threshold.constants';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import QueryView from '#lib/components/feedback/query-view.svelte';
+import { FIELD_WIDTH_CLASS } from '#lib/components/form/field-layout.ts';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import ChipInputSuffix from '#lib/components/ui/chip/chip-input-suffix.svelte';
@@ -42,9 +43,10 @@ let { editor, disabled }: MachineUsageAlertsSectionProps = $props();
 			{#if editor.draft}
 				{const draft = $derived(editor.draft)}
 				{#each USAGE_ALERT_FIELDS as { key, label } (key)}
-					<SettingsRow {label} layout="split" error={editor.errors[key]}>
+					<SettingsRow {label} error={editor.errors[key]}>
 						{#snippet control(id, describedBy)}
 							<ChipInput
+								class={FIELD_WIDTH_CLASS.medium}
 								{id}
 								aria-describedby={describedBy}
 								inputmode="numeric"

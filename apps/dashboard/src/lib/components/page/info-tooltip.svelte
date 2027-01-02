@@ -15,12 +15,12 @@ const HOVER_OPEN_DELAY_MS = 100;
 </script>
 
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import Info from '@lucide/svelte/icons/info';
 import type { Snippet } from 'svelte';
 import Popover from '#lib/components/ui/popover/popover.svelte';
 import PopoverContent from '#lib/components/ui/popover/popover-content.svelte';
 import PopoverTrigger from '#lib/components/ui/popover/popover-trigger.svelte';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
+import Info from '~icons/keyline-icons/info-two-tone';
 
 interface InfoTooltipProps {
 	content: string | Snippet;

@@ -176,7 +176,7 @@ export class MachineEnrollment {
 				' ',
 				{ text: 'can no longer enroll machines.', error: true },
 			],
-			confirmLabel: 'Revoke',
+			confirmLabel: 'Revoke enrollment key',
 			tone: ConfirmTone.Danger,
 			action: () => this.revoke.mutateAsync(key),
 		});

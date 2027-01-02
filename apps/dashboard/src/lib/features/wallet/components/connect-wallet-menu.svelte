@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import WalletIcon from '@lucide/svelte/icons/wallet';
 import type { Connector } from '@wagmi/core';
 import { watch } from 'runed';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
@@ -26,6 +25,7 @@ import WalletPairingView from '#lib/features/wallet/components/wallet-pairing-vi
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
 import type { ConnectedWallet } from '#lib/features/wallet/state/connected-wallet.svelte.ts';
 import { walletFailure } from '#lib/integrations/wallet/wallet-error.ts';
+import WalletIcon from '~icons/keyline-icons/wallet-two-tone';
 
 interface ConnectWalletMenuProps {
 	connected: ConnectedWallet;

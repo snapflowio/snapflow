@@ -38,9 +38,6 @@ const COLUMN_WIDTH = {
 </script>
 
 <script lang="ts">
-import BadgeCheck from '@lucide/svelte/icons/badge-check';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import ServerIcon from '@lucide/svelte/icons/server';
 import { renderSnippet } from '@tanstack/svelte-table';
 import NameCell from '#lib/components/resource/table/name-cell.svelte';
 import { resourceTextCell } from '#lib/components/resource/table/resource-cells.ts';
@@ -61,6 +58,9 @@ import {
 import { formatLocation } from '#lib/features/locations/lib/location-format.ts';
 import { countLabel, formatBasisPointsPercent } from '#lib/utils/format.ts';
 import { goto, preloadData } from '$app/navigation';
+import BadgeCheck from '~icons/keyline-icons/badge-check-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 
 let {
 	machines,

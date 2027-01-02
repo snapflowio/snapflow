@@ -34,7 +34,7 @@ export interface RevealedWebhookSecret {
 	url: string;
 }
 
-const FORM_OPTIONS = { size: ModalSize.Sheet } as const;
+const FORM_OPTIONS = { size: ModalSize.Lg } as const;
 
 function createTestMutation(viewedEndpointId: () => string | undefined) {
 	return createMutation(() =>

@@ -80,6 +80,7 @@ const writeReason = $derived(
 					/>
 					<Chip
 						variant="primary"
+						size="compact"
 						aria-label="Request verification"
 						loading={verification.requesting}
 						disabled={!verification.canWrite}

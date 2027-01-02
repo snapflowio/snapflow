@@ -18,8 +18,6 @@ const RESEND_DISABLED_REASON = 'Enable the endpoint to send it again';
 </script>
 
 <script lang="ts">
-import Send from '@lucide/svelte/icons/send';
-import Webhook from '@lucide/svelte/icons/webhook';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -42,7 +40,6 @@ import {
 	targetStoppedForFailures,
 } from '#lib/features/deliveries/lib/delivery-display.ts';
 import WebhookDeliveryDetails from '#lib/features/webhooks/components/webhook-delivery-details.svelte';
-
 import {
 	DELIVERY_STATUS_FILTER_OPTIONS,
 	endpointAddress,
@@ -52,6 +49,8 @@ import {
 import { webhookEventLabel } from '#lib/features/webhooks/lib/webhook-events.ts';
 import { WebhookEndpointDetail } from '#lib/features/webhooks/state/webhook-endpoint-detail.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import Send from '~icons/keyline-icons/send-two-tone';
+import Webhook from '~icons/keyline-icons/webhook-two-tone';
 
 let { endpointId }: { endpointId: string } = $props();
 

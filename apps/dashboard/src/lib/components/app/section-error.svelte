@@ -12,13 +12,13 @@ const DEFAULT_TITLE = "This page couldn't load";
 </script>
 
 <script lang="ts">
-import CircleAlert from '@lucide/svelte/icons/circle-alert';
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
 import EmptyState, {
 	type EmptyStateHeadingLevel,
 } from '#lib/components/feedback/empty-state.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import CircleAlert from '~icons/keyline-icons/circle-alert-two-tone';
 import ErrorDetails from './error-details.svelte';
 
 interface SectionErrorProps {

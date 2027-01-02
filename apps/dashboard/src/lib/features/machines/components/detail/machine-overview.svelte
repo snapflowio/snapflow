@@ -38,7 +38,6 @@ function capacityRows(machine: Machine): CapacityRow[] {
 </script>
 
 <script lang="ts">
-import Globe from '@lucide/svelte/icons/globe';
 import { createInfiniteQuery } from '@tanstack/svelte-query';
 import {
 	cursorPageItems,
@@ -77,6 +76,7 @@ import {
 } from '#lib/features/machines/lib/machine-routes.ts';
 import { HostPayoutReadiness } from '#lib/features/machines/state/host-payout-readiness.svelte.ts';
 import { getMachineDetail } from '#lib/features/machines/state/machine-detail.svelte.ts';
+import Globe from '~icons/keyline-icons/globe-two-tone';
 
 const detail = getMachineDetail();
 const payout = new HostPayoutReadiness();

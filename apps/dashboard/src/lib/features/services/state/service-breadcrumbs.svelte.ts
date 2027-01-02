@@ -11,7 +11,6 @@ import { createQuery } from '@tanstack/svelte-query';
 import { environmentsQueryOptions } from '#lib/api/environments.ts';
 import { allProjectsQueryOptions } from '#lib/api/projects.ts';
 import { environmentServicesQueryOptions } from '#lib/api/services/services.ts';
-import Folder from '#lib/components/icons/folder.svelte';
 import type { ResourceCrumb } from '#lib/components/resource/resource-breadcrumbs.svelte';
 import {
 	environmentHref,
@@ -19,6 +18,7 @@ import {
 } from '#lib/features/environments/lib/environment-routes.ts';
 import { serviceHref } from '#lib/features/services/lib/navigation/service-routes.ts';
 import { serviceTile } from '#lib/features/services/lib/service-kind.ts';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 interface ServiceBreadcrumbsArgs {
 	projectId: string;

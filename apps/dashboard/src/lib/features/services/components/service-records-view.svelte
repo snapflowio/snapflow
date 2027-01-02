@@ -47,11 +47,8 @@ interface ServiceRecordsViewProps<TRecord extends { id: string }> {
 </script>
 
 <script lang="ts" generics="TRecord extends { id: string }">
-import Pencil from '@lucide/svelte/icons/pencil';
-import Plus from '@lucide/svelte/icons/plus';
 import { renderSnippet } from '@tanstack/svelte-table';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import HeaderActionCluster from '#lib/components/page/header-action-cluster.svelte';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import ResourceDataTable from '#lib/components/resource/table/resource-data-table.svelte';
@@ -59,6 +56,9 @@ import { QUICK_ACTION_COLUMN_PX } from '#lib/components/resource/table/resource-
 import { resourceColumnHelper } from '#lib/components/resource/table/resource-table-model.ts';
 import ServicePageFrame from '#lib/features/services/components/service-page-frame.svelte';
 import { servicePageLabel } from '#lib/features/services/lib/navigation/service-navigation.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 let {
 	page,
@@ -88,13 +88,13 @@ const column = resourceColumnHelper<TRecord>();
 function recordActions(record: TRecord): ResourceRowAction[] {
 	return [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: canWrite,
 			onSelect: () => onEdit(record),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: canDelete,

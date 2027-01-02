@@ -110,7 +110,7 @@ export function deleteDeploymentCopy(deployment: Deployment): ConfirmCopy {
 			' and its logs? ',
 			{ text: 'This action cannot be undone.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete deployment',
 	};
 }
 
@@ -123,7 +123,7 @@ export function killDeploymentCopy(deployment: Deployment): ConfirmCopy {
 			'? ',
 			{ text: 'Its unfinished work is lost.', error: true },
 		],
-		confirmLabel: 'Kill',
+		confirmLabel: 'Kill deployment',
 	};
 }
 

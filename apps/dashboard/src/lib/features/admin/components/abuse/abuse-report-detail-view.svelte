@@ -14,8 +14,6 @@ const LIST_LABEL = 'Abuse reports';
 </script>
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 import type { AbuseReportDetail } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { adminAbuseReportQueryOptions } from '#lib/api/admin/abuse-reports.ts';
@@ -44,6 +42,8 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { afterNavigate } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import ShieldAlert from '~icons/keyline-icons/shield-alert-two-tone';
 import AbuseReportCaseTab from './abuse-report-case-tab.svelte';
 import AbuseReportEvidence from './abuse-report-evidence.svelte';
 import AbuseReportHistory from './abuse-report-history.svelte';

@@ -211,6 +211,6 @@ export function deleteGitProviderCopy(provider: GitProvider): ConfirmCopy {
 			provider.type === GitProviderType.Github &&
 				'The GitHub App is uninstalled, but stays registered on GitHub until you delete it there.',
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete git provider',
 	};
 }

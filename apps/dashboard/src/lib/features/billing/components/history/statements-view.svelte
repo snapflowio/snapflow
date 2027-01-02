@@ -21,8 +21,6 @@ const column = resourceColumnHelper<BillingStatementSummary>();
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import FileText from '@lucide/svelte/icons/file-text';
 import { ClientPagination } from '#lib/components/resource/resource-client-pagination.svelte.ts';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
@@ -47,6 +45,8 @@ import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { resolve } from '$app/paths';
+import Download from '~icons/keyline-icons/download-two-tone';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
 
 const receipts = new ReceiptDownload();
 const statements = $derived(receipts.statements);

@@ -17,9 +17,6 @@ const LAST_WALLET_KEY_REASON =
 
 <script lang="ts">
 import type { Passkey } from '@better-auth/passkey/client';
-import KeyRound from '@lucide/svelte/icons/key-round';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Plus from '@lucide/svelte/icons/plus';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	deletePasskeyMutationOptions,
@@ -28,7 +25,6 @@ import {
 import { teamWalletQueryOptions } from '#lib/api/settlement/team-wallet-queries.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import QueryView from '#lib/components/feedback/query-view.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -43,6 +39,10 @@ import { passkeyLabel } from '#lib/features/account/state/passkey-label.svelte.t
 import { supportsPasskeys } from '#lib/features/auth/lib/sign-in/passkey-support.ts';
 import SettingsGroupCell from '#lib/features/organizations/components/settings/settings-group-cell.svelte';
 import { lastActiveKey } from '#lib/features/wallet/lib/wallet-signer.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 const passkeysQuery = createQuery(() => passkeysQueryOptions());
 const removePasskey = createMutation(() => deletePasskeyMutationOptions());
@@ -71,7 +71,7 @@ function requestRemove(id: string, name: string): void {
 			{ text: name, bold: true },
 			' can no longer sign in to your account.',
 		],
-		confirmLabel: 'Remove',
+		confirmLabel: 'Remove passkey',
 		tone: ConfirmTone.Danger,
 		action: () => removePasskey.mutateAsync(id),
 	});
@@ -98,13 +98,13 @@ function requestRemove(id: string, name: string): void {
 				actionsLabel={`${name} actions`}
 				actions={[
 					{
-						icon: Pencil,
+						icon: Pen,
 						label: 'Rename',
 						onSelect: () =>
 							void modals.open(RenamePasskeyModal, { id: passkey.id, name }),
 					},
 					{
-						icon: Trash,
+						icon: Bin2,
 						label: 'Remove',
 						destructive: true,
 						disabled:

@@ -42,9 +42,7 @@ const groups = $derived(
 
 <div class="grid min-w-0 items-start gap-4">
 	<ContextCard title="Reference syntax">
-		<div
-			class="flex min-w-0 items-center gap-2 rounded-lg bg-surface-3 py-1 pr-1 pl-3"
-		>
+		<div class="flex min-w-0 items-center gap-2 surface-well py-1 pr-1 pl-3">
 			<code
 				class="min-w-0 flex-1 truncate font-mono text-(--text-primary) text-xs"
 			>
@@ -74,7 +72,7 @@ const groups = $derived(
 						>
 							<Badge
 								size="pill"
-								class="cursor-pointer font-mono hover-hover:bg-surface-5"
+								class="cursor-pointer font-mono hover-hover:bg-surface-active"
 							>
 								{key}
 							</Badge>

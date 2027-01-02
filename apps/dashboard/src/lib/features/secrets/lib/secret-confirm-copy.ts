@@ -20,7 +20,7 @@ export function deleteSecretCopy(secret: Secret): ConfirmCopy {
 			{ text: 'Its values cannot be recovered.', error: true },
 			' Secrets used by a service or bound to an active sandbox cannot be deleted.',
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete secret',
 	};
 }
 
@@ -34,6 +34,6 @@ export function revokeVersionCopy(version: SecretVersion): ConfirmCopy {
 			{ text: 'You cannot undo this.', error: true },
 			' A sandbox that still uses it cannot start until you save its secret variables again. Running sandboxes keep the value until they stop.',
 		],
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke version',
 	};
 }

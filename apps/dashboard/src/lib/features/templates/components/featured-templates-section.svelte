@@ -15,11 +15,10 @@ interface FeaturedTemplatesSectionProps {
 </script>
 
 <script lang="ts">
-import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-import LayoutTemplate from '@lucide/svelte/icons/layout-template';
 import { createQuery } from '@tanstack/svelte-query';
 import { templatesQueryOptions } from '#lib/api/templates.ts';
-import SectionCard from '#lib/components/detail/section-card.svelte';
+import Chip from '#lib/components/ui/chip/chip.svelte';
+import NewServiceGroup from '#lib/features/environments/components/new-service-group.svelte';
 import NewServiceOption from '#lib/features/environments/components/new-service-option.svelte';
 import { newTemplateHref } from '#lib/features/environments/lib/environment-routes.ts';
 import { featuredTemplates } from '#lib/features/templates/lib/template-gallery.ts';
@@ -33,32 +32,28 @@ const featured = $derived(featuredTemplates(templatesQuery.data ?? []));
 const catalogSize = $derived(templatesQuery.data?.length);
 </script>
 
-<SectionCard
-	icon={LayoutTemplate}
-	title="Templates"
-	description="Start from a ready-made Compose project, then change anything you like."
->
-	<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-		{#each featured as template (template.id)}
-			{#snippet logo()}
-				<TemplateLogo src={template.logoUrl} darkSrc={template.logoDarkUrl} />
-			{/snippet}
-			<NewServiceOption
-				tile={logo}
-				title={template.name}
-				source={template.version}
-				description={template.description}
-				href={newTemplateHref(projectId, environmentId, template.id)}
-			/>
-		{/each}
+{#snippet allTemplates()}
+	<Chip
+		size="compact"
+		variant="secondary"
+		href={newTemplateHref(projectId, environmentId)}
+	>
+		{catalogSize === undefined
+			? 'All templates'
+			: `All ${pluralize(catalogSize, 'template')}`}
+	</Chip>
+{/snippet}
+
+<NewServiceGroup title="Templates" actions={allTemplates}>
+	{#each featured as template (template.id)}
+		{#snippet logo()}
+			<TemplateLogo src={template.logoUrl} darkSrc={template.logoDarkUrl} />
+		{/snippet}
 		<NewServiceOption
-			tile={{ icon: LayoutGrid }}
-			title="All templates"
-			source={catalogSize === undefined
-				? 'Catalog'
-				: pluralize(catalogSize, 'template')}
-			description="Search the full catalog by name or tag."
-			href={newTemplateHref(projectId, environmentId)}
+			tile={logo}
+			title={template.name}
+			description={template.description}
+			href={newTemplateHref(projectId, environmentId, template.id)}
 		/>
-	</ul>
-</SectionCard>
+	{/each}
+</NewServiceGroup>

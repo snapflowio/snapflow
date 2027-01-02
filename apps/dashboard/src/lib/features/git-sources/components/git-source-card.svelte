@@ -99,7 +99,7 @@ function confirmDisconnect(): void {
 			{ text: service.name, bold: true },
 			'. The running version stays up, and you choose a source again before the next deploy.',
 		],
-		confirmLabel: 'Disconnect',
+		confirmLabel: 'Disconnect git',
 		tone: ConfirmTone.Danger,
 		action: () => disconnect.mutateAsync(),
 	});

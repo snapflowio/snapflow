@@ -34,7 +34,6 @@ interface SecretsTableProps {
 </script>
 
 <script lang="ts">
-import Key from '@lucide/svelte/icons/key';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import {
@@ -47,6 +46,7 @@ import {
 	resourceColumnHelper,
 } from '#lib/components/resource/table/resource-table-model.ts';
 import { timestampCell } from '#lib/components/resource/table/rich-cells.ts';
+import Key from '~icons/keyline-icons/key-two-tone';
 
 let {
 	secrets,

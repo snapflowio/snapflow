@@ -28,10 +28,10 @@ import {
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import { saveDiscardActions } from '#lib/components/page/header-actions.ts';
 import { DeletionCheck } from '#lib/components/settings/deletion-check.svelte.ts';
+import SettingsCopyRow from '#lib/components/settings/settings-copy-row.svelte';
 import SettingsPage from '#lib/components/settings/settings-page.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import ChipCopyInput from '#lib/components/ui/chip/chip-copy-input.svelte';
 import {
 	ConfirmTone,
 	confirm,
@@ -150,26 +150,16 @@ function openDelete(): void {
 		/>
 
 		<SectionCard title="Reference">
-			<SettingsRow layout="split" label="Organization ID">
-				{#snippet control(id)}
-					<ChipCopyInput
-						{id}
-						value={organization.id}
-						copyLabel="Copy organization ID"
-						class="w-full font-mono"
-					/>
-				{/snippet}
-			</SettingsRow>
-			<SettingsRow layout="split" label="API endpoint">
-				{#snippet control(id)}
-					<ChipCopyInput
-						{id}
-						value={apiEndpoint}
-						copyLabel="Copy API endpoint"
-						class="w-full font-mono"
-					/>
-				{/snippet}
-			</SettingsRow>
+			<SettingsCopyRow
+				label="Organization ID"
+				value={organization.id}
+				copyLabel="Copy organization ID"
+			/>
+			<SettingsCopyRow
+				label="API endpoint"
+				value={apiEndpoint}
+				copyLabel="Copy API endpoint"
+			/>
 		</SectionCard>
 
 		<SectionCard title="Data">

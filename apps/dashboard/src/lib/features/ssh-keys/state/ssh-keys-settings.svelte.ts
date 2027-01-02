@@ -7,15 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Pencil from '@lucide/svelte/icons/pencil';
 import type { SshKey } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	deleteSshKeyMutationOptions,
 	sshKeysQueryOptions,
 } from '#lib/api/ssh-keys.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
@@ -25,6 +22,9 @@ import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import SshKeyModal from '#lib/features/ssh-keys/components/ssh-key-modal.svelte';
 import { deleteSshKeyCopy } from '#lib/features/ssh-keys/lib/ssh-key-form.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
 
 export class SshKeysSettings {
 	readonly #permission = getOrganizationPermission();
@@ -60,13 +60,13 @@ export class SshKeysSettings {
 			onSelect: () => void copyWithToast(sshKey.publicKey, 'public key'),
 		},
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: this.canWrite,
 			onSelect: () => this.open(sshKey),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canDelete,

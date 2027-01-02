@@ -73,31 +73,24 @@ const resources = $derived.by(() => {
 
 <ModalReviewSection title="Sandbox">
 	<KeyValueRow
-		align="end"
 		label="Name"
 		value={values.name.trim() || GENERATED_NAME_LABEL}
 	/>
-	<KeyValueRow align="end" label="Project" value={creation.targetLabel} />
-	<KeyValueRow align="end" label="Source" value={source} />
+	<KeyValueRow label="Project" value={creation.targetLabel} />
+	<KeyValueRow label="Source" value={source} />
 	{#if resources}
-		<KeyValueRow align="end" label="Resources" value={resources} />
+		<KeyValueRow label="Resources" value={resources} />
 	{/if}
-	<KeyValueRow
-		align="end"
-		label="Type"
-		value={SANDBOX_MODE_LABELS[values.mode]}
-	/>
+	<KeyValueRow label="Type" value={SANDBOX_MODE_LABELS[values.mode]} />
 	{#if creation.usesGpu &&
 		!creation.joinsNetwork &&
 		!creation.rentsWholeMachine}
 		<KeyValueRow
-			align="end"
 			label="Rental type"
 			value={RENTAL_TYPE_LABELS[rentalType(values.interruptible)]}
 		/>
 	{/if}
 	<KeyValueRow
-		align="end"
 		label="Runs on"
 		info={creation.isolatesWithContainers
 			? CONTAINER_ISOLATION_INFO

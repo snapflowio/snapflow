@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { formatCount } from '#lib/utils/format.ts';
+import ChevronLeft from '~icons/keyline-icons/chevron-left-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 import type { ResourcePaginationConfig } from './resource-pagination.ts';
 
 interface ResourcePaginationCompactProps {

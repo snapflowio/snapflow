@@ -30,6 +30,6 @@ export function deleteApiKeyCopy(apiKey: ApiKeyListItem): ConfirmCopy {
 			' loses access immediately. ',
 			{ text: "This can't be undone.", error: true },
 		],
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke API key',
 	};
 }

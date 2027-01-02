@@ -52,15 +52,15 @@ export const SIDEBAR_CURRENT_ICON_CLASS = `${SIDEBAR_ICON_CLASS} text-(--accent)
 export const SIDEBAR_LABEL_CLASS = `min-w-0 flex-1 truncate ${SIDEBAR_COLLAPSED_FADE_CLASS}`;
 
 export const SIDEBAR_GROUPS_CLASS =
-	'relative flex w-full flex-col gap-5 in-data-[collapsible=icon]:gap-0.5';
-export const SIDEBAR_LIST_CLASS = 'flex w-full min-w-0 flex-col gap-0.5';
+	'relative flex w-full flex-col gap-3 in-data-[collapsible=icon]:gap-0.5';
+export const SIDEBAR_LIST_CLASS = 'flex w-full min-w-0 flex-col gap-px';
 export const SIDEBAR_SUB_LIST_CLASS = `relative pt-0.5 ${SIDEBAR_LIST_CLASS}`;
 export const SIDEBAR_SUB_GUIDE_CLASS =
 	'pointer-events-none absolute top-0.5 bottom-0 left-[calc(var(--sidebar-row)/2)] z-1 w-px bg-border-strong';
 export const SIDEBAR_SUB_COLLAPSIBLE_CLASS =
 	'overflow-hidden in-data-[collapsible=icon]:hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down';
 export const SIDEBAR_GROUP_HEADING_CLASS =
-	'relative mb-0.5 flex h-(--sidebar-row) items-center px-(--sidebar-inset) in-data-[collapsible=icon]:h-4';
+	'relative flex h-6 items-center px-(--sidebar-inset) in-data-[collapsible=icon]:h-4';
 export const SIDEBAR_GROUP_LABEL_CLASS = `truncate text-(--text-subtle) text-xs ${SIDEBAR_COLLAPSED_FADE_CLASS}`;
 export const SIDEBAR_GROUP_DIVIDER_CLASS =
 	'pointer-events-none absolute inset-x-(--sidebar-inset) top-1/2 h-px bg-border opacity-0 transition-opacity duration-(--motion-standard) ease-(--ease-standard) in-data-[collapsible=icon]:opacity-100 motion-reduce:transition-none';
@@ -75,5 +75,5 @@ export const SIDEBAR_MENU_CONTENT_CLASS =
 export const SIDEBAR_MENU_ICON_SLOT_CLASS =
 	'flex size-6 shrink-0 items-center justify-center';
 export const SIDEBAR_AVATAR_CLASS =
-	'relative flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-3 font-sans not-italic text-(--text-secondary) text-[10px] ring-1 ring-white/10 ring-inset';
+	'relative flex size-6 shrink-0 items-center justify-center rounded-full bg-(--control) font-sans not-italic text-(--text-secondary) text-[10px] ring-1 ring-white/10 ring-inset';
 export const ORG_SEARCH_THRESHOLD = 5;

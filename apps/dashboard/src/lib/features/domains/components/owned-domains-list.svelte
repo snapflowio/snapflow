@@ -20,12 +20,12 @@ interface OwnedDomainsListProps {
 </script>
 
 <script lang="ts">
-import Globe from '@lucide/svelte/icons/globe';
-import Search from '@lucide/svelte/icons/search';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import DomainPanel from '#lib/features/domains/components/domain-panel.svelte';
 import DomainsTable from '#lib/features/domains/components/domains-table.svelte';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import Search from '~icons/keyline-icons/search-two-tone';
 
 let {
 	list,

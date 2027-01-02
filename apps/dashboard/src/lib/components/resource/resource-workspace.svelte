@@ -31,6 +31,7 @@ import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import { keyboardScroll } from '#lib/components/page/keyboard-scroll.ts';
 import {
 	PAGE_BODY_SCROLL_CLASS,
+	PAGE_FILL_COLUMN_CLASS,
 	PAGE_TOOLBAR_CLASS,
 } from '#lib/components/page/page-layout.ts';
 import Resource from './resource.svelte';
@@ -77,10 +78,10 @@ const crumbs = $derived<readonly ResourceCrumb[]>(
 			{/if}
 		</div>
 		<div
-			class="flex max-w-full shrink-0 flex-wrap items-center gap-x-4 gap-y-2"
+			class="ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-x-4 gap-y-2"
 		>
 			{#if page?.actions}
-				<div class="flex flex-wrap items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2 empty:hidden">
 					{@render page.actions()}
 				</div>
 			{/if}
@@ -88,9 +89,11 @@ const crumbs = $derived<readonly ResourceCrumb[]>(
 		</div>
 	</header>
 	<div class={PAGE_BODY_SCROLL_CLASS} {@attach keyboardScroll}>
-		{#if query?.isError && query.data !== undefined}
-			<RefreshNotice retrying={query.isFetching} onRetry={query.refetch} />
-		{/if}
-		{@render children()}
+		<div class={PAGE_FILL_COLUMN_CLASS}>
+			{#if query?.isError && query.data !== undefined}
+				<RefreshNotice retrying={query.isFetching} onRetry={query.refetch} />
+			{/if}
+			{@render children()}
+		</div>
 	</div>
 </Resource>

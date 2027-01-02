@@ -42,7 +42,7 @@ const serviceCount = $derived(
 <ModalField label="Contents">
 	<div
 		{...scrollRegion('Contents')}
-		class="flex max-h-60 flex-col gap-4 overflow-y-auto rounded-xl border border-border p-4 text-sm outline-none focus-visible:focus-ring-inset"
+		class="flex max-h-60 flex-col gap-4 overflow-y-auto surface-card rounded-xl p-4 text-sm outline-none focus-visible:focus-ring-inset"
 	>
 		{#each preview.environments as environment (environment.name)}
 			<div class="flex flex-col gap-1.5">

@@ -13,6 +13,7 @@ import type {
 	MachineMarketRates,
 	PriceCard,
 	SandboxPrice,
+	SuggestedRates,
 } from '@snapflow/api-client';
 import {
 	INTERRUPTIBLE_PRICE,
@@ -142,6 +143,17 @@ export function rateInputs(rates: HostRates | null): RateInputs {
 		diskGibMonthMicroUsd: rates
 			? rateInputValue(rates.diskGibMonthMicroUsd)
 			: '',
+	};
+}
+
+export function suggestedRateInputs(suggested?: SuggestedRates): RateInputs {
+	const input = (rate: string | null | undefined): string =>
+		rate ? rateInputValue(rate) : '';
+	return {
+		vcpuHourMicroUsd: input(suggested?.vcpuHourMicroUsd),
+		memoryGibHourMicroUsd: input(suggested?.memoryGibHourMicroUsd),
+		gpuHourMicroUsd: input(suggested?.gpuHourMicroUsd),
+		diskGibMonthMicroUsd: input(suggested?.diskGibMonthMicroUsd),
 	};
 }
 

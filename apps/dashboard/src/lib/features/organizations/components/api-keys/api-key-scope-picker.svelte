@@ -31,8 +31,6 @@ interface ApiKeyScopePickerProps {
 </script>
 
 <script lang="ts">
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import Search from '@lucide/svelte/icons/search';
 import { Collapsible } from 'bits-ui';
 import { SvelteSet } from 'svelte/reactivity';
 import { focusFirstControl } from '#lib/components/page/focus-first-control.ts';
@@ -45,6 +43,8 @@ import Label from '#lib/components/ui/label.svelte';
 import { permissionKey } from '#lib/features/organizations/lib/organization-resources.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import Search from '~icons/keyline-icons/search-two-tone';
 
 let {
 	resources,
@@ -157,12 +157,10 @@ function toggleExpanded(resource: string): void {
 <fieldset
 	bind:this={picker}
 	aria-describedby={describedBy}
-	class="m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface-3 p-0"
+	class="m-0 flex min-w-0 flex-col overflow-hidden surface-card rounded-xl border-0 p-0 [--card-padding:--spacing(4)]"
 >
 	<legend class="sr-only">{label}</legend>
-	<div
-		class="flex min-h-12 flex-wrap items-center gap-2 border-border border-b px-4 py-2"
-	>
+	<div class="flex min-h-12 flex-wrap items-center gap-2 px-4 pt-3 pb-2">
 		<span role="status" class="font-medium text-(--text-subtle) text-xs"
 			>{label}
 			· {value.length} selected</span
@@ -178,7 +176,7 @@ function toggleExpanded(resource: string): void {
 			class="ml-auto w-full sm:w-56"
 		/>
 	</div>
-	<ul class="divide-y divide-border">
+	<ul class="rows-inset">
 		{#each shownResources as entry (entry.resource)}
 			{const grantable = $derived(grantableActions(entry))}
 			{const open = $derived(
@@ -191,7 +189,7 @@ function toggleExpanded(resource: string): void {
 			>
 				{#snippet child({ props })}
 					<li {...props} class="flex flex-col">
-						<div class="flex min-h-12 items-center gap-2 px-4 py-2">
+						<div class="flex min-h-11 items-center gap-2 px-4 py-1.5">
 							<Collapsible.Trigger>
 								{#snippet child({ props: triggerProps })}
 									<IconButton

@@ -93,7 +93,7 @@ watch(
 						aria-current={index === currentIndex ? 'step' : undefined}
 						class={cn(
 							'flex gap-x-3 rounded-lg px-3 py-2.5 transition-colors duration-(--motion-quick)',
-							index === currentIndex && 'bg-surface-3'
+							index === currentIndex && 'surface-card'
 						)}
 					>
 						<StatusRing
@@ -130,7 +130,7 @@ watch(
 	</aside>
 	<section
 		aria-label={heading}
-		class="flex min-w-0 flex-1 flex-col justify-center py-8 lg:overflow-hidden lg:min-h-[34rem] lg:rounded-xl lg:border lg:border-border lg:bg-bg lg:px-12"
+		class="flex min-w-0 flex-1 flex-col justify-center py-8 lg:overflow-hidden lg:min-h-[34rem] lg:surface-card lg:px-12"
 	>
 		<div class="mx-auto flex w-full max-w-xl flex-col gap-y-6">
 			<div class="flex flex-col gap-y-2">

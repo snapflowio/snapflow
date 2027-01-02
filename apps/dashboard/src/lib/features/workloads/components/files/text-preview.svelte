@@ -55,7 +55,7 @@ const list = new VirtualList(() => ({
 					style:transform={`translateY(${virtualLine.start}px)`}
 				>
 					<span
-						class="sticky left-0 w-14 shrink-0 select-none border-border border-r bg-surface-1 pr-3 text-right text-(--text-muted)"
+						class="sticky left-0 w-14 shrink-0 select-none border-border border-r bg-card pr-3 text-right text-(--text-muted)"
 						>{virtualLine.index + 1}</span
 					><span class="pl-4">{lines[virtualLine.index] ?? ''}</span>
 				</div>

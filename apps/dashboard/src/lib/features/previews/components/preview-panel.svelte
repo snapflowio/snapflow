@@ -19,7 +19,6 @@ interface PreviewPanelProps {
 </script>
 
 <script lang="ts">
-import ExternalLink from '@lucide/svelte/icons/external-link';
 import { DeploymentStatus } from '@snapflow/api-client';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -32,6 +31,7 @@ import Timestamp from '#lib/components/ui/timestamp.svelte';
 import RunRows from '#lib/features/deployments/components/run-rows.svelte';
 import { shortCommit } from '#lib/features/git-sources/lib/git-source.ts';
 import { latestPreviewDeployment } from '#lib/features/previews/lib/preview.ts';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 import PreviewHostLink from './preview-host-link.svelte';
 import PreviewStatusBadge from './preview-status-badge.svelte';
 import PullRequestLink from './pull-request-link.svelte';
@@ -48,7 +48,7 @@ const latest = $derived(preview && latestPreviewDeployment(preview));
 			variant="secondary"
 			size="compact"
 			aria-label="Open preview"
-			rightIcon={ExternalLink}
+			rightIcon={SquareArrowOutUpRight}
 			href={preview.url}
 			target="_blank"
 			rel="noopener noreferrer"

@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import KeyRound from '@lucide/svelte/icons/key-round';
 import { getPublicConfig, getWebsiteLinks } from '#lib/api/public-config.ts';
 import PageColumn from '#lib/components/page/page-column.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -18,6 +16,8 @@ import { addMachineDescription } from '#lib/features/machines/lib/enroll/install
 import { MachineEnrollment } from '#lib/features/machines/state/machine-enrollment.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { resolve } from '$app/paths';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
 import EnrollmentStepper from './enrollment-stepper.svelte';
 
 const enrollment = new MachineEnrollment();

@@ -238,11 +238,18 @@ function finish(saved: Destination): void {
 						</Chip>
 					{/snippet}
 					{#snippet secondary()}
-						<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+						<Chip
+							variant="secondary"
+							disabled={submitting.current}
+							onclick={steps.back}
+							>Back</Chip
+						>
 					{/snippet}
 					{#snippet primary()}
 						<form.SubmitButton
-							>{destination ? 'Update' : 'Create'}</form.SubmitButton
+							>{destination
+								? 'Update destination'
+								: 'Add destination'}</form.SubmitButton
 						>
 					{/snippet}
 				</ModalFooter>

@@ -53,11 +53,6 @@ function clampWidth(width: number): number {
 </script>
 
 <script lang="ts">
-import ChevronDown from '@lucide/svelte/icons/chevron-down';
-import ChevronUp from '@lucide/svelte/icons/chevron-up';
-import Maximize2 from '@lucide/svelte/icons/maximize-2';
-import Minimize2 from '@lucide/svelte/icons/minimize-2';
-import X from '@lucide/svelte/icons/x';
 import { PersistedState, watch } from 'runed';
 import { tick, untrack } from 'svelte';
 import { innerWidth } from 'svelte/reactivity/window';
@@ -68,6 +63,11 @@ import IconButton from '#lib/components/ui/icon-button.svelte';
 import ResizeHandle from '#lib/components/ui/resize-handle/resize-handle.svelte';
 import { isEditableTarget } from '#lib/utils/keyboard.ts';
 import { numberSerializer } from '#lib/utils/storage-serializers.ts';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
+import ChevronUp from '~icons/keyline-icons/chevron-up-two-tone';
+import Maximize2 from '~icons/keyline-icons/maximize-2-two-tone';
+import Minimize2 from '~icons/keyline-icons/minimize-2-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 
 let {
 	open,

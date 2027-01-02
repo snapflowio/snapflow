@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import Pause from '@lucide/svelte/icons/pause';
-import Play from '@lucide/svelte/icons/play';
 import { type Edge, EdgeStatus } from '@snapflow/api-client';
 import * as z from 'zod';
 import type { ConfirmCopy } from '#lib/components/ui/modal/confirm.ts';
@@ -19,6 +16,9 @@ import {
 } from '#lib/features/admin/lib/lists/admin-list.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 import { titleCase } from '#lib/utils/text.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
 
 export type EdgeConfirmAction = 'drain' | 'disable';
 
@@ -111,6 +111,6 @@ export function deleteEdgeCopy(edge: Edge): ConfirmCopy {
 			'? ',
 			{ text: 'The edge is permanently removed.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete edge',
 	};
 }

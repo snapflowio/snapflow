@@ -12,7 +12,7 @@ import type { SidebarHint } from '#lib/components/page/sidebar-pane.svelte.ts';
 
 const ERROR_VALUE_CLASS = 'text-(--text-error)';
 const COUNT_BADGE_CLASS =
-	'h-4.5 min-w-4.5 justify-center rounded-sm bg-surface-3 px-1';
+	'h-4.5 min-w-4.5 justify-center rounded-sm bg-surface-active px-1';
 const COUNT_VALUE_CLASS = 'text-(--text-subtle)';
 </script>
 

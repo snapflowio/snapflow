@@ -12,8 +12,6 @@ const UNKNOWN_IP = 'Unknown IP';
 </script>
 
 <script lang="ts">
-import LogOut from '@lucide/svelte/icons/log-out';
-import MonitorSmartphone from '@lucide/svelte/icons/monitor-smartphone';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	revokeOtherSessionsMutationOptions,
@@ -33,6 +31,8 @@ import Timestamp from '#lib/components/ui/timestamp.svelte';
 import { deviceLabel } from '#lib/features/account/lib/user-agent.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import SettingsGroupCell from '#lib/features/organizations/components/settings/settings-group-cell.svelte';
+import LogOut from '~icons/keyline-icons/log-out-two-tone';
+import MonitorSmartphone from '~icons/keyline-icons/monitor-smartphone-two-tone';
 
 const auth = getAuth();
 const sessionsQuery = createQuery(() => sessionsQueryOptions());
@@ -52,7 +52,7 @@ function requestRevoke(token: string, device: string): void {
 	void confirm({
 		title: 'Sign out device',
 		text: [{ text: device, bold: true }, ' is signed out immediately.'],
-		confirmLabel: 'Sign out',
+		confirmLabel: 'Sign out device',
 		tone: ConfirmTone.Danger,
 		action: () => revoke.mutateAsync(token),
 	});

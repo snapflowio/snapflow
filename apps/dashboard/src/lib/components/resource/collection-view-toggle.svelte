@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts">
-import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-import List from '@lucide/svelte/icons/list';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import GridSquares from '~icons/keyline-icons/grid-squares-two-tone';
+import List from '~icons/keyline-icons/list-two-tone';
 import { CollectionView } from './collection-view.ts';
 
 interface CollectionViewToggleProps {
@@ -25,7 +25,7 @@ let { view, onChange }: CollectionViewToggleProps = $props();
 	<IconButton
 		size="md"
 		label="Grid view"
-		icon={LayoutGrid}
+		icon={GridSquares}
 		onclick={() => onChange(CollectionView.Grid)}
 	/>
 {:else}

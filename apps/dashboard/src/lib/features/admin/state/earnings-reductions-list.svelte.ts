@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Scale from '@lucide/svelte/icons/scale';
 import type { AdminEarningsReduction } from '@snapflow/api-client';
 import {
 	createInfiniteQuery,
@@ -44,6 +42,8 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { goto } from '$app/navigation';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Scale from '~icons/keyline-icons/scale-two-tone';
 
 export class EarningsReductionsList {
 	readonly #params = new SearchParams(earningsReductionsSearchSchema);

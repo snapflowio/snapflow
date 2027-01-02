@@ -118,6 +118,6 @@ export function resolveAbuseCaseCopy(abuseCase: AbuseCase): ConfirmCopy {
 				error: true,
 			},
 		],
-		confirmLabel: 'Resolve',
+		confirmLabel: 'Resolve abuse case',
 	};
 }

@@ -19,15 +19,13 @@ interface ExportStatementModalProps {
 </script>
 
 <script lang="ts">
-import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import Download from '@lucide/svelte/icons/download';
 import {
 	fetchHostPostingsIn,
 	fetchHostReductionsIn,
 } from '#lib/api/settlement/host-earnings.ts';
 import { fetchHostWithdrawalsIn } from '#lib/api/settlement/host-withdrawals.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import IconButton from '#lib/components/ui/icon-button.svelte';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
 import { useModal } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
@@ -45,6 +43,9 @@ import {
 import { Path } from '#lib/routing/paths.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { resolve } from '$app/paths';
+import ChevronLeft from '~icons/keyline-icons/chevron-left-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import Download from '~icons/keyline-icons/download-two-tone';
 
 let { machineName }: ExportStatementModalProps = $props();
 
@@ -82,27 +83,28 @@ async function download(): Promise<void> {
 <ModalBody>
 	<div class="flex items-center justify-between gap-3">
 		<span id={monthLabelId} class="text-(--text-primary) text-sm">Month</span>
-		<fieldset aria-labelledby={monthLabelId} class="flex min-w-0 items-center">
-			<Chip
-				variant="secondary"
-				size="compact"
-				class="rounded-r-none border-r-0"
-				aria-label="Previous month"
-				leftIcon={ChevronLeft}
+		<fieldset
+			aria-labelledby={monthLabelId}
+			class="flex min-w-0 items-center gap-1"
+		>
+			<IconButton
+				variant="ghost"
+				size="md"
+				label="Previous month"
+				icon={ChevronLeft}
 				onclick={() => step(PREVIOUS_MONTH)}
 			/>
 			<span
-				class="flex h-8 min-w-24 items-center justify-center border-border border-y bg-surface-1 px-3 font-mono text-(--text-primary) text-sm tabular-nums"
+				class="min-w-20 text-center text-(--text-primary) text-sm tabular-nums"
 				aria-live="polite"
 			>
 				{statementMonthLabel(month)}
 			</span>
-			<Chip
-				variant="secondary"
-				size="compact"
-				class="rounded-l-none border-l-0"
-				aria-label="Next month"
-				leftIcon={ChevronRight}
+			<IconButton
+				variant="ghost"
+				size="md"
+				label="Next month"
+				icon={ChevronRight}
 				disabledReason={atLatest ? LATEST_MONTH_REASON : null}
 				onclick={() => step(NEXT_MONTH)}
 			/>

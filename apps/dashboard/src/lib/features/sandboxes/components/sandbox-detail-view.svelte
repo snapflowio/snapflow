@@ -16,7 +16,6 @@ const BACK_LABEL = 'Back to sandboxes';
 import type { Snippet } from 'svelte';
 import SectionError from '#lib/components/app/section-error.svelte';
 import QueryFeedbackState from '#lib/components/feedback/query-feedback-state.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import { useSidebarPane } from '#lib/components/page/sidebar-pane.svelte.ts';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import ResourceWorkspace from '#lib/components/resource/resource-workspace.svelte';
@@ -31,6 +30,7 @@ import {
 	SandboxDetailActions,
 	setSandboxDetailActions,
 } from '#lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
 
 let { sandboxId, children }: { sandboxId: string; children: Snippet } =
 	$props();
@@ -77,7 +77,7 @@ provideModalContext();
 	<ResourceWorkspace
 		breadcrumbs={[
 			...actions.parentCrumbs,
-			{ label: sandbox.name, tile: { icon: TerminalWindow } },
+			{ label: sandbox.name, tile: { icon: AppWindowTerminal } },
 		]}
 		title={sandbox.name}
 		query={detail.query}

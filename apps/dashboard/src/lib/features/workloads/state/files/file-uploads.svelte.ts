@@ -47,7 +47,7 @@ function confirmReplace(conflicts: readonly string[]): Promise<boolean> {
 			'. ',
 			{ text: 'Uploading replaces them.', error: true },
 		],
-		confirmLabel: 'Replace',
+		confirmLabel: 'Replace existing files',
 		tone: ConfirmTone.Danger,
 	});
 }

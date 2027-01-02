@@ -12,9 +12,11 @@ import {
 	type PaymentChannel,
 	type PaymentChannelCharge,
 } from '@snapflow/api-client';
+import type { BadgeVariant } from '#lib/components/ui/badge.svelte';
 import { PAYMENT_HOLD_COPY } from './billing-overview.ts';
 
 const CHARGES_CURRENT_LABEL = 'Up to date';
+const SHORT_ID_LENGTH = 8;
 
 export const CHARGE_KIND_LABELS = {
 	[ChargeKind.Compute]: 'Compute',
@@ -31,16 +33,22 @@ export function pendingChargesMicroUsd(channel: PaymentChannel): string {
 	return (pending > 0n ? pending : 0n).toString();
 }
 
-export function chargesStatus(channel: PaymentChannel): string {
-	return channel.voucherError
-		? PAYMENT_HOLD_COPY[channel.voucherError].title
-		: CHARGES_CURRENT_LABEL;
+export interface ChargesStatus {
+	label: string;
+	variant: BadgeVariant;
 }
 
-export function chargeLabel(charge: PaymentChannelCharge): string {
-	const resource = charge.volumeId ?? charge.sandboxId;
-	const kind = CHARGE_KIND_LABELS[charge.kind];
-	return resource ? `${kind} · ${resource}` : kind;
+export function chargesStatus(channel: PaymentChannel): ChargesStatus {
+	return channel.voucherError
+		? {
+				label: PAYMENT_HOLD_COPY[channel.voucherError].title,
+				variant: 'warning',
+			}
+		: { label: CHARGES_CURRENT_LABEL, variant: 'success' };
+}
+
+export function shortResourceId(id: string): string {
+	return id.slice(0, SHORT_ID_LENGTH);
 }
 
 export function chargeKey(charge: PaymentChannelCharge): string {

@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts">
-import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import { Collapsible } from 'bits-ui';
 import type { Snippet } from 'svelte';
 import { disclosureChevronClass } from '#lib/components/ui/chip/chip-chrome.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
 
 interface ListingFilterSectionProps {
 	title: string;

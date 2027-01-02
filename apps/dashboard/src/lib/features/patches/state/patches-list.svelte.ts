@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Pencil from '@lucide/svelte/icons/pencil';
 import type { ServicePatch } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -15,9 +14,10 @@ import {
 	servicePatchesQueryOptions,
 	updateServicePatchMutationOptions,
 } from '#lib/api/services/patches.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
 
 export class PatchesList {
 	readonly #detail: ServiceDetail;
@@ -64,13 +64,13 @@ export class PatchesList {
 		onDelete: (patch: ServicePatch) => void
 	): ResourceRowAction[] => [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: this.canWrite,
 			onSelect: () => onEdit(patch),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canWrite,

@@ -16,7 +16,6 @@ const MAIN_DIRECTION = -1;
 </script>
 
 <script lang="ts">
-import X from '@lucide/svelte/icons/x';
 import { cubicOut } from 'svelte/easing';
 import { prefersReducedMotion } from 'svelte/motion';
 import { fly } from 'svelte/transition';
@@ -24,6 +23,7 @@ import { MotionToken, motionDuration } from '#lib/components/ui/motion.ts';
 import { SIDEBAR_COLLAPSIBLE } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getDashboardNavigation } from '#lib/features/dashboard/state/dashboard-navigation.svelte.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
+import X from '~icons/keyline-icons/x-two-tone';
 import SidebarAction from './sidebar-action.svelte';
 import SidebarFind from './sidebar-find.svelte';
 import SidebarFooter from './sidebar-footer.svelte';
@@ -55,7 +55,7 @@ function slide(node: Element) {
 	class="flex h-full w-full min-w-0 flex-col overflow-hidden bg-bg"
 >
 	<div
-		class="flex min-h-14 shrink-0 items-center gap-0.5 px-3 md:mt-2.25 in-data-[collapsible=icon]:mb-1 in-data-[collapsible=icon]:flex-col in-data-[collapsible=icon]:pt-3.5"
+		class="flex min-h-14 shrink-0 items-center gap-0.5 px-3 md:mt-2 in-data-[collapsible=icon]:mb-1 in-data-[collapsible=icon]:flex-col in-data-[collapsible=icon]:pt-3.5"
 	>
 		<SidebarOrgSwitcher />
 		<div class="ml-auto flex shrink-0 items-center gap-0.5">

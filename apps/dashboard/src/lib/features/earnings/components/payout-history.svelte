@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import History from '@lucide/svelte/icons/history';
 import type {
 	HostEarningsSummary,
 	HostEarningsWithdrawal,
@@ -38,6 +37,7 @@ import {
 } from '#lib/features/earnings/lib/earnings-status.ts';
 import type { PayoutHistory } from '#lib/features/earnings/state/payout-history.svelte.ts';
 import { countLabel, formatDate } from '#lib/utils/format.ts';
+import History from '~icons/keyline-icons/history-two-tone';
 
 interface PayoutHistoryProps {
 	history: PayoutHistory;

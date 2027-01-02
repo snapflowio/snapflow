@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts" module>
-import FileText from '@lucide/svelte/icons/file-text';
-import HardDrive from '@lucide/svelte/icons/hard-drive';
 import {
 	type CreateServiceMount,
 	type ServiceMount,
 	ServiceMountType,
 } from '@snapflow/api-client';
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
+import HardDrive from '~icons/keyline-icons/hard-drive-two-tone';
 
 interface ServiceMountModalProps {
 	detail: ServiceDetail;
@@ -243,16 +243,21 @@ function choose(value: ServiceMountType): void {
 		{:else if mount}
 			<ModalFooter>
 				{#snippet primary()}
-					<form.SubmitButton>Update</form.SubmitButton>
+					<form.SubmitButton>Update mount</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{:else}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={submitting.current}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
-					<form.SubmitButton>Create</form.SubmitButton>
+					<form.SubmitButton>Add mount</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{/if}

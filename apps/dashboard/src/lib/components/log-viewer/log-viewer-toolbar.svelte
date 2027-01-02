@@ -26,16 +26,6 @@ const LEVEL_LABEL: Readonly<Record<LogLevel, string>> = {
 </script>
 
 <script lang="ts">
-import ArrowDownToLine from '@lucide/svelte/icons/arrow-down-to-line';
-import ArrowUpToLine from '@lucide/svelte/icons/arrow-up-to-line';
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
-import Download from '@lucide/svelte/icons/download';
-import Ellipsis from '@lucide/svelte/icons/ellipsis';
-import Pause from '@lucide/svelte/icons/pause';
-import Play from '@lucide/svelte/icons/play';
-import Search from '@lucide/svelte/icons/search';
-import WrapText from '@lucide/svelte/icons/wrap-text';
 import { Debounced, watch } from 'runed';
 import type { Snippet } from 'svelte';
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
@@ -52,6 +42,16 @@ import IconButton, {
 } from '#lib/components/ui/icon-button.svelte';
 import { SEARCH_DEBOUNCE_MILLISECONDS } from '#lib/routing/search-params.svelte.ts';
 import { formatCount } from '#lib/utils/format.ts';
+import ArrowDownToLine from '~icons/keyline-icons/arrow-down-to-line-two-tone';
+import ArrowUpToLine from '~icons/keyline-icons/arrow-up-to-line-two-tone';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Download from '~icons/keyline-icons/download-two-tone';
+import MoreHorizontal from '~icons/keyline-icons/more-horizontal-two-tone';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import Search from '~icons/keyline-icons/search-two-tone';
+import TextWrap from '~icons/keyline-icons/text-wrap-two-tone';
 import { LOG_LEVELS, type LogLevel } from './log-line.ts';
 
 interface LogViewerToolbarProps {
@@ -163,7 +163,7 @@ watch(
 			<IconButton
 				size="md"
 				label={wrapLabel}
-				icon={WrapText}
+				icon={TextWrap}
 				onclick={onToggleWrap}
 			/>
 			<IconButton
@@ -203,7 +203,7 @@ watch(
 							data-icon-button=""
 							class={moreTriggerClass}
 						>
-							<Ellipsis class="size-4 shrink-0" />
+							<MoreHorizontal class="size-4 shrink-0" />
 						</button>
 					{/snippet}
 				</DropdownMenuTrigger>
@@ -230,7 +230,7 @@ watch(
 						<span class={MENU_LABEL_CLASS}>{copyLabel}</span>
 					</DropdownMenuItem>
 					<DropdownMenuItem onSelect={onToggleWrap}>
-						<WrapText />
+						<TextWrap />
 						<span class={MENU_LABEL_CLASS}>{wrapLabel}</span>
 					</DropdownMenuItem>
 				</DropdownMenuContent>

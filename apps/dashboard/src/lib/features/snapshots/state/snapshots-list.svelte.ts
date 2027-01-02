@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Plus from '@lucide/svelte/icons/plus';
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import Square from '@lucide/svelte/icons/square';
 import {
 	type CreateSnapshot,
 	type Snapshot,
@@ -34,9 +30,6 @@ import {
 	type SnapshotStateAction,
 	snapshotStateMutationOptions,
 } from '#lib/api/snapshots.ts';
-import Play from '#lib/components/icons/play.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-action-bar.svelte';
 import { ClientPagination } from '#lib/components/resource/resource-client-pagination.svelte.ts';
 import {
@@ -81,9 +74,16 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { pluralize, sentenceCase } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 
 const SNAPSHOT_SANDBOX_PARAMS = { create: 'true' } as const;
-const SHEET = { size: ModalSize.Sheet } as const;
+const CREATE_OPTIONS = { size: ModalSize.Lg } as const;
 
 export class SnapshotsList {
 	readonly #permission = getOrganizationPermission();
@@ -230,7 +230,7 @@ export class SnapshotsList {
 					{
 						id: 'delete',
 						label: 'Delete',
-						icon: Trash,
+						icon: Bin2,
 						destructive: true,
 						disabled: this.selection.selected.length === 0,
 						onSelect: () => void this.confirmBulkDelete(),
@@ -249,7 +249,7 @@ export class SnapshotsList {
 		void modals.open(
 			CreateSnapshotModal,
 			{ limits, usage: this.usageQuery.data, onCreate: this.#create },
-			SHEET
+			CREATE_OPTIONS
 		);
 	};
 
@@ -294,7 +294,7 @@ export class SnapshotsList {
 
 	quickActions = (snapshot: Snapshot): ResourceRowAction[] => [
 		{
-			icon: TerminalWindow,
+			icon: AppWindowTerminal,
 			label: 'New sandbox from snapshot',
 			visible: this.canCreateSandbox && snapshot.state === SnapshotState.Active,
 			onSelect: () => this.startSandbox(snapshot),
@@ -352,7 +352,7 @@ export class SnapshotsList {
 			visible: this.canWrite && snapshot.state === SnapshotState.Active,
 		},
 		{
-			icon: ScrollText,
+			icon: Scroll,
 			label: 'Build logs',
 			onSelect: () => void this.openBuildLogs(snapshot),
 			visible: Boolean(snapshot.buildInfo),
@@ -363,7 +363,7 @@ export class SnapshotsList {
 			onSelect: () => void copyWithToast(snapshot.id, 'snapshot ID'),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			onSelect: () => void this.confirmDelete(snapshot),
 			separated: true,

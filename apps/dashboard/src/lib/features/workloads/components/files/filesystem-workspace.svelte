@@ -207,7 +207,7 @@ const deleteNode = async () => {
 				? { text: 'Everything inside it will be deleted too.', error: true }
 				: { text: 'This cannot be undone.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: node.isDir ? 'Delete folder' : 'Delete file',
 		tone: ConfirmTone.Danger,
 		action: () => deleteMutation.mutateAsync(node),
 	});

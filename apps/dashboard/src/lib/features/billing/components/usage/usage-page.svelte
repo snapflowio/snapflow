@@ -27,14 +27,14 @@ interface UsagePageProps {
 </script>
 
 <script lang="ts">
-import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import { EMPTY_CELL_PLACEHOLDER } from '#lib/components/resource/table/resource-table.ts';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import UsageExport from '#lib/features/billing/components/usage-export.svelte';
 import UsagePeriodPicker from '#lib/features/billing/components/usage-period-picker.svelte';
 import { BILLING_USAGE_PERIOD_OPTIONS } from '#lib/features/billing/lib/usage/billing-usage-period.ts';
+import ChevronLeft from '~icons/keyline-icons/chevron-left-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 let { title, selection, query, empty, children }: UsagePageProps = $props();
 

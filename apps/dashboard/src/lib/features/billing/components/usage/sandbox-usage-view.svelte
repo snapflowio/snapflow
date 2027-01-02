@@ -19,9 +19,7 @@ const SHARE_COLUMN_WIDTH = 152;
 </script>
 
 <script lang="ts">
-import Gauge from '@lucide/svelte/icons/gauge';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
 import { resourceNameCell } from '#lib/components/resource/table/resource-cells.ts';
 import ResourceDataTable from '#lib/components/resource/table/resource-data-table.svelte';
@@ -34,6 +32,8 @@ import {
 import { SandboxUsageList } from '#lib/features/billing/state/sandbox-usage-list.svelte.ts';
 import { UsageSelection } from '#lib/features/billing/state/usage-selection.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
 import SandboxUsageChargesView from './sandbox-usage-charges-view.svelte';
 import UsagePage from './usage-page.svelte';
 import UsageShare from './usage-share.svelte';
@@ -62,7 +62,7 @@ const columns = [
 		cell: ({ row }) =>
 			resourceNameCell({
 				name: sandboxUsageTitle(row.original),
-				tile: { icon: TerminalWindow },
+				tile: { icon: AppWindowTerminal },
 				secondary: sublabel(row.original),
 			}),
 	}),

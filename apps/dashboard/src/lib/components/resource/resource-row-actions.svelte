@@ -29,13 +29,13 @@ const SINGLE_CLICK = 1;
 </script>
 
 <script lang="ts">
-import MoreHorizontal from '@lucide/svelte/icons/ellipsis';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import IconButton, {
 	iconButtonVariants,
 } from '#lib/components/ui/icon-button.svelte';
+import MoreHorizontal from '~icons/keyline-icons/more-horizontal-two-tone';
 import ResourceRowActionItems from './resource-row-action-items.svelte';
 
 let {

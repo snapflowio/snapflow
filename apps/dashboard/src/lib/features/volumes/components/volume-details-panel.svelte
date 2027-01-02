@@ -48,7 +48,6 @@ const BACKUP_STATUS: Record<
 </script>
 
 <script lang="ts">
-import MoreHorizontal from '@lucide/svelte/icons/ellipsis';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -74,6 +73,7 @@ import {
 	PAUSING_BACKUP_TITLE,
 } from '#lib/features/volumes/lib/volume-backup.ts';
 import { volumeSizeLabel } from '#lib/features/volumes/lib/volume-size.ts';
+import MoreHorizontal from '~icons/keyline-icons/more-horizontal-two-tone';
 
 let {
 	volume,

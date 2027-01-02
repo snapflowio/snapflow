@@ -20,22 +20,16 @@ interface AttentionRowProps {
 <script lang="ts">
 import PageBannerCountdown from '#lib/components/page-banner/page-banner-countdown.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import { NOTICE_TONE_STYLES } from '#lib/components/ui/notice-tone.ts';
+import ToneTile from '#lib/components/ui/tone-tile.svelte';
 import { AttentionSeverity } from '#lib/features/home/lib/attention-item.ts';
-import { cn } from '#lib/utils/utils.ts';
 
 let { item }: AttentionRowProps = $props();
-
-const toneStyle = $derived(NOTICE_TONE_STYLES[item.tone]);
 </script>
 
-<li class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 py-4">
-	<toneStyle.icon
-		aria-hidden="true"
-		class={cn('size-4 shrink-0', toneStyle.iconColor)}
-	/>
+<li class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+	<ToneTile tone={item.tone} />
 	<div class="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
-		<p class="card-title">{item.title}</p>
+		<p class="font-medium text-(--text-primary) text-sm">{item.title}</p>
 		{#if item.countdown || item.description}
 			<p class="text-pretty text-(--text-muted) text-sm">
 				{#if item.countdown}

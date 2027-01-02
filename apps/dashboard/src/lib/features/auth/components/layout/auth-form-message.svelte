@@ -25,11 +25,11 @@ let { type, id, align = 'left', children }: AuthFormMessageProps = $props();
 	{id}
 	role={type === 'error' ? 'alert' : 'status'}
 	class={cn(
-		'rounded-lg p-4 text-sm',
+		'rounded-xl p-4 text-sm',
 		align === 'center' && 'text-center',
 		type === 'error'
 			? 'bg-(--badge-error-bg) text-(--text-error)'
-			: 'bg-surface-3 text-(--text-primary)'
+			: 'bg-surface-active text-(--text-primary)'
 	)}
 >
 	<p>{@render children()}</p>

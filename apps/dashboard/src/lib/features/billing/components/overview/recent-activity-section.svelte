@@ -13,7 +13,6 @@ const RECENT_ACTIVITY_TITLE = 'Recent activity';
 </script>
 
 <script lang="ts">
-import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import { SettlementParty } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { recentEscrowEventsQueryOptions } from '#lib/api/settlement/escrow.ts';
@@ -35,6 +34,7 @@ import {
 } from '#lib/features/billing/lib/escrow/escrow-event.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { resolve } from '$app/paths';
+import ArrowLeftRight from '~icons/keyline-icons/arrow-left-right-two-tone';
 
 const events = createQuery(() =>
 	recentEscrowEventsQueryOptions({

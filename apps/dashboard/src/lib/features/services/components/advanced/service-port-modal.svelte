@@ -133,7 +133,9 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton>{port ? 'Update' : 'Create'}</form.SubmitButton>
+				<form.SubmitButton
+					>{port ? 'Update port' : 'Add port'}</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

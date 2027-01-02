@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import CircleX from '@lucide/svelte/icons/circle-x';
 import {
 	AbuseAppealDecision,
 	type AbuseAppealRecord,
@@ -23,6 +21,8 @@ import * as z from 'zod';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import type { ConfirmCopy } from '#lib/components/ui/modal/confirm.ts';
 import { abuseCaseOwner } from '#lib/features/admin/lib/lists/abuse-cases-list.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import CircleX from '~icons/keyline-icons/circle-x-two-tone';
 
 export const ABUSE_APPEAL_DECISIONS = Object.values(AbuseAppealDecision);
 
@@ -60,13 +60,13 @@ const PROPOSAL_REVIEW_COPY = {
 		lead: 'Suspend the organization of ',
 		effect:
 			'Every workload of the organization stops and its members lose access.',
-		confirmLabel: 'Suspend',
+		confirmLabel: 'Suspend organization',
 	},
 	[AbuseProposalDecision.Rejected]: {
 		title: 'Reject suspension',
 		lead: 'Keep the organization of ',
 		effect: 'The workload stays stopped until its organization releases it.',
-		confirmLabel: 'Reject',
+		confirmLabel: 'Reject suspension',
 	},
 } as const satisfies Record<
 	AbuseProposalDecision,

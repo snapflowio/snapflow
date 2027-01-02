@@ -10,17 +10,13 @@
 <script lang="ts" module>
 const RATE_INFO =
 	'A sandbox pays your rates for the vCPUs, memory, GPUs and disk it uses, per second while it runs. Its disk keeps paying while it stays on your machine.';
-const WHOLE_MACHINE_INFO =
-	'What Snapflow pays you for one sandbox using the whole machine. New rates apply to new sandboxes; running ones keep their price until the repricing notice ends.';
 </script>
 
 <script lang="ts">
 import SectionCard from '#lib/components/detail/section-card.svelte';
-import EmptyCell from '#lib/components/resource/table/empty-cell.svelte';
+import { FIELD_WIDTH_CLASS } from '#lib/components/form/field-layout.ts';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
-import Stat from '#lib/components/stat/stat.svelte';
 import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
-import Money from '#lib/components/ui/money.svelte';
 import {
 	CUSTOM_SPEC_FIELDS,
 	customSpecError,
@@ -53,8 +49,8 @@ const interruptibleError = $derived(
 
 <SectionCard title="Machine">
 	<SettingsRow
-		label="Machine"
-		description="Start from one of your machines, or describe one."
+		label="Start from"
+		description="One of your machines, or a custom spec."
 		layout="split"
 	>
 		{#snippet control(id, describedBy)}
@@ -74,11 +70,11 @@ const interruptibleError = $derived(
 		{#each CUSTOM_SPEC_FIELDS as specField (specField.key)}
 			<SettingsRow
 				label={specField.label}
-				layout="split"
 				error={customSpecError(calculator.customSpec, specField.key)}
 			>
 				{#snippet control(id, describedBy)}
 					<RateInput
+						class={FIELD_WIDTH_CLASS.short}
 						{id}
 						aria-describedby={describedBy}
 						prefix=""
@@ -101,11 +97,11 @@ const interruptibleError = $derived(
 			description={market
 				? marketRateHint(market, rateField.key, rateField.unit)
 				: undefined}
-			layout="split"
 			error={rateInputError(calculator.rates[rateField.key])}
 		>
 			{#snippet control(id, describedBy)}
 				<RateInput
+					class={FIELD_WIDTH_CLASS.medium}
 					{id}
 					aria-describedby={describedBy}
 					suffix={`/${rateField.unit}`}
@@ -119,11 +115,11 @@ const interruptibleError = $derived(
 		label="Interruptible share"
 		description="Share of your compute rates interruptible sandboxes pay."
 		info="On-demand sandboxes stop interruptible ones when they need the machine."
-		layout="split"
 		error={interruptibleError}
 	>
 		{#snippet control(id, describedBy)}
 			<RateInput
+				class={FIELD_WIDTH_CLASS.medium}
 				{id}
 				aria-describedby={describedBy}
 				prefix=""
@@ -133,17 +129,5 @@ const interruptibleError = $derived(
 				bind:value={calculator.interruptiblePercent}
 			/>
 		{/snippet}
-	</SettingsRow>
-	<SettingsRow label="Whole machine" info={WHOLE_MACHINE_INFO} layout="stacked">
-		<Stat size="lg" label="Snapflow pays you / hour">
-			{#if calculator.wholeMachineHourMicroUsd === null}
-				<EmptyCell />
-			{:else}
-				<Money
-					microUsd={calculator.wholeMachineHourMicroUsd.toString()}
-					precise
-				/>
-			{/if}
-		</Stat>
 	</SettingsRow>
 </SectionCard>

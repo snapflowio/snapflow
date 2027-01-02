@@ -25,10 +25,10 @@ interface SettlementLogEmptyProps {
 </script>
 
 <script lang="ts">
-import SearchX from '@lucide/svelte/icons/search-x';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import SearchX from '~icons/keyline-icons/search-x-two-tone';
 
 let {
 	message,

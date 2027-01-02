@@ -8,13 +8,13 @@
 -->
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
-import Wallet from '@lucide/svelte/icons/wallet';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { supportsPasskeys } from '#lib/features/auth/lib/sign-in/passkey-support.ts';
 import AskBillingManager from '#lib/features/billing/components/ask-billing-manager.svelte';
 import type { TeamWalletState } from '#lib/features/wallet/state/team-wallet.svelte.ts';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 
 interface CreateWalletStateProps {
 	wallet: TeamWalletState;

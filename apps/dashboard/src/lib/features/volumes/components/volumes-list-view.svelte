@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Database from '@lucide/svelte/icons/database';
 import ResourceFilterPanel from '#lib/components/resource/filter/resource-filter-panel.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
@@ -22,6 +21,7 @@ import {
 } from '#lib/features/volumes/lib/volumes-list.ts';
 import { VolumesList } from '#lib/features/volumes/state/volumes-list.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Database from '~icons/keyline-icons/database-two-tone';
 
 const list = new VolumesList();
 const create = $derived<ResourceCreateAction>({
@@ -51,7 +51,6 @@ const create = $derived<ResourceCreateAction>({
 		icon={Database}
 		message="No volumes yet"
 		description="Volumes keep data that outlives a sandbox."
-		{create}
 		search={list.search.value}
 		filterCount={list.narrowingTags.length}
 		filters={list.narrowingTags}

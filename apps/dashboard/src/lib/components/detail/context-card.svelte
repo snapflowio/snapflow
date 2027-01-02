@@ -9,9 +9,9 @@
 
 <script lang="ts" module>
 export const CONTEXT_CARD_CLASS =
-	'flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface-1 p-6';
+	'flex min-w-0 flex-col gap-3 surface-card p-5';
 const STACKED_KEY_VALUE_CLASS =
-	'[&_[data-kv-row]]:md:flex-col [&_[data-kv-row]]:md:items-stretch [&_[data-kv-row]]:md:gap-0.5 [&_[data-kv-label]]:md:basis-auto [&_[data-kv-value]]:md:justify-start [&_[data-kv-value]]:md:px-0 [&_[data-kv-value]]:md:text-left';
+	'[&_[data-kv-row]]:flex-col [&_[data-kv-row]]:items-stretch [&_[data-kv-row]]:gap-0.5 [&_[data-kv-label]]:max-w-none [&_[data-kv-value]]:justify-start [&_[data-kv-value]]:text-left';
 </script>
 
 <script lang="ts">

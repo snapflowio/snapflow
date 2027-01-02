@@ -18,12 +18,12 @@ interface ProjectCardProps {
 </script>
 
 <script lang="ts">
-import Folder from '#lib/components/icons/folder.svelte';
 import ResourceCard from '#lib/components/resource/resource-card.svelte';
 import { projectHref } from '#lib/features/environments/lib/environment-routes.ts';
 import { workloadCountsLabel } from '#lib/features/environments/lib/workload-counts.ts';
 import TagBadge from '#lib/features/tags/components/tag-badge.svelte';
 import { pluralize } from '#lib/utils/text.ts';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 let { project, actions }: ProjectCardProps = $props();
 </script>

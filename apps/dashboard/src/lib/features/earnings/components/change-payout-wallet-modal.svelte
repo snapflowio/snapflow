@@ -99,7 +99,9 @@ function switchNetwork(): void {
 {/snippet}
 
 {#snippet backAction()}
-	<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={modal.pending} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader step={stepCaption}>{title}</ModalHeader>

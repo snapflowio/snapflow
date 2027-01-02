@@ -8,22 +8,19 @@
 -->
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import { watch } from 'runed';
 import { tick } from 'svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import type { FieldContent } from './field-content.svelte';
 import FieldContentView from './field-content.svelte';
 import FieldError from './field-error.svelte';
 import { firstFieldError } from './field-errors.ts';
-import {
-	FIELD_HINT_CLASS,
-	fieldClass,
-	fieldLabelClass,
-} from './field-layout.ts';
+import { FIELD_HINT_CLASS, fieldClass } from './field-layout.ts';
+import FieldMessage from './field-message.svelte';
 import { useFieldContext } from './form-context.ts';
 import {
 	emptyRow,
@@ -156,7 +153,7 @@ const wrapperClass = fieldClass();
 	<div class="flex items-center justify-between gap-3">
 		<span
 			id={labelId}
-			class={['font-medium text-sm leading-none', fieldLabelClass(hasError)]}
+			class="font-medium text-(--text-primary) text-sm leading-none"
 			>{label}</span
 		>
 		<Chip
@@ -205,7 +202,7 @@ const wrapperClass = fieldClass();
 					{disabled}
 					onclick={() => removeRow(row.id, index)}
 				>
-					<Trash class="size-3.5" />
+					<Bin2 class="size-3.5" />
 				</IconButton>
 			</div>
 		{/each}
@@ -236,9 +233,7 @@ const wrapperClass = fieldClass();
 		{/if}
 	</p>
 	{#if fileError}
-		<p role="alert" class="font-medium text-(--text-error) text-sm">
-			{fileError}
-		</p>
+		<FieldMessage message={fileError} />
 	{/if}
 	<FieldError id={errorId} errors={field.state.meta.errors} />
 </fieldset>

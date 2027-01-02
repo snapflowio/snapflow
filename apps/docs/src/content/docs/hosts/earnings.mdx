@@ -43,7 +43,7 @@ The **Earnings** page shows where money stands:
 | Status | Meaning |
 |---|---|
 | **Unpaid** | Earned by your machines, paid or signed for by the customer, and not posted yet. Snapflow posts it once the customer payment behind it is collected. |
-| **Not signed by customers yet** | Earned by your machines, but the customer has not signed for it or funded it yet. It moves to **Unpaid** when the customer signs for it or adds funds. Snapflow writes it off, and does not pay it, when the customer has done neither for the number of days the **Earnings** page shows, or at once when the customer's account is closed or blocked by law. |
+| **Not signed yet** | Earned by your machines, but the customer has not signed for it or funded it yet. It moves to **Unpaid** when the customer signs for it or adds funds. Snapflow writes it off, and does not pay it, when the customer has done neither for the number of days the **Earnings** page shows, or at once when the customer's account is closed or blocked by law. |
 | **Posting** | On its way to the payouts contract |
 | **Locked** | Posted and inside the earnings lock. It becomes withdrawable on its own. |
 | **Withdrawable** | Past the lock. Paid to your payout wallet automatically every day once it reaches the payout minimum. |
@@ -94,7 +94,7 @@ A machine does not follow a new wallet from the dashboard on its own. You accept
 
 <Steps>
 
-1. On the **Earnings** page, select **Change wallet** under **Payout wallet**.
+1. On the **Earnings** page, select **Change wallet** next to **Payout wallet**.
 2. Connect the new wallet, select **Continue**, check the **From** and **To** addresses and select **Change payout wallet**.
 3. On each machine, run `sudo snapflow payout accept` with the new address in place of the placeholder. It needs `sudo` because it changes the service's protected state. It asks you to confirm.
 
@@ -122,9 +122,9 @@ Without a payout wallet, listed machines stop taking rentals.
 
 <Steps>
 
-1. On the **Earnings** page, select **Change wallet** under **Payout wallet**.
+1. On the **Earnings** page, select **Change wallet** next to **Payout wallet**.
 2. Select **Unlink wallet**.
-3. Select **Unlink** to confirm, or **Keep wallet** to stop.
+3. Select **Unlink payout wallet** to confirm, or **Keep wallet** to stop.
 
 </Steps>
 
@@ -133,7 +133,7 @@ Without a payout wallet, listed machines stop taking rentals.
 <Methods>
 <Method slot="dashboard">
 
-In the dashboard sidebar, under **Host**, select **Earnings**. The top of the page shows **Unpaid**, **Not signed by customers yet**, **Locked** with the time the next earnings become withdrawable, **Withdrawable**, **Paid out this year** and your **Payout wallet**. **Blocked by law** shows only when the law requires Snapflow to block earnings.
+In the dashboard sidebar, under **Host**, select **Earnings**. The top of the page shows **Not signed yet**, **Unpaid**, **Locked** with the time the next earnings become withdrawable, **Withdrawable**, **Paid out this year** and your **Payout wallet**. **Blocked by law** shows only when the law requires Snapflow to block earnings.
 
 Under **History**, the tables list each posting, reduction and withdrawal. Select a row for its details.
 

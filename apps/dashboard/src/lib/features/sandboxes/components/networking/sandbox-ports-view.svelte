@@ -18,8 +18,6 @@ const PUBLIC_LABEL = 'Public';
 </script>
 
 <script lang="ts">
-import EthernetPort from '@lucide/svelte/icons/ethernet-port';
-import SquareArrowUpRight from '@lucide/svelte/icons/square-arrow-up-right';
 import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { renderComponent } from '@tanstack/svelte-table';
@@ -48,6 +46,8 @@ import {
 import { SandboxPage } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { SandboxPorts } from '#lib/features/sandboxes/state/sandbox-ports.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import EthernetPort from '~icons/keyline-icons/ethernet-port-two-tone';
+import SquareArrowUpRight from '~icons/keyline-icons/square-arrow-up-right-two-tone';
 import SandboxPortStateBadge from './sandbox-port-state-badge.svelte';
 
 const ports = new SandboxPorts();

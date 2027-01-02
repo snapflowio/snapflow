@@ -56,7 +56,7 @@ Every new project starts with one environment named `production`. You cannot ren
 
 1. In the dashboard, open **Projects** and select **New project**.
 2. Enter a **Name**. Optional: enter a **Description (optional)** and choose **Tags**.
-3. Select **Create**. The dashboard opens the `production` environment of the new project.
+3. Select **Create project**. The dashboard opens the `production` environment of the new project.
 
 </Steps>
 
@@ -82,7 +82,7 @@ An environment name must be unique in its project. A new environment starts empt
 1. In the dashboard, open **Projects** and select the project.
 2. Select **New environment**.
 3. Enter a **Name**, such as `staging`. Optional: enter a **Description (optional)**.
-4. Select **Create**.
+4. Select **Create environment**.
 
 </Steps>
 
@@ -104,8 +104,8 @@ Call `environments.create()` on the project, as in the sample above. `environmen
 <Steps>
 
 1. In the dashboard, open **Projects** and select the project.
-2. To rename the project, select **Project settings** next to its name. Change the **Name** or the **Description (optional)** and select **Update**.
-3. To rename an environment, open the menu of its card and select **Edit**. Change the **Name** and select **Update**.
+2. To rename the project, select **Project settings** next to its name. Change the **Name** or the **Description (optional)** and select **Update project**.
+3. To rename an environment, open the menu of its card and select **Edit**. Change the **Name** and select **Update environment**.
 
 </Steps>
 
@@ -133,7 +133,7 @@ Duplicating an environment creates a new environment in the same project. It cop
 1. In the dashboard, open **Projects** and select the project.
 2. Open the menu of the environment's card and select **Duplicate**.
 3. Change the **Name** if you want another one than the suggested name.
-4. Select **Duplicate**. The dashboard opens the new environment.
+4. Select **Duplicate environment**. The dashboard opens the new environment.
 
 </Steps>
 
@@ -165,7 +165,7 @@ Each copy keeps the service's settings, variables, ports, file and volume mounts
 3. For a new project, enter a **Name** and, optionally, a **Description (optional)**. For an existing environment, choose the **Project** and the **Environment**.
 4. If the project has several environments, choose the **Environment to copy**.
 5. Under **Services to duplicate**, select the services to copy.
-6. Select **Duplicate**.
+6. Select **Duplicate project**.
 
 </Steps>
 
@@ -201,7 +201,7 @@ An export saves a project to an encrypted `.snapflow` file. You can import the f
 1. In the dashboard, open **Projects**. Open the menu of the project and select **Export**. On the project's page, the **Export** button does the same.
 2. Under **Services to export**, select the services and select **Next**.
 3. Enter a **Passphrase** of at least 12 characters, or select **Generate**. Enter it again in **Confirm passphrase**.
-4. Select **Export**. Your browser downloads the file.
+4. Select **Export project**. Your browser downloads the file.
 
 </Steps>
 
@@ -262,8 +262,8 @@ A tag is a colored label that you put on projects and services, so you can filte
 <Steps>
 
 1. In the dashboard, open the organization menu at the top of the sidebar and select **Organization settings**.
-2. Select **Tags**, then **Create tag**. Enter a **Name**, pick a **Color** and select **Create**.
-3. To tag a project, open **Projects**, open the menu of the project and select **Update**. Choose the **Tags** and select **Update**.
+2. Select **Tags**, then **Create tag**. Enter a **Name**, pick a **Color** and select **Create tag**.
+3. To tag a project, open **Projects**, open the menu of the project and select **Update**. Choose the **Tags** and select **Update project**.
 4. To tag a service, open the service and select **General** in its side menu. In **Service details**, choose the **Tags** and select **Save**.
 
 </Steps>
@@ -290,8 +290,8 @@ You cannot delete a project or an environment that still holds services or sandb
 <Steps>
 
 1. In the dashboard, open **Projects**.
-2. To delete an environment, select the project, open the menu of the environment's card and select **Delete**. Select **Delete** again to confirm.
-3. To delete a project, open the menu of the project in the **Projects** list and select **Delete**. Select **Delete** again to confirm.
+2. To delete an environment, select the project, open the menu of the environment's card and select **Delete**. Select **Delete environment** to confirm.
+3. To delete a project, open the menu of the project in the **Projects** list and select **Delete**. Select **Delete project** to confirm.
 
 </Steps>
 

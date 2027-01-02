@@ -19,8 +19,6 @@ function preventActivation(event: Event): void {
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Info from '@lucide/svelte/icons/info';
 import {
 	type DropdownMenuItemProps,
 	DropdownMenu as DropdownMenuPrimitive,
@@ -29,6 +27,8 @@ import {
 import Kbd from '#lib/components/ui/kbd.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Info from '~icons/keyline-icons/info-two-tone';
 import {
 	MENU_ROW_BASE_CLASS,
 	MENU_ROW_HIGHLIGHT_CLASS,

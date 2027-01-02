@@ -94,6 +94,6 @@ export function deleteScheduleCopy(name: string): ConfirmCopy {
 			'? ',
 			{ text: 'Its run history is deleted too.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete schedule',
 	};
 }

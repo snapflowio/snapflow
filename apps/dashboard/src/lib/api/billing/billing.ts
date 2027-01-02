@@ -11,7 +11,6 @@ import {
 	getBillingBudgetOptions,
 	getBillingBudgetQueryKey,
 	getBillingConfigOptions,
-	getBillingMonthlySpendOptions,
 	getBillingOverviewOptions,
 	getBillingOverviewQueryKey,
 	updateBillingBudgetMutation,
@@ -25,10 +24,6 @@ export function billingOverviewQueryOptions() {
 		...getBillingOverviewOptions(),
 		refetchInterval: OVERVIEW_REFRESH_INTERVAL_MILLISECONDS,
 	});
-}
-
-export function monthlySpendQueryOptions(months: number) {
-	return getBillingMonthlySpendOptions({ query: { months } });
 }
 
 export function billingBudgetQueryOptions() {

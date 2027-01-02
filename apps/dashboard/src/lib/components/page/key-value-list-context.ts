@@ -11,7 +11,6 @@ import { Context } from 'runed';
 
 export interface KeyValueListScope {
 	readonly framed: boolean;
-	readonly review: boolean;
 }
 
 const keyValueListContext = new Context<KeyValueListScope>('KeyValueList');

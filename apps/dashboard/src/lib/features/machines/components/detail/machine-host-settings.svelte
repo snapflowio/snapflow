@@ -9,6 +9,7 @@
 
 <script lang="ts">
 import SectionCard from '#lib/components/detail/section-card.svelte';
+import { FIELD_WIDTH_CLASS } from '#lib/components/form/field-layout.ts';
 import {
 	type HeaderAction,
 	saveDiscardActions,
@@ -142,11 +143,11 @@ useUnsavedChanges(() => ({ dirty, discard }));
 				<SettingsRow
 					label="Duration"
 					description="How long the window stays open."
-					layout="split"
 					error={editor.errors.windowDuration}
 				>
 					{#snippet control(id, describedBy)}
 						<ChipInput
+							class={FIELD_WIDTH_CLASS.short}
 							{id}
 							aria-describedby={describedBy}
 							inputmode="numeric"
@@ -172,13 +173,10 @@ useUnsavedChanges(() => ({ dirty, discard }));
 				{#snippet unitSuffix()}
 					<ChipInputSuffix>{offer.unit}</ChipInputSuffix>
 				{/snippet}
-				<SettingsRow
-					label={offer.label}
-					layout="split"
-					error={editor.errors[offer.key]}
-				>
+				<SettingsRow label={offer.label} error={editor.errors[offer.key]}>
 					{#snippet control(id, describedBy)}
 						<ChipInput
+							class={FIELD_WIDTH_CLASS.short}
 							{id}
 							aria-describedby={describedBy}
 							inputmode="numeric"
@@ -204,11 +202,11 @@ useUnsavedChanges(() => ({ dirty, discard }));
 				label="Unpaid earnings limit"
 				description="The most Snapflow may owe this machine before it pauses work until Snapflow posts its earnings."
 				info={`Empty uses the default, ${DEFAULT_UNPOSTED_LIMIT_LABEL}.`}
-				layout="split"
 				error={editor.errors.unpaidLimit}
 			>
 				{#snippet control(id, describedBy)}
 					<ChipInput
+						class={FIELD_WIDTH_CLASS.medium}
 						{id}
 						aria-describedby={describedBy}
 						inputmode="decimal"

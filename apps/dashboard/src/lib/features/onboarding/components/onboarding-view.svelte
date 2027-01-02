@@ -99,7 +99,7 @@ function ringAt(index: number): StepperRing {
 	<main
 		id={MAIN_CONTENT_ID}
 		tabindex="-1"
-		class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface-1 outline-none md:rounded-2xl md:border md:border-(--border-subtle) md:shadow-xs"
+		class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-page outline-none md:rounded-2xl md:border md:border-(--border-subtle) md:shadow-xs"
 	>
 		<div class="flex min-h-0 flex-1 overflow-y-auto">
 			<div class="m-auto w-full max-w-6xl px-4 py-8 md:px-8">

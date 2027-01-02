@@ -12,7 +12,6 @@ const LABEL = 'Balance';
 </script>
 
 <script lang="ts">
-import Wallet from '@lucide/svelte/icons/wallet';
 import { FundingDialog } from '@snapflow/schemas/billing/constants/funding-dialog.constants';
 import Money from '#lib/components/ui/money.svelte';
 import { fundingDialogHref } from '#lib/features/billing/lib/funding/funding-dialog-link.ts';
@@ -25,6 +24,7 @@ import {
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 import SidebarTooltip from './sidebar-tooltip.svelte';
 
 interface SidebarBalanceProps {
@@ -54,7 +54,7 @@ let { availableMicroUsd, canAddFunds }: SidebarBalanceProps = $props();
 	{#if canAddFunds}
 		<a
 			href={fundingDialogHref(FundingDialog.Deposit)}
-			class="absolute inset-y-1 right-1 flex items-center rounded-md bg-surface-5 px-2 font-medium text-(--text-primary) text-xs outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring-inset in-data-[collapsible=icon]:hidden hover-hover:bg-surface-6"
+			class="absolute inset-y-1 right-1 flex items-center rounded-md bg-(--control) px-2 raised-control font-medium text-(--text-primary) text-xs outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring-inset in-data-[collapsible=icon]:hidden hover-hover:bg-(--control-hover)"
 		>
 			Add funds
 		</a>

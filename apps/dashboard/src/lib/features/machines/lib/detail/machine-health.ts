@@ -16,6 +16,7 @@ import {
 } from '@snapflow/api-client';
 import { formatByteRate } from '@snapflow/schemas/common/utils/format-bytes.util';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
+import { sentenceCase } from '#lib/utils/text.ts';
 
 const NANOSECONDS_PER_MILLISECOND = 1_000_000;
 const MILLISECOND_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
@@ -42,6 +43,40 @@ export function sortedDiagnostics(
 			DIAGNOSTIC_ORDER[left.status] - DIAGNOSTIC_ORDER[right.status] ||
 			Number(right.required) - Number(left.required)
 	);
+}
+
+const CHECK_WORD_LABELS: Readonly<Record<string, string>> = {
+	api: 'API',
+	cpu: 'CPU',
+	gpu: 'GPU',
+	iommu: 'IOMMU',
+	ksm: 'KSM',
+	kvm: 'KVM',
+	vfio: 'VFIO',
+	pci: 'PCI',
+	windows: 'Windows',
+};
+const CHECK_NAME_LABELS: Readonly<Record<string, string>> = {
+	'hyper-v': 'Hyper-V',
+};
+const CHECK_WORD_SEPARATOR = '-';
+
+export function diagnosticCheckLabel(name: string): string {
+	return (
+		CHECK_NAME_LABELS[name] ??
+		sentenceCase(
+			name
+				.split(CHECK_WORD_SEPARATOR)
+				.map((word) => CHECK_WORD_LABELS[word] ?? word)
+				.join(' ')
+		)
+	);
+}
+
+export function diagnosticProblems(
+	checks: readonly MachineDiagnosticCheck[]
+): MachineDiagnosticCheck[] {
+	return checks.filter((check) => check.status !== MachineDiagnosticStatus.Ok);
 }
 
 function formatNanoseconds(nanoseconds: number): string {

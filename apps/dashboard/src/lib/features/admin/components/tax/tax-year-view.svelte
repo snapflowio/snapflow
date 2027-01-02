@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Landmark from '@lucide/svelte/icons/landmark';
 import type { TaxYearRecipient } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
@@ -43,6 +42,7 @@ import {
 } from '#lib/features/admin/lib/lists/tax-year-list.ts';
 import { TaxYearList } from '#lib/features/admin/state/tax-year-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Landmark from '~icons/keyline-icons/landmark-two-tone';
 
 const OPEN_STATE = 'pending';
 const OPEN_LABEL = 'Year open';
@@ -141,6 +141,7 @@ const columns = [
 
 {#snippet yearPicker()}
 	<ChipDropdown
+		size="compact"
 		aria-label="Tax year"
 		options={list.yearOptions}
 		value={String(list.year)}

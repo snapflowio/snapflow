@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 interface ModalChoiceProps {
 	icon: IconComponent;
@@ -42,9 +42,9 @@ const inactive = $derived(disabled || disabledReason !== null);
 	disabled={inactive}
 	aria-current={selected || undefined}
 	class={cn(
-		'flex w-full items-center gap-3 rounded-[min(var(--radius-xl),var(--modal-inner-radius))] border border-border bg-surface-3 px-4 py-3 text-left outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring',
-		inactive ? 'cursor-not-allowed' : 'cursor-pointer hover-hover:bg-surface-5',
-		selected && 'border-(--accent) bg-surface-5'
+		'flex w-full items-center gap-3 rounded-xl surface-card px-4 py-3 text-left outline-none focus-visible:focus-ring',
+		inactive ? 'cursor-not-allowed' : 'cursor-pointer surface-interactive',
+		selected && 'surface-selected'
 	)}
 >
 	<Icon
