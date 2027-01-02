@@ -66,7 +66,7 @@
 	--switch-thumb-off: linear-gradient(#b5b2ac, #8f8c87);
 	--switch-thumb-on: linear-gradient(#cdaaf8, #a673ea);
 	--shadow-switch-thumb:
-		inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 2px rgb(0 0 0 / 65%);
+		inset 0 1px 0 rgb(255 255 255 / 24%), 0 1px 2px rgb(0 0 0 / 40%);
 
 	--surface-hover: rgb(240 237 230 / 4%);
 	--surface-active: rgb(240 237 230 / 8%);
@@ -80,18 +80,22 @@
 	--badge-gray-bg: var(--surface-active);
 
 	--shadow-card:
-		inset 0 1px 0 rgb(240 237 230 / 7%), 0 0 0 1px rgb(240 237 230 / 5%),
-		0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px -12px rgb(0 0 0 / 70%);
+		inset 0 1px 0 rgb(240 237 230 / 6%), 0 0 0 1px rgb(240 237 230 / 5%),
+		0 1px 2px rgb(0 0 0 / 30%), 0 4px 10px -4px rgb(0 0 0 / 40%);
 	--shadow-tile: inset 0 1px 0 rgb(240 237 230 / 5%);
 	--shadow-floating:
 		inset 0 1px 0 rgb(240 237 230 / 8%), 0 0 0 1px rgb(240 237 230 / 7%),
-		0 2px 6px rgb(0 0 0 / 40%), 0 20px 40px -12px rgb(0 0 0 / 80%);
+		0 2px 4px rgb(0 0 0 / 25%), 0 12px 28px -8px rgb(0 0 0 / 50%);
 	--shadow-sheet:
-		0 0 0 1px rgb(240 237 230 / 8%), 0 24px 48px -12px rgb(0 0 0 / 90%);
+		0 0 0 1px rgb(240 237 230 / 8%), 0 16px 40px -12px rgb(0 0 0 / 60%);
 	--shadow-well:
-		inset 0 1px 2px rgb(0 0 0 / 40%), inset 0 0 0 1px rgb(240 237 230 / 5%);
-	--shadow-button: inset 0 0 0 1px rgb(240 237 230 / 6%);
-	--shadow-button-accent: inset 0 0 0 1px rgb(255 255 255 / 8%);
+		inset 0 1px 2px rgb(0 0 0 / 25%), inset 0 0 0 1px rgb(240 237 230 / 5%);
+	--shadow-button:
+		inset 0 1px 0 rgb(240 237 230 / 5%), inset 0 0 0 1px rgb(240 237 230 / 4%),
+		0 1px 2px rgb(0 0 0 / 22%);
+	--shadow-button-accent:
+		inset 0 1px 0 rgb(255 255 255 / 8%), inset 0 0 0 1px rgb(255 255 255 / 6%),
+		0 1px 2px rgb(0 0 0 / 28%);
 
 	--card-padding: --spacing(5);
 
