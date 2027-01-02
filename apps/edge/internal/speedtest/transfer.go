@@ -33,7 +33,7 @@ func (handler *Handler) download(writer http.ResponseWriter, request *http.Reque
 		http.Error(writer, secondsRangeMessage(), http.StatusBadRequest)
 		return
 	}
-	admitted, ok := handler.admit(writer, request)
+	admitted, ok := handler.admit(writer, request, apiclient.SpeedtestDirectionDownload)
 	if !ok {
 		return
 	}
@@ -81,7 +81,7 @@ func (handler *Handler) download(writer http.ResponseWriter, request *http.Reque
 }
 
 func (handler *Handler) upload(writer http.ResponseWriter, request *http.Request) {
-	admitted, ok := handler.admit(writer, request)
+	admitted, ok := handler.admit(writer, request, apiclient.SpeedtestDirectionUpload)
 	if !ok {
 		return
 	}

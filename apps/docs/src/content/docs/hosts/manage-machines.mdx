@@ -90,7 +90,7 @@ The same facts are in the SDK:
 
 ## Limit what the machine offers
 
-By default a machine offers all the vCPUs, memory and disk Snapflow can give to workloads. Set a lower limit to keep part of the machine for yourself.
+By default a machine offers all the vCPUs, memory and disk Snapflow can give to workloads. A Windows PC offers half its memory by default, because Windows and your own programs use the rest. To offer more, set a higher **Memory** limit. Set a lower limit to keep part of the machine for yourself.
 
 <Methods>
 <Method slot="dashboard">
@@ -99,7 +99,7 @@ By default a machine offers all the vCPUs, memory and disk Snapflow can give to 
 
 1. In the dashboard sidebar, under **Host**, select **Machines**, then select the machine.
 2. Under **Configuration**, select **Settings**.
-3. In **Offered capacity**, enter the most **vCPUs**, **Memory** and **Disk** the machine offers. Leave a field empty to offer everything.
+3. In **Offered capacity**, enter the most **vCPUs**, **Memory** and **Disk** the machine offers. Leave a field empty to use the default.
 4. Select **Save**.
 
 </Steps>
@@ -107,7 +107,7 @@ By default a machine offers all the vCPUs, memory and disk Snapflow can give to 
 </Method>
 <Method slot="sdk">
 
-Call `setHostSettings()` on the machine. It replaces all the machine's settings, so read them with `get()` first and change only `offer`. `null` in a field offers everything.
+Call `setHostSettings()` on the machine. It replaces all the machine's settings, so read them with `get()` first and change only `offer`. `null` in a field uses the default.
 
 <CodeSample id="hosts/offered-capacity" title="Limit offered capacity" />
 

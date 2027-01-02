@@ -47,6 +47,7 @@ const MACHINE_CHECK_FAILURE_LABEL: Readonly<Record<string, string>> = {
 	[TIER_REASON.HARDWARE_UNIDENTIFIED]: 'Readable hardware identity',
 	[TIER_REASON.NETWORK_BELOW_MINIMUM]: 'Minimum network speed',
 	[TIER_REASON.DISK_BELOW_MINIMUM]: 'Minimum disk speed',
+	[TIER_REASON.NETWORK_BELOW_VERIFIED]: 'Network speed for Verified',
 	[TIER_REASON.RESTRICTED]: 'No restriction',
 	[TIER_REASON.UPTIME]: 'Minimum uptime',
 	[TIER_REASON.SPOT_CHECKS_MISSING]: 'Enough passed spot checks',

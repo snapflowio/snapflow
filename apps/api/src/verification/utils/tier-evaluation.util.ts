@@ -41,6 +41,7 @@ export interface TierEvaluationInput {
 	fingerprintConflict: boolean;
 	hardwareIdentified: boolean;
 	networkMinimumMet: boolean;
+	networkVerifiedMet: boolean;
 	diskMinimumMet: boolean;
 	restricted: boolean;
 	isolationFailed: boolean;
@@ -68,6 +69,13 @@ export function networkMinimumMet(
 	return (
 		atLeast(facts.networkDownlinkMbps, policy.listingMinimumDownlinkMbps) &&
 		atLeast(facts.networkUplinkMbps, policy.listingMinimumUplinkMbps)
+	);
+}
+
+export function networkVerifiedMet(facts: MeasuredListingFacts): boolean {
+	return (
+		atLeast(facts.networkDownlinkMbps, VERIFIED_TIER_MINIMUMS.DOWNLINK_MBPS) &&
+		atLeast(facts.networkUplinkMbps, VERIFIED_TIER_MINIMUMS.UPLINK_MBPS)
 	);
 }
 
@@ -150,6 +158,10 @@ function verifiedReasons(input: TierEvaluationInput): TierReason[] {
 		{
 			satisfied: input.spotChecksFailed === 0,
 			reason: TIER_REASON.SPOT_CHECK_FAILED,
+		},
+		{
+			satisfied: input.networkVerifiedMet,
+			reason: TIER_REASON.NETWORK_BELOW_VERIFIED,
 		},
 	]);
 }

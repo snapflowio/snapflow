@@ -27,6 +27,11 @@ func (daemon *Daemon) applyHostSettings() error {
 		return err
 	}
 	applyOffer(daemon.cfg, settings)
+	if daemon.cfg.Runtime.OfferedMemoryGiB == microvm.AllAdmittable {
+		if daemon.cfg.Runtime.OfferedMemoryGiB, err = defaultMemoryOfferGiB(); err != nil {
+			return err
+		}
+	}
 	if err := daemon.cfg.Validate(); err != nil {
 		return fmt.Errorf("the stored host settings are invalid: %w", err)
 	}
