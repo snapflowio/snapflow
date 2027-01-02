@@ -49,7 +49,7 @@ type Identity struct {
 	MachineID string
 }
 
-type workloadOutcome struct {
+type Outcome struct {
 	exit          *guestlog.Exit
 	StopRequested bool
 }
@@ -133,7 +133,7 @@ func startOrder(runtimes []*containerRuntime) []*containerRuntime {
 	return ordered
 }
 
-func (p *Supervisor) Run(ctx context.Context, acknowledge func() error) (workloadOutcome, error) {
+func (p *Supervisor) Run(ctx context.Context, acknowledge func() error) (Outcome, error) {
 	if !p.begin(acknowledge) {
 		return p.finish(ctx, nil), nil
 	}
@@ -205,7 +205,7 @@ func (p *Supervisor) lastExit() *guestlog.Exit {
 	return last.finalExit()
 }
 
-func (p *Supervisor) finish(ctx context.Context, record *guestlog.Exit) workloadOutcome {
+func (p *Supervisor) finish(ctx context.Context, record *guestlog.Exit) Outcome {
 	p.releaseGPU(ctx)
 	if record != nil {
 		line := guestlog.FormatExit(*record)
@@ -221,7 +221,7 @@ func (p *Supervisor) finish(ctx context.Context, record *guestlog.Exit) workload
 	stopRequested := p.stopping
 	p.mu.Unlock()
 	close(p.finished)
-	return workloadOutcome{exit: record, StopRequested: stopRequested}
+	return Outcome{exit: record, StopRequested: stopRequested}
 }
 
 func (p *Supervisor) notify() {

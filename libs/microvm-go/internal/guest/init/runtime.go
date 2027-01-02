@@ -25,8 +25,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
-	guestcontrol "github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
 	"github.com/snapflowio/microvm-go/internal/guest/init/cgroup"
 	"github.com/snapflowio/microvm-go/internal/guest/init/components"
 	"github.com/snapflowio/microvm-go/internal/guest/init/gpu"
@@ -138,7 +138,7 @@ func prepareBase(bootStarted time.Time, platform guestconfig.Platform, cfg *gues
 	if err := report.RunBootPhase(bootStarted, report.BootPhaseVolumes, func() error { return pod.MountConfiguredVolumes(platform, cfg) }); err != nil {
 		return nil, err
 	}
-	if err := guestcontrol.ApplyIdentity(cfg.Hostname, cfg.MachineID); err != nil {
+	if err := guestsystem.ApplyIdentity(cfg.Hostname, cfg.MachineID); err != nil {
 		return nil, fmt.Errorf("apply instance identity: %w", err)
 	}
 	return device, components.WriteGuestInitConfig(cfg)

@@ -28,8 +28,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
-	guestcontrol "github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
 )
 
 func MountPlatformBundles(ctx context.Context, platform guestconfig.Platform, cfg *guestconfig.Boot) error {
@@ -164,11 +164,11 @@ func MountEssentials() error {
 }
 
 func MountPodOverlay(platform guestconfig.Platform, flags uintptr) error {
-	if err := os.MkdirAll(guestcontrol.PodOverlayMountPath, fileio.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(guestsystem.PodOverlayMountPath, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create the pod overlay mountpoint: %w", err)
 	}
 	if err := MountDisk(context.Background(), platform, DiskMount{
-		Serial: guestconfig.OverlayDiskSerial, Target: guestcontrol.PodOverlayMountPath, Filesystem: Ext4Filesystem,
+		Serial: guestconfig.OverlayDiskSerial, Target: guestsystem.PodOverlayMountPath, Filesystem: Ext4Filesystem,
 		Flags: flags, Timeout: RootDeviceWaitTimeout,
 	}); err != nil {
 		return fmt.Errorf("mount the pod overlay disk: %w", err)

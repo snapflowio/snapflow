@@ -24,6 +24,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/network/netpolicy"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
+	"github.com/snapflowio/microvm-go/internal/network/shaping"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 )
@@ -46,7 +47,7 @@ func (m *Manager) applySandboxShaping(ns netns.NsHandle, binding PolicyBinding) 
 	m.mu.Lock()
 	traffic := sandboxTrafficFor(m.traffic, binding.Policy)
 	m.mu.Unlock()
-	return applySandboxShaping(handle, traffic)
+	return shaping.ApplySandbox(handle, traffic)
 }
 
 func (m *Manager) applySandboxRules(ns netns.NsHandle, binding PolicyBinding, peers []netip.Addr, bound bool) error {

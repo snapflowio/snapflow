@@ -20,13 +20,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
 const secretInjectionTimeout = 30 * time.Second
 
-func (v *VM) InjectSecrets(ctx context.Context, process vmm.Process, values map[string]string, client *guestcontrol.Client) error {
+func (v *VM) InjectSecrets(ctx context.Context, process vmm.Process, values map[string]string, client *controlclient.Client) error {
 	if !v.spec.RequiresSecretEnv {
 		if len(values) > 0 {
 			return errors.New("instance does not declare a secret environment")
@@ -36,7 +37,7 @@ func (v *VM) InjectSecrets(ctx context.Context, process vmm.Process, values map[
 	if len(values) == 0 {
 		return errors.New("instance requires secret environment values")
 	}
-	if err := (guestcontrol.ApplySecretsRequest{Values: values}).Validate(); err != nil {
+	if err := (protocol.ApplySecretsRequest{Values: values}).Validate(); err != nil {
 		return fmt.Errorf("validate instance secret environment: %w", err)
 	}
 	injectionCtx, cancel := context.WithTimeout(ctx, secretInjectionTimeout)

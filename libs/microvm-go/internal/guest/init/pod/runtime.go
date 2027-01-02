@@ -29,23 +29,23 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guest/init/report"
 	"github.com/snapflowio/microvm-go/internal/guest/init/services"
 
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 )
 
-func Run(services *services.Services, cfg *guestconfig.Boot, prepared services.PreparedWorkload, pod *Supervisor, bootStarted time.Time) (workloadOutcome, error) {
+func Run(services *services.Services, cfg *guestconfig.Boot, prepared services.PreparedWorkload, pod *Supervisor, bootStarted time.Time) (Outcome, error) {
 	phaseStarted := time.Now()
 	defer func() { pod.dockerEngine().Close(services.Ctx) }()
 	runtimes, err := preparePod(services, cfg, prepared.SecretEnv, pod)
 	report.LogBootMilestone(bootStarted, phaseStarted, report.BootPhaseContainers, err)
 	if err != nil {
-		return workloadOutcome{}, err
+		return Outcome{}, err
 	}
 	pod.configure(runtimes, cfg.VolumeMounts, func() {
 		services.Components.DeliverContainers(services.Ctx, pod.processes)
 	})
 	acknowledge, err := workloadAcknowledgement(cfg, prepared)
 	if err != nil {
-		return workloadOutcome{}, err
+		return Outcome{}, err
 	}
 	phaseStarted = time.Now()
 	return pod.Run(services.Ctx, func() error {

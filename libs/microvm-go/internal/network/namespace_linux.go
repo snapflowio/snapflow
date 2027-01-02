@@ -27,6 +27,7 @@ import (
 	"strconv"
 
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 	"golang.org/x/sys/unix"
@@ -175,22 +176,22 @@ func DeleteNamespace(name string) error {
 	return fileio.Remove(path, "network namespace pin "+name)
 }
 
-func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation Allocation) error {
-	machineAddress, err := PointToPoint(allocation.TransitMachine, transitPairBits)
+func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation addressing.Allocation) error {
+	machineAddress, err := PointToPoint(allocation.TransitMachine, addressing.TransitPairBits)
 	if err != nil {
 		return err
 	}
-	sandboxAddress, err := PointToPoint(allocation.TransitInstance, transitPairBits)
+	sandboxAddress, err := PointToPoint(allocation.TransitInstance, addressing.TransitPairBits)
 	if err != nil {
 		return err
 	}
-	gatewayAddress, err := PointToPoint(allocation.Gateway, GuestPrefixBits)
+	gatewayAddress, err := PointToPoint(allocation.Gateway, addressing.GuestPrefixBits)
 	if err != nil {
 		return err
 	}
 	veth := &netlink.Veth{
 		LinkAttrs:     netlink.LinkAttrs{Name: allocation.MachineVeth},
-		PeerName:      namespaceUplink,
+		PeerName:      addressing.NamespaceUplink,
 		PeerNamespace: netlink.NsFd(int(ns)),
 	}
 	if err := netlink.LinkAdd(veth); err != nil && !errors.Is(err, unix.EEXIST) {
@@ -207,7 +208,7 @@ func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation Allocation) err
 	if err := ConfigureLink(handle, LoopbackInterface, nil); err != nil {
 		return err
 	}
-	if err := ConfigureLink(handle, namespaceUplink, sandboxAddress); err != nil {
+	if err := ConfigureLink(handle, addressing.NamespaceUplink, sandboxAddress); err != nil {
 		return err
 	}
 	gateway, err := netip.ParseAddr(allocation.TransitMachine)
@@ -220,11 +221,11 @@ func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation Allocation) err
 	return InNamespace(ns, func() error { return wireTAP(owner, allocation, gatewayAddress) })
 }
 
-func wireTAP(owner tapOwner, allocation Allocation, gateway *netlink.Addr) error {
+func wireTAP(owner tapOwner, allocation addressing.Allocation, gateway *netlink.Addr) error {
 	if err := createTAP(owner); err != nil {
 		return err
 	}
-	if err := ConfigureLink(nil, TAPName, gateway); err != nil {
+	if err := ConfigureLink(nil, addressing.TAPName, gateway); err != nil {
 		return err
 	}
 	if err := pinGuestNeighbor(allocation); err != nil {
@@ -233,8 +234,8 @@ func wireTAP(owner tapOwner, allocation Allocation, gateway *netlink.Addr) error
 	return writeSysctls(namespaceSysctls())
 }
 
-func pinGuestNeighbor(allocation Allocation) error {
-	link, err := netlink.LinkByName(TAPName)
+func pinGuestNeighbor(allocation addressing.Allocation) error {
+	link, err := netlink.LinkByName(addressing.TAPName)
 	if err != nil {
 		return fmt.Errorf("find guest TAP: %w", err)
 	}
@@ -268,11 +269,11 @@ func (m *Manager) tapOwner(instanceID string) (tapOwner, error) {
 }
 
 func createTAP(owner tapOwner) error {
-	if _, err := netlink.LinkByName(TAPName); err == nil {
+	if _, err := netlink.LinkByName(addressing.TAPName); err == nil {
 		return nil
 	}
 	tap := &netlink.Tuntap{
-		LinkAttrs: netlink.LinkAttrs{Name: TAPName},
+		LinkAttrs: netlink.LinkAttrs{Name: addressing.TAPName},
 		Mode:      netlink.TUNTAP_MODE_TAP,
 		Owner:     owner.uid,
 		Group:     owner.gid,
@@ -280,7 +281,7 @@ func createTAP(owner tapOwner) error {
 	if err := netlink.LinkAdd(tap); err != nil {
 		return fmt.Errorf("create guest TAP: %w", err)
 	}
-	address, err := net.ParseMAC(GatewayMAC)
+	address, err := net.ParseMAC(addressing.GatewayMAC)
 	if err != nil {
 		return fmt.Errorf("parse the gateway MAC: %w", err)
 	}
@@ -310,7 +311,7 @@ func setTAPOwner(namespace string, owner tapOwner) error {
 }
 
 func ownTAP(fd int, owner tapOwner) error {
-	request, err := unix.NewIfreq(TAPName)
+	request, err := unix.NewIfreq(addressing.TAPName)
 	if err != nil {
 		return fmt.Errorf("name the guest TAP: %w", err)
 	}
@@ -351,7 +352,7 @@ func PointToPoint(address string, bits int) (*netlink.Addr, error) {
 	if err != nil || !parsed.Is4() {
 		return nil, fmt.Errorf("invalid IPv4 address %q", address)
 	}
-	return &netlink.Addr{IPNet: &net.IPNet{IP: net.IP(parsed.AsSlice()), Mask: net.CIDRMask(bits, ipv4Bits)}}, nil
+	return &netlink.Addr{IPNet: &net.IPNet{IP: net.IP(parsed.AsSlice()), Mask: net.CIDRMask(bits, addressing.IPv4Bits)}}, nil
 }
 
 func writeSysctls(values map[string]string) error {

@@ -20,6 +20,7 @@ import (
 	"sort"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
@@ -113,14 +114,10 @@ func observation(metadata instancestore.Record, info microvm.Info, complete bool
 		GenerationID:        metadata.GenerationID,
 		Images:              metadata.ImageReferences(),
 		Info:                info,
-		ControlPlaneManaged: controlPlaneManaged(metadata),
+		ControlPlaneManaged: records.ControlPlaneManaged(metadata),
 		BuildTenant:         metadata.BuildTenant,
 		InspectionComplete:  complete,
 	}
-}
-
-func controlPlaneManaged(metadata instancestore.Record) bool {
-	return !metadata.TemplateSeed && !vmKind(metadata).Internal()
 }
 
 func infoFromRecord(metadata instancestore.Record) microvm.Info {

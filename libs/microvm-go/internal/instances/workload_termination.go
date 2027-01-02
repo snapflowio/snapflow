@@ -24,6 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/log"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
@@ -40,7 +41,7 @@ func (m *Manager) recordUnexpectedExit(ctx context.Context, metadata *instancest
 	if err := m.readWorkloadExit(metadata); err != nil {
 		m.logger.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
 	}
-	if err := m.launcher.VM(vmSpec(*metadata)).Stop(ctx, microvm.StopRequest{Force: true}); err != nil {
+	if err := m.launcher.VM(records.VMSpec(*metadata)).Stop(ctx, microvm.StopRequest{Force: true}); err != nil {
 		return fmt.Errorf("clean up exited instance process resources: %w", err)
 	}
 	if err := m.releaseGPUDevices(ctx, metadata); err != nil {

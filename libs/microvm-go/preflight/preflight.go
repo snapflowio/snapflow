@@ -32,7 +32,7 @@ const (
 	dataDirMode         = 0o755
 )
 
-func loggerOrDiscard(logger *slog.Logger) *slog.Logger {
+func LoggerOrDiscard(logger *slog.Logger) *slog.Logger {
 	if logger == nil {
 		return slog.New(slog.DiscardHandler)
 	}

@@ -28,7 +28,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/fs/diskusage"
 	"github.com/snapflowio/microvm-go/internal/images"
-	"github.com/snapflowio/microvm-go/internal/network"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"golang.org/x/sync/singleflight"
 )
@@ -60,7 +60,7 @@ type Config struct {
 	MaxUnusedAge    time.Duration
 	BuildLimit      int
 	CloneAvailable  bool
-	NetworkConfig   network.Config
+	NetworkConfig   addressing.Config
 	Networked       bool
 	Images          *images.Store
 	Launcher        *vm.Launcher
@@ -83,7 +83,7 @@ type Cache struct {
 	images           *images.Store
 	launcher         *vm.Launcher
 	admission        *admission.Controller
-	networkConfig    network.Config
+	networkConfig    addressing.Config
 	networked        bool
 	cacheEntries     int
 	cacheBytes       int64

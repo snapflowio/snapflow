@@ -22,6 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
@@ -58,12 +59,12 @@ func (m *Manager) thawInterruptedCopy(ctx context.Context, metadata instancestor
 	if !m.features.DiskFreeze {
 		return
 	}
-	attachments := mountedVolumes(metadata.VolumeAttachments)
+	attachments := records.MountedVolumes(metadata.VolumeAttachments)
 	serials := volumes.DiskSerials(attachments, volumes.WritableMountPaths(attachments))
 	if metadata.SnapshotIdentityQuiesced {
 		serials = append(serials, guestconfig.OverlayDiskSerial)
 	}
-	if err := m.launcher.VM(vmSpec(metadata)).ThawDisks(process, serials); err != nil {
+	if err := m.launcher.VM(records.VMSpec(metadata)).ThawDisks(process, serials); err != nil {
 		m.logger.ErrorContext(ctx, "could not thaw the disks of an interrupted copy; the workload cannot write to them", "instance_id", metadata.ID, "error", err)
 	}
 }
@@ -81,12 +82,12 @@ func (m *Manager) terminateInterruptedStartup(
 }
 
 func (m *Manager) reconcileQuiescedSource(ctx context.Context, metadata *instancestore.Record, process vmm.Process) (vmm.Process, error) {
-	if err := m.launcher.VM(vmSpec(*metadata)).RestoreSnapshotWriteLimits(ctx); err != nil {
+	if err := m.launcher.VM(records.VMSpec(*metadata)).RestoreSnapshotWriteLimits(ctx); err != nil {
 		m.logger.WarnContext(ctx, "could not restore the disk write limits of an interrupted snapshot source", "instance_id", metadata.ID, "error", err)
 	}
 	recoverErr := m.resumeSnapshotSource(ctx, metadata)
 	if recoverErr == nil {
-		return m.launcher.VM(vmSpec(*metadata)).Process(ctx), nil
+		return m.launcher.VM(records.VMSpec(*metadata)).Process(ctx), nil
 	}
 	m.logger.WarnContext(
 		ctx, "failed to recover quiesced snapshot source; stopping inconsistent VM",
@@ -130,7 +131,7 @@ func (m *Manager) reconcileExitedProcess(
 	now := time.Now().UTC()
 	metadata.StoppedAt = &now
 	if metadata.UsageMeter.Running.Since != nil {
-		meterRunningTransition(&metadata.UsageMeter.Running, microvm.StateStopped, lastObservedRunning(metadata.UsageMeter.Running))
+		records.MeterRunningTransition(&metadata.UsageMeter.Running, microvm.StateStopped, records.LastObservedRunning(metadata.UsageMeter.Running))
 	}
 	if unfinishedTemplateStart(metadata) || nextState == microvm.StateDestroying || nextState == microvm.StateDestroyed {
 		if err := m.removeDestroyedInstance(ctx, metadata); err != nil {

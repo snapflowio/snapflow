@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	guestcontrol "github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
 	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
 )
 
@@ -54,13 +54,13 @@ func (paths ContainerPaths) mount(index int) string {
 }
 
 func (paths ContainerPaths) file(index int) string {
-	return filepath.Join(guestcontrol.PodOverlayMountPath, paths.Name, containerFilesName, strconv.Itoa(index))
+	return filepath.Join(guestsystem.PodOverlayMountPath, paths.Name, containerFilesName, strconv.Itoa(index))
 }
 
 func (paths ContainerPaths) Upper() string {
-	return filepath.Join(guestcontrol.PodOverlayMountPath, paths.Name, mounts.OverlayUpperName)
+	return filepath.Join(guestsystem.PodOverlayMountPath, paths.Name, mounts.OverlayUpperName)
 }
 
 func (paths ContainerPaths) work() string {
-	return filepath.Join(guestcontrol.PodOverlayMountPath, paths.Name, mounts.OverlayWorkName)
+	return filepath.Join(guestsystem.PodOverlayMountPath, paths.Name, mounts.OverlayWorkName)
 }

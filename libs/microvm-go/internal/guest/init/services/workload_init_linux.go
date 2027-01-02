@@ -25,11 +25,11 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 type pendingWorkloadInitialization struct {
-	request guestcontrol.InitializeWorkloadRequest
+	request protocol.InitializeWorkloadRequest
 	Digest  [sha256.Size]byte
 }
 
@@ -42,11 +42,11 @@ func waitForWorkloadInitialization(ctx context.Context) (pendingWorkloadInitiali
 	if err := os.MkdirAll("/run/microvm-go", fileio.PrivateDirectory); err != nil {
 		return pendingWorkloadInitialization{}, fmt.Errorf("create workload initialization directory: %w", err)
 	}
-	if err := os.WriteFile(guestcontrol.WorkloadGatePath, nil, fileio.PrivateFile); err != nil {
+	if err := os.WriteFile(protocol.WorkloadGatePath, nil, fileio.PrivateFile); err != nil {
 		return pendingWorkloadInitialization{}, fmt.Errorf("publish workload initialization gate: %w", err)
 	}
-	request := guestcontrol.InitializeWorkloadRequest{}
-	data, err := fileio.WaitRead(ctx, guestcontrol.WorkloadInitPath, func(data []byte) error {
+	request := protocol.InitializeWorkloadRequest{}
+	data, err := fileio.WaitRead(ctx, protocol.WorkloadInitPath, func(data []byte) error {
 		if err := json.Unmarshal(data, &request); err != nil {
 			return fmt.Errorf("decode workload initialization: %w", err)
 		}
@@ -65,13 +65,13 @@ func waitForWorkloadInitialization(ctx context.Context) (pendingWorkloadInitiali
 }
 
 func AcknowledgeWorkloadInitialization(digest [sha256.Size]byte) error {
-	if err := fileio.Remove(guestcontrol.WorkloadInitPath, "consumed workload initialization"); err != nil {
+	if err := fileio.Remove(protocol.WorkloadInitPath, "consumed workload initialization"); err != nil {
 		return err
 	}
-	if err := fileio.WriteAtomic(guestcontrol.WorkloadAppliedPath, digest[:], fileio.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(protocol.WorkloadAppliedPath, digest[:], fileio.PrivateFile); err != nil {
 		return fmt.Errorf("acknowledge workload initialization: %w", err)
 	}
-	if err := fileio.SyncPaths(guestcontrol.WorkloadAppliedPath); err != nil {
+	if err := fileio.SyncPaths(protocol.WorkloadAppliedPath); err != nil {
 		return fmt.Errorf("acknowledge workload initialization: %w", err)
 	}
 	return nil
@@ -84,10 +84,10 @@ func AcknowledgeWorkloadStarted(cfg *guestconfig.Boot) error {
 	if cfg.GuestInit.GenerationID == "" {
 		return fmt.Errorf("workload generation identity is required")
 	}
-	if err := fileio.WriteAtomic(guestcontrol.WorkloadStartedPath, []byte(cfg.GuestInit.GenerationID), fileio.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(protocol.WorkloadStartedPath, []byte(cfg.GuestInit.GenerationID), fileio.PrivateFile); err != nil {
 		return fmt.Errorf("acknowledge workload start: %w", err)
 	}
-	if err := fileio.SyncPaths(guestcontrol.WorkloadStartedPath); err != nil {
+	if err := fileio.SyncPaths(protocol.WorkloadStartedPath); err != nil {
 		return fmt.Errorf("acknowledge workload start: %w", err)
 	}
 	return nil

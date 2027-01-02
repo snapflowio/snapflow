@@ -28,7 +28,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
 	"github.com/snapflowio/microvm-go/internal/guest/init/docker"
 	"github.com/snapflowio/microvm-go/internal/guest/init/launcher"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
@@ -133,7 +133,7 @@ func (p *Supervisor) ApplyIdentity(hostname, machineID string) error {
 	for _, container := range p.configuredContainers() {
 		containerHostname := p.containerHostname(container.runtime)
 		applyErr = errors.Join(applyErr, container.runtime.withRootfs(func(root *os.Root) error {
-			return guestcontrol.WriteIdentityFiles(root, containerHostname, container.runtime.network.HostnameAddress(), machineID)
+			return guestsystem.WriteIdentityFiles(root, containerHostname, container.runtime.network.HostnameAddress(), machineID)
 		}))
 		if process, running := container.process(); running {
 			applyErr = errors.Join(applyErr, launcher.SetHostname(process.PID, containerHostname))

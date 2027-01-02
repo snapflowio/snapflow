@@ -20,9 +20,9 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 )
-
-const digestSeparator = "@"
 
 type Status string
 
@@ -60,7 +60,7 @@ type Record struct {
 }
 
 func (r Record) DigestReference() string {
-	return r.Repository + digestSeparator + r.Digest
+	return r.Repository + imageref.DigestSeparator + r.Digest
 }
 
 func (r Record) Info() microvm.ImageInfo {
@@ -83,7 +83,7 @@ func (r Record) DigestHex() string {
 	return digestHex(r.Digest)
 }
 
-func recordFromMetadata(metadata Metadata, status Status, sizeBytes int64) Record {
+func recordFromMetadata(metadata ociregistry.Metadata, status Status, sizeBytes int64) Record {
 	now := time.Now().UTC()
 	return Record{
 		Reference:  metadata.Reference,

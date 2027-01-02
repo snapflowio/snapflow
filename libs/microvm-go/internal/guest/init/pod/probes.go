@@ -24,7 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 	"github.com/snapflowio/microvm-go/internal/guest/init/process"
-	guestlog "github.com/snapflowio/microvm-go/internal/guest/log"
+	"github.com/snapflowio/microvm-go/internal/guest/log"
 )
 
 const probeOutputBytes = 1 << 10

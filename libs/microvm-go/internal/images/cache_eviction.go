@@ -30,6 +30,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/fs/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 const (
@@ -178,7 +179,7 @@ func (s *Store) cachedImageName(entry cacheEntry) string {
 	if err != nil {
 		return entry.dir
 	}
-	return datadir.ImageRepositoryFromDir(repository) + digestSeparator + digest.NewDigestFromEncoded(digest.SHA256, entry.digestHex).String()
+	return datadir.ImageRepositoryFromDir(repository) + imageref.DigestSeparator + digest.NewDigestFromEncoded(digest.SHA256, entry.digestHex).String()
 }
 
 func unlinkDigest(repositoryDir, digestHexValue string) error {
@@ -268,7 +269,7 @@ func (s *Store) classify(dirs []cacheEntry, needed func(cacheEntry) bool) ([]cac
 }
 
 func (s *Store) attachLayers(entries []cacheEntry, keptTags map[string]bool) error {
-	blobs, err := s.layout.blobsByTag()
+	blobs, err := s.layout.BlobsByTag()
 	if err != nil {
 		return err
 	}
@@ -309,13 +310,13 @@ func (s *Store) keptDirs() (map[string]bool, error) {
 		switch {
 		case err == nil:
 			kept[s.paths.ImageDigestDir(record.Repository, record.DigestHex())] = true
-		case errors.Is(err, os.ErrNotExist), errors.Is(err, errCorruptMetadata), errors.Is(err, ErrInvalidReference):
+		case errors.Is(err, os.ErrNotExist), errors.Is(err, errCorruptMetadata), errors.Is(err, imageref.ErrInvalidReference):
 		default:
 			return nil, fmt.Errorf("resolve wanted image %s: %w", name, err)
 		}
 	}
 	for _, bundle := range s.bundles {
-		reference, err := ParseReference(bundle.Image)
+		reference, err := imageref.ParseReference(bundle.Image)
 		if err != nil {
 			return nil, fmt.Errorf("parse platform bundle %s: %w", bundle.Name, err)
 		}
@@ -342,7 +343,7 @@ func (s *Store) cachedDigestDirs() ([]cacheEntry, error) {
 		if walkErr != nil {
 			return walkErr
 		}
-		if !entry.IsDir() || !digestDirectoryPattern.MatchString(entry.Name()) {
+		if !entry.IsDir() || !imageref.DigestDirectoryPattern.MatchString(entry.Name()) {
 			return nil
 		}
 		files := []string{filepath.Join(path, datadir.ImageDiskName)}

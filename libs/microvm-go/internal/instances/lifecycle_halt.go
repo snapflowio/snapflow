@@ -21,6 +21,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/internal/vmm"
@@ -39,7 +40,7 @@ func (m *Manager) haltInstanceVMM(
 	options microvm.StopRequest,
 	timer *vm.PhaseTimer,
 ) (haltOutcome, error) {
-	instance := m.launcher.VM(vmSpec(*metadata))
+	instance := m.launcher.VM(records.VMSpec(*metadata))
 	process := instance.Process(ctx)
 	running := process.Running()
 	outcome := haltOutcome{quiesced: !options.Force && running}
@@ -107,7 +108,7 @@ func (m *Manager) quiesceBeforeStop(
 	if !graceful {
 		return nil, false, nil
 	}
-	instance := m.launcher.VM(vmSpec(metadata))
+	instance := m.launcher.VM(records.VMSpec(metadata))
 	if runtimeState != microvm.StateStarted {
 		if _, err := instance.ResumeIfPaused(ctx); err != nil {
 			return nil, false, fmt.Errorf("resume the VM before quiesce: %w", err)

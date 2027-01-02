@@ -31,6 +31,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/microvm-go/internal/volumes/blockstore"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -43,7 +44,7 @@ type ReserveFunc func(ctx context.Context, id string, resources admission.Resour
 
 type Config struct {
 	Paths          datadir.Layout
-	Filesystems    Filesystems
+	Filesystems    blockstore.Filesystems
 	Admission      *admission.Controller
 	ReserveDisk    ReserveFunc
 	ReclaimDisk    admission.ReclaimFunc
@@ -57,8 +58,8 @@ type Config struct {
 type Manager struct {
 	paths            datadir.Layout
 	logger           *slog.Logger
-	store            *localBlockStore
-	filesystems      Filesystems
+	store            *blockstore.Store
+	filesystems      blockstore.Filesystems
 	admission        *admission.Controller
 	reserveDisk      ReserveFunc
 	reclaimDisk      admission.ReclaimFunc
@@ -74,7 +75,7 @@ type Manager struct {
 
 func NewManager(config Config) *Manager {
 	return &Manager{
-		paths: config.Paths, store: newLocalBlockStore(config.Paths, config.Filesystems), filesystems: config.Filesystems,
+		paths: config.Paths, store: blockstore.New(config.Paths, config.Filesystems), filesystems: config.Filesystems,
 		admission: config.Admission, reserveDisk: config.ReserveDisk, reclaimDisk: config.ReclaimDisk, hold: config.Hold,
 		transfers: config.Transfers, cloneAvailable: config.CloneAvailable, features: config.Features,
 		logger: config.Logger,

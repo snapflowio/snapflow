@@ -23,7 +23,9 @@ import (
 	"net/netip"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/network/netpolicy"
+	"github.com/snapflowio/microvm-go/internal/network/shaping"
 	"github.com/snapflowio/microvm-go/internal/network/usernet"
 )
 
@@ -46,7 +48,7 @@ func (m *Manager) enforceBinding(ctx context.Context, binding PolicyBinding, pee
 	defer cancel()
 	if err := client.Configure(ctx, usernet.SandboxRequest{
 		Name: binding.Namespace, Sandbox: sandbox,
-		Upload: traffic.upload.shape(), Download: traffic.download.shape(),
+		Upload: linkShape(traffic.Upload), Download: linkShape(traffic.Download),
 		RevokeResolved: revocation.resolved, WithdrawnRanges: revocation.withdrawn,
 	}); err != nil {
 		return fmt.Errorf("configure network %s: %w", binding.Namespace, err)
@@ -55,8 +57,8 @@ func (m *Manager) enforceBinding(ctx context.Context, binding PolicyBinding, pee
 	return nil
 }
 
-func (link shapedLink) shape() usernet.Shape {
-	return usernet.Shape{BitsPerSecond: link.bps, BurstBytes: link.burstBytes}
+func linkShape(link shaping.Link) usernet.Shape {
+	return usernet.Shape{BitsPerSecond: link.Bps, BurstBytes: link.BurstBytes}
 }
 
 func machineUpload(traffic microvm.TrafficPolicy) usernet.Shape {
@@ -102,7 +104,7 @@ func (m *Manager) removeSandbox(ctx context.Context, name string) error {
 	return client.Remove(ctx, name)
 }
 
-func (m *Manager) readNetwork(ctx context.Context, allocation *Allocation) (usernet.Reading, bool, error) {
+func (m *Manager) readNetwork(ctx context.Context, allocation *addressing.Allocation) (usernet.Reading, bool, error) {
 	if allocation == nil || allocation.Namespace == "" {
 		return usernet.Reading{}, false, nil
 	}
@@ -125,12 +127,12 @@ func (m *Manager) readNetwork(ctx context.Context, allocation *Allocation) (user
 	return reading, true, nil
 }
 
-func (m *Manager) ReadMeter(ctx context.Context, allocation *Allocation) (MeterReading, error) {
+func (m *Manager) ReadMeter(ctx context.Context, allocation *addressing.Allocation) (addressing.MeterReading, error) {
 	reading, found, err := m.readNetwork(ctx, allocation)
 	if err != nil || !found {
-		return MeterReading{}, err
+		return addressing.MeterReading{}, err
 	}
-	return MeterReading{
+	return addressing.MeterReading{
 		InternetEgressBytes:  reading.Meter.InternetEgressBytes,
 		InternetIngressBytes: reading.Meter.InternetIngressBytes,
 		MachineEgressBytes:   reading.Meter.MachineEgressBytes,
@@ -142,12 +144,12 @@ func (m *Manager) ReadMeter(ctx context.Context, allocation *Allocation) (MeterR
 	}, nil
 }
 
-func (m *Manager) ReadConnections(ctx context.Context, allocation *Allocation) ([]microvm.ConnectionRecord, error) {
+func (m *Manager) ReadConnections(ctx context.Context, allocation *addressing.Allocation) ([]microvm.ConnectionRecord, error) {
 	reading, _, err := m.readNetwork(ctx, allocation)
 	return reading.Guard.Connections, err
 }
 
-func (m *Manager) ReadGuard(ctx context.Context, allocation *Allocation) (microvm.GuardReading, error) {
+func (m *Manager) ReadGuard(ctx context.Context, allocation *addressing.Allocation) (microvm.GuardReading, error) {
 	reading, found, err := m.readNetwork(ctx, allocation)
 	if err != nil || !found {
 		return microvm.GuardReading{}, err
@@ -156,7 +158,7 @@ func (m *Manager) ReadGuard(ctx context.Context, allocation *Allocation) (microv
 	resolver := m.resolver
 	m.mu.Unlock()
 	if id, held := m.slots.holder(allocation.Slot); held && resolver != nil {
-		reading.Guard.Resolver = resolver.reading(id)
+		reading.Guard.Resolver = resolver.Reading(id)
 	}
 	return reading.Guard, nil
 }

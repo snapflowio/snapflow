@@ -26,6 +26,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/diskusage"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vm/guestmemory"
 )
 
 func (m *Manager) DiskGiB(ctx context.Context, source instancestore.Record, sourceVM func() *vm.VM) (int64, error) {
@@ -51,7 +52,7 @@ func (m *Manager) liveDiskGiB(ctx context.Context, source instancestore.Record, 
 	if !m.config.CloneAvailable || !running.Running() {
 		return fullMemoryGiB, nil
 	}
-	mapped, err := vm.MapsMemoryFile(running.PID)
+	mapped, err := guestmemory.MapsMemoryFile(running.PID)
 	if err != nil {
 		return 0, fmt.Errorf("inspect the restore source of the fork source: %w", err)
 	}

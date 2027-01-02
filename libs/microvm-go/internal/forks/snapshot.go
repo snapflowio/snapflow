@@ -18,10 +18,11 @@ import (
 	"context"
 
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/cloudhypervisor"
 )
 
-func (m *Manager) PrepareSnapshot(ctx context.Context, sourceID string, target vm.Spec, assets vm.Assets) error {
+func (m *Manager) PrepareSnapshot(ctx context.Context, sourceID string, target vmspec.Spec, assets vm.Assets) error {
 	snapshotPath := m.config.Paths.InstanceLatestSnapshot(target.ID)
 	if err := m.config.Launcher.PrepareSnapshotDirectory(target.ID, snapshotPath); err != nil {
 		return err

@@ -25,8 +25,8 @@ import (
 	"slices"
 	"strings"
 
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
-	guestcontrol "github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 	"golang.org/x/sys/unix"
@@ -150,7 +150,7 @@ func (network *Container) listenEmbeddedResolver(ctx context.Context) (resolverS
 
 func (network *Container) HostnameAddress() string {
 	if network == nil || !network.address.IsValid() {
-		return guestcontrol.LocalHostnameAddress
+		return guestsystem.LocalHostnameAddress
 	}
 	return network.address.String()
 }

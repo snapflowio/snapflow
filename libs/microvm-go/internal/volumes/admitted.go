@@ -22,6 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/volumes/blockstore"
 )
 
 func (m *Manager) Ensure(ctx context.Context, request microvm.EnsureVolumeRequest) (Volume, error) {
@@ -85,7 +86,7 @@ func (m *Manager) Allocations(ctx context.Context) ([]admission.Allocation, erro
 		allocations = append(allocations, diskAllocation(volume.ID, volume.SizeGiB))
 	}
 	for volumeID := range stored.unreadable {
-		bytes, err := imageBytes(m.paths.VolumeData(volumeID))
+		bytes, err := blockstore.ImageBytes(m.paths.VolumeData(volumeID))
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}

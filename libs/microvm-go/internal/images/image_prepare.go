@@ -25,10 +25,12 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go/erofs"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 )
 
 func preparationKey(repository, digest string) string {
-	return repository + digestSeparator + digest
+	return repository + imageref.DigestSeparator + digest
 }
 
 type imageOpener func(ctx context.Context) (v1.Image, error)
@@ -116,7 +118,7 @@ func (s *Store) retained(digestDir, digestHexValue string, protected map[string]
 	return protected[digestDir] || s.isPreparing(digestHexValue)
 }
 
-func (s *Store) materializeResolved(ctx context.Context, metadata Metadata, open imageOpener) (Record, error) {
+func (s *Store) materializeResolved(ctx context.Context, metadata ociregistry.Metadata, open imageOpener) (Record, error) {
 	if record, err := s.linkCached(metadata); err == nil {
 		return record, nil
 	}
@@ -137,7 +139,7 @@ func (s *Store) materializeResolved(ctx context.Context, metadata Metadata, open
 	return s.linkCached(metadata)
 }
 
-func (s *Store) linkCached(metadata Metadata) (Record, error) {
+func (s *Store) linkCached(metadata ociregistry.Metadata) (Record, error) {
 	s.releases.RLock()
 	defer s.releases.RUnlock()
 	record, err := s.cachedDigest(metadata.Repository, metadata.Digest, metadata.Platform)
@@ -150,10 +152,10 @@ func (s *Store) linkCached(metadata Metadata) (Record, error) {
 	return record, nil
 }
 
-func (s *Store) prepareImage(ctx context.Context, metadata Metadata, image v1.Image) (record Record, resultErr error) {
+func (s *Store) prepareImage(ctx context.Context, metadata ociregistry.Metadata, image v1.Image) (record Record, resultErr error) {
 	startedAt := time.Now()
 	layoutTag := digestHex(metadata.Digest)
-	missingBytes, err := s.layout.missingBytes(image, layoutTag)
+	missingBytes, err := s.layout.MissingBytes(image, layoutTag)
 	if err != nil {
 		return Record{}, err
 	}
@@ -217,7 +219,7 @@ func installDisk[T any](diskPath string, write func(temporaryPath string) (T, er
 	return written, nil
 }
 
-func (s *Store) logPreparation(ctx context.Context, metadata Metadata, fetch time.Duration, conversion erofs.ConversionReport, total time.Duration) {
+func (s *Store) logPreparation(ctx context.Context, metadata ociregistry.Metadata, fetch time.Duration, conversion erofs.ConversionReport, total time.Duration) {
 	var compressed, uncompressed int64
 	for index, layer := range conversion.Layers {
 		compressed += layer.CompressedBytes

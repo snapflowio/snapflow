@@ -20,7 +20,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -31,7 +31,7 @@ type Scope struct {
 var _ vmm.ResourceScope = Scope{}
 
 func (Scope) Contains(_ context.Context, target vmm.ScopeTarget) (bool, error) {
-	running, err := jail.ProcessInScope(target.Process.PID, target.ID)
+	running, err := scopes.ProcessInScope(target.Process.PID, target.ID)
 	if err != nil {
 		return false, fmt.Errorf("check the resource scope of microVM %s: %w", target.ID, err)
 	}
@@ -39,7 +39,7 @@ func (Scope) Contains(_ context.Context, target vmm.ScopeTarget) (bool, error) {
 }
 
 func (Scope) CPUUsageMicros(_ context.Context, target vmm.ScopeTarget) (uint64, error) {
-	usage, err := jail.CPUUsageMicros(target.Process.PID)
+	usage, err := scopes.CPUUsageMicros(target.Process.PID)
 	if err != nil {
 		return 0, fmt.Errorf("read the CPU usage of microVM %s: %w", target.ID, err)
 	}
@@ -47,9 +47,9 @@ func (Scope) CPUUsageMicros(_ context.Context, target vmm.ScopeTarget) (uint64, 
 }
 
 func (scope Scope) WrittenBytes(_ context.Context, target vmm.ScopeTarget) (int64, error) {
-	count := jail.WrittenBytes
+	count := scopes.WrittenBytes
 	if scope.WritesOutsideProcess {
-		count = jail.ScopeWrittenBytes
+		count = scopes.ScopeWrittenBytes
 	}
 	written, err := count(target.Process.PID)
 	if err != nil {
@@ -59,7 +59,7 @@ func (scope Scope) WrittenBytes(_ context.Context, target vmm.ScopeTarget) (int6
 }
 
 func (Scope) LimitTotalMemory(ctx context.Context, bytes uint64) error {
-	if err := jail.LimitSliceMemory(ctx, bytes); err != nil {
+	if err := scopes.LimitSliceMemory(ctx, bytes); err != nil {
 		return fmt.Errorf("limit the memory of all microVMs: %w", err)
 	}
 	return nil

@@ -21,8 +21,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"github.com/snapflowio/microvm-go"
 )
 
 var (
@@ -59,19 +57,6 @@ type Filesystem struct {
 	Target   string `json:"target"`
 	ReadOnly bool   `json:"readOnly"`
 	Discard  bool   `json:"discard"`
-}
-
-type Limits struct {
-	CPUs                    int
-	OfferedCPUs             int
-	CPUWeight               uint64
-	Share                   *microvm.CPUShare
-	MemoryBytes             uint64
-	MemoryThrottleBytes     uint64
-	Tasks                   uint64
-	DiskPaths               []string
-	DiskBytesPerSecond      uint64
-	DiskOperationsPerSecond uint64
 }
 
 func (spec Spec) Validate() error {

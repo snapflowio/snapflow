@@ -24,7 +24,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 func waitForSecretEnvironment(ctx context.Context, cfg *guestconfig.Boot) (map[string]string, error) {
@@ -32,11 +32,11 @@ func waitForSecretEnvironment(ctx context.Context, cfg *guestconfig.Boot) (map[s
 		return nil, nil
 	}
 	values := map[string]string{}
-	data, err := fileio.WaitRead(ctx, guestcontrol.WorkloadSecretsPath, func(data []byte) error {
+	data, err := fileio.WaitRead(ctx, protocol.WorkloadSecretsPath, func(data []byte) error {
 		if err := json.Unmarshal(data, &values); err != nil {
 			return fmt.Errorf("decode secret environment: %w", err)
 		}
-		if err := (guestcontrol.ApplySecretsRequest{Values: values}).Validate(); err != nil {
+		if err := (protocol.ApplySecretsRequest{Values: values}).Validate(); err != nil {
 			return fmt.Errorf("validate secret environment: %w", err)
 		}
 		return nil
@@ -45,13 +45,13 @@ func waitForSecretEnvironment(ctx context.Context, cfg *guestconfig.Boot) (map[s
 		return nil, fmt.Errorf("wait for secret environment: %w", err)
 	}
 	digest := sha256.Sum256(data)
-	if err := fileio.WriteAtomic(guestcontrol.WorkloadSecretsAppliedPath, digest[:], fileio.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(protocol.WorkloadSecretsAppliedPath, digest[:], fileio.PrivateFile); err != nil {
 		return nil, fmt.Errorf("acknowledge consumed secret environment: %w", err)
 	}
-	if err := fileio.SyncPaths(guestcontrol.WorkloadSecretsAppliedPath); err != nil {
+	if err := fileio.SyncPaths(protocol.WorkloadSecretsAppliedPath); err != nil {
 		return nil, fmt.Errorf("acknowledge consumed secret environment: %w", err)
 	}
-	if err := fileio.Remove(guestcontrol.WorkloadSecretsPath, "consumed secret environment"); err != nil {
+	if err := fileio.Remove(protocol.WorkloadSecretsPath, "consumed secret environment"); err != nil {
 		return nil, err
 	}
 	return values, nil

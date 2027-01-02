@@ -56,7 +56,7 @@ func PublishRecord(platform guestconfig.Platform, line string) (returnErr error)
 	return nil
 }
 
-func ReportFailure(platform guestconfig.Platform, cause error) {
+func Failure(platform guestconfig.Platform, cause error) {
 	logging.Log("fatal: %v", cause)
 	if err := PublishRecord(platform, guestlog.FormatBootFailure(cause)); err != nil {
 		logging.Log("the machine was not told about the failure: %v", err)

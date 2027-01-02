@@ -25,6 +25,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/topology"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/jailed"
 )
@@ -98,7 +99,7 @@ func describe(config vmm.Config, root string) (sandboxRequest, jail.Spec, error)
 	if err := jailed.EnsureFiles(config.SerialLogPath); err != nil {
 		return sandboxRequest{}, jail.Spec{}, err
 	}
-	scheduled, err := jail.CoreScheduling()
+	scheduled, err := topology.CoreScheduling()
 	if err != nil {
 		return sandboxRequest{}, jail.Spec{}, err
 	}

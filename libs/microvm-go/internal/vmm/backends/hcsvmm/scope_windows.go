@@ -21,7 +21,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -35,7 +35,7 @@ type resourceScope struct{}
 var _ vmm.ResourceScope = resourceScope{}
 
 func (resourceScope) Contains(_ context.Context, target vmm.ScopeTarget) (bool, error) {
-	running, err := jail.ProcessInScope(target.Process.PID, target.ID)
+	running, err := scopes.ProcessInScope(target.Process.PID, target.ID)
 	if err != nil {
 		return false, fmt.Errorf("check the resource scope of microVM %s: %w", target.ID, err)
 	}

@@ -27,6 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instances"
+	"github.com/snapflowio/microvm-go/internal/instances/access"
 	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/templates"
 	"github.com/snapflowio/microvm-go/internal/vm"
@@ -37,6 +38,7 @@ const dataDirMode = 0o755
 
 type Engine struct {
 	manager   *instances.Manager
+	access    *access.Access
 	images    *images.Store
 	volumes   *volumes.Manager
 	templates *templates.Cache

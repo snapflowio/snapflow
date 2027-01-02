@@ -24,6 +24,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/forks"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/rollback"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/snapshots"
 )
@@ -68,7 +71,7 @@ func (m *Manager) forkLocked(ctx context.Context, instanceID string, request mic
 	if err != nil {
 		return "", err
 	}
-	if err := validateRequestedTransition(transitionFork, source.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionFork, source.State); err != nil {
 		return "", err
 	}
 	if err := forks.Validate(instanceID, source); err != nil {
@@ -84,7 +87,7 @@ func (m *Manager) forkLocked(ctx context.Context, instanceID string, request mic
 		return "", err
 	}
 	defer reservation.Finish()
-	transaction := newRollbackTransaction()
+	transaction := rollback.NewTransaction()
 	defer func() {
 		if rollbackErr := transaction.Rollback(ctx); rollbackErr != nil {
 			returnErr = errors.Join(returnErr, rollbackErr)
@@ -135,7 +138,7 @@ func (m *Manager) snapshotRunningForkSource(ctx context.Context, source instance
 	if err := m.quiesceGuestForSnapshot(ctx, &source, forks.Operation); err != nil {
 		return false, nil, err
 	}
-	if err := m.launcher.VM(vmSpec(source)).Pause(ctx); err != nil {
+	if err := m.launcher.VM(records.VMSpec(source)).Pause(ctx); err != nil {
 		return false, nil, errors.Join(err, annotate("resume source after fork pause failure", m.resumeSnapshotSource(context.WithoutCancel(ctx), &source)))
 	}
 	if err := m.persistSnapshotPause(&source); err != nil {
@@ -155,7 +158,7 @@ func (m *Manager) snapshotRunningForkSource(ctx context.Context, source instance
 	}, nil
 }
 
-func (m *Manager) materializeForkTarget(ctx context.Context, transaction *rollbackTransaction,
+func (m *Manager) materializeForkTarget(ctx context.Context, transaction *rollback.Transaction,
 	source instancestore.Record,
 	forkID string,
 	fastFork bool,
@@ -175,7 +178,7 @@ func (m *Manager) materializeForkTarget(ctx context.Context, transaction *rollba
 
 func (m *Manager) composeFork(
 	ctx context.Context,
-	transaction *rollbackTransaction,
+	transaction *rollback.Transaction,
 	source instancestore.Record,
 	request microvm.ForkRequest,
 	fastFork bool,
@@ -205,7 +208,7 @@ func (m *Manager) newForkInstance(source instancestore.Record, request microvm.F
 	if err != nil {
 		return instancestore.Record{}, err
 	}
-	if err := initializeIdentity(&forked); err != nil {
+	if err := records.InitializeIdentity(&forked); err != nil {
 		return instancestore.Record{}, fmt.Errorf("initialize fork instance identity: %w", err)
 	}
 	forked.NetworkEnabled = instanceNetworkEnabled(source)
@@ -217,13 +220,13 @@ func (m *Manager) writeForkConfigDrive(source, forked instancestore.Record) erro
 	if source.TemplateSeed {
 		return nil
 	}
-	if err := m.writeInstanceConfigDrive(vmSpec(forked), source); err != nil {
+	if err := m.writeInstanceConfigDrive(records.VMSpec(forked), source); err != nil {
 		return fmt.Errorf("write fork config drive: %w", err)
 	}
 	return nil
 }
 
-func (m *Manager) attachForkNetwork(ctx context.Context, transaction *rollbackTransaction, forked *instancestore.Record) error {
+func (m *Manager) attachForkNetwork(ctx context.Context, transaction *rollback.Transaction, forked *instancestore.Record) error {
 	allocated, err := m.attachInstanceNetwork(ctx, forked)
 	if err != nil {
 		return fmt.Errorf("attach fork network: %w", err)
@@ -237,7 +240,7 @@ func (m *Manager) attachForkNetwork(ctx context.Context, transaction *rollbackTr
 }
 
 func (m *Manager) applyForkSnapshot(ctx context.Context, source instancestore.Record, forked *instancestore.Record) error {
-	if err := m.forks.PrepareSnapshot(ctx, source.ID, vmSpec(*forked), recordedAssets(*forked)); err != nil {
+	if err := m.forks.PrepareSnapshot(ctx, source.ID, records.VMSpec(*forked), records.RecordedAssets(*forked)); err != nil {
 		return fmt.Errorf("prepare fork snapshot: %w", err)
 	}
 	if err := snapshots.ClaimDirectory(forked, m.paths.InstanceLatestSnapshot(forked.ID)); err != nil {
@@ -274,7 +277,7 @@ func (m *Manager) reconcileExistingFork(ctx context.Context, sourceInstanceID st
 		return "", err
 	}
 	if request.Start {
-		if target.State == microvm.StateStarted && m.launcher.VM(vmSpec(target)).Running(ctx) {
+		if target.State == microvm.StateStarted && m.launcher.VM(records.VMSpec(target)).Running(ctx) {
 			return request.ID, nil
 		}
 		if target.State == microvm.StateStopped {

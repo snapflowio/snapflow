@@ -27,7 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
-	guestcontrol "github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
 	"github.com/snapflowio/microvm-go/internal/guest/init/cgroup"
 	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
 	"github.com/snapflowio/microvm-go/internal/guest/init/network"
@@ -83,10 +83,10 @@ func (rt *containerRuntime) withRootfs(operation func(*os.Root) error) error {
 
 func (rt *containerRuntime) writeFiles(files containerFiles) error {
 	return rt.withRootfs(func(root *os.Root) error {
-		if err := guestcontrol.WriteIdentityFiles(root, files.hostname, rt.network.HostnameAddress(), files.machineID); err != nil {
+		if err := guestsystem.WriteIdentityFiles(root, files.hostname, rt.network.HostnameAddress(), files.machineID); err != nil {
 			return err
 		}
-		if err := guestcontrol.WriteManagedHosts(root, files.hosts); err != nil {
+		if err := guestsystem.WriteManagedHosts(root, files.hosts); err != nil {
 			return err
 		}
 		if len(files.resolver) > 0 {

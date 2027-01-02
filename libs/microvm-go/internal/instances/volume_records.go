@@ -20,16 +20,17 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 func (m *Manager) volumeInstance(metadata instancestore.Record) volumes.Instance {
-	spec := vmSpec(metadata)
+	spec := records.VMSpec(metadata)
 	return volumes.Instance{
 		ID: metadata.ID, VsockSocket: metadata.VsockSocket, ControlAuthToken: metadata.ControlAuthToken,
-		MemoryBytes: spec.MemoryBytes(), Attachments: mountedVolumes(metadata.VolumeAttachments), VM: m.launcher.VM(spec),
+		MemoryBytes: spec.MemoryBytes(), Attachments: records.MountedVolumes(metadata.VolumeAttachments), VM: m.launcher.VM(spec),
 	}
 }
 
@@ -48,7 +49,7 @@ func (m *Manager) HoldInstance(ctx context.Context, instanceID string, use func(
 
 func (m *Manager) prepareVolumeAttachments(ctx context.Context, metadata *instancestore.Record, requested []microvm.VolumeAttachment) error {
 	attached, err := m.volumes.AttachAll(ctx, metadata.ID, requested)
-	metadata.VolumeAttachments = append(metadata.VolumeAttachments, mountedVolumeRecords(attached)...)
+	metadata.VolumeAttachments = append(metadata.VolumeAttachments, records.MountedVolumeRecords(attached)...)
 	if err != nil {
 		return err
 	}
@@ -64,7 +65,7 @@ func (m *Manager) prepareVolumeAttachments(ctx context.Context, metadata *instan
 func volumeAttachments(instances map[string]instancestore.Record) map[string][]volumes.MountedVolume {
 	attachments := make(map[string][]volumes.MountedVolume, len(instances))
 	for instanceID, instance := range instances {
-		attachments[instanceID] = mountedVolumes(instance.VolumeAttachments)
+		attachments[instanceID] = records.MountedVolumes(instance.VolumeAttachments)
 	}
 	return attachments
 }

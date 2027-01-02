@@ -12,7 +12,7 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/snapflowio/microvm-go/preflight"
+	"github.com/snapflowio/microvm-go/preflight/isolation"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -45,12 +45,12 @@ func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Co
 	report.add(CheckIsolationProbe, true, err, isolationProbeDetail, isolationUpdateFix)
 }
 
-func probeBoundaries(ctx context.Context, cfg *config.Config) ([]preflight.IsolationOutcome, error) {
+func probeBoundaries(ctx context.Context, cfg *config.Config) ([]isolation.Outcome, error) {
 	settings, err := state.LoadHostSettings(cfg.Machine.StateDirectory)
 	if err != nil {
 		return nil, err
 	}
-	return preflight.ProbeIsolation(ctx, preflight.IsolationConfig{
+	return isolation.Probe(ctx, isolation.Config{
 		DataDir:             cfg.Runtime.DataDirectory,
 		MachineServicePorts: cfg.Runtime.MachineServicePorts,
 		PublicAddresses:     settings.PublicAddresses,
@@ -81,15 +81,15 @@ func ProveIsolation(ctx context.Context, cfg *config.Config) (blockedBy string, 
 	return "", err
 }
 
-func boundaryDetail(outcome preflight.IsolationOutcome) string {
+func boundaryDetail(outcome isolation.Outcome) string {
 	if outcome.Reachable {
 		return reachableDetail + outcome.Target
 	}
 	return blockedDetail + outcome.Target
 }
 
-func boundaryRemediation(outcome preflight.IsolationOutcome) string {
-	if outcome.Boundary == preflight.BoundaryInternet {
+func boundaryRemediation(outcome isolation.Outcome) string {
+	if outcome.Boundary == isolation.BoundaryInternet {
 		return isolationInternetFix
 	}
 	return isolationBoundaryFix + isolationUpdateFix

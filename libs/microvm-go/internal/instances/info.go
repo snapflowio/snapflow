@@ -21,6 +21,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
@@ -55,7 +56,7 @@ func (m *Manager) recordInfo(ctx context.Context, metadata instancestore.Record,
 	if !m.features.Fork {
 		return info, nil
 	}
-	forkDiskGiB, err := m.forks.DiskGiB(ctx, metadata, func() *vm.VM { return m.launcher.VM(vmSpec(metadata)) })
+	forkDiskGiB, err := m.forks.DiskGiB(ctx, metadata, func() *vm.VM { return m.launcher.VM(records.VMSpec(metadata)) })
 	if err != nil {
 		return microvm.Info{}, fmt.Errorf("measure the fork cost of the instance: %w", err)
 	}
@@ -77,7 +78,7 @@ func (m *Manager) stateLocked(ctx context.Context, instanceID string) (microvm.S
 	if metadata.State != microvm.StateStarted {
 		return metadata.State, nil
 	}
-	if process := m.launcher.VM(vmSpec(metadata)).Process(ctx); process.Running() {
+	if process := m.launcher.VM(records.VMSpec(metadata)).Process(ctx); process.Running() {
 		if err := m.adoptRunningProcess(&metadata, process); err != nil {
 			return microvm.StateError, err
 		}

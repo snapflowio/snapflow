@@ -23,6 +23,7 @@ import (
 	"slices"
 
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 type repositoryContents struct {
@@ -95,7 +96,7 @@ func (s *Store) repositoryDirectories() ([]string, error) {
 		if !entry.IsDir() || path == root {
 			return nil
 		}
-		if digestDirectoryPattern.MatchString(entry.Name()) {
+		if imageref.DigestDirectoryPattern.MatchString(entry.Name()) {
 			return filepath.SkipDir
 		}
 		directories = append(directories, path)
@@ -126,7 +127,7 @@ func (s *Store) releaseOrphan(repository, digestHexValue string, protected map[s
 	if err != nil {
 		return false, err
 	}
-	ref, err := ParseReference(record.Reference)
+	ref, err := imageref.ParseReference(record.Reference)
 	if err != nil || ref.IsDigest() || kept(record) {
 		return false, err
 	}
@@ -154,7 +155,7 @@ func (s *Store) repositoryContents() (map[string]*repositoryContents, error) {
 		switch {
 		case entry.Type()&os.ModeSymlink != 0:
 			return recordLink(path, contentsOf)
-		case entry.IsDir() && digestDirectoryPattern.MatchString(entry.Name()):
+		case entry.IsDir() && imageref.DigestDirectoryPattern.MatchString(entry.Name()):
 			contents, err := contentsOf(path)
 			if err != nil {
 				return err

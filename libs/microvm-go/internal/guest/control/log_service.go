@@ -25,6 +25,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const unixNetwork = "unix"
@@ -47,6 +48,6 @@ func StartLogService(ctx context.Context, reader LogReader, socketPath string) (
 		return nil, errors.Join(fmt.Errorf("restrict guest log socket: %w", err), listener.Close())
 	}
 	handler := echo.New()
-	handler.GET(guest.ProtocolPath(LogsStreamRoute), logHandler{reader: reader}.serve)
+	handler.GET(guest.ProtocolPath(protocol.LogsStreamRoute), logHandler{reader: reader}.serve)
 	return serve(handler, listener), nil
 }

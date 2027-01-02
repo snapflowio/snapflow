@@ -20,7 +20,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -32,6 +31,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const (
@@ -41,7 +41,7 @@ const (
 )
 
 type guestSession struct {
-	response SessionResponse
+	response protocol.SessionResponse
 	expires  time.Time
 }
 
@@ -54,7 +54,7 @@ func newGuestEphemeralKey() (ed25519.PublicKey, ed25519.PrivateKey, error) {
 }
 
 func (s *Server) createSession(c *echo.Context) error {
-	var request SessionRequest
+	var request protocol.SessionRequest
 	if err := decodeBoundedJSON(c, &request, maxSessionRequestBytes); err != nil {
 		return writeProblem(c, http.StatusBadRequest, "GUEST_SESSION_REQUEST_INVALID", "Guest session request is invalid", false, nil)
 	}
@@ -65,27 +65,19 @@ func (s *Server) createSession(c *echo.Context) error {
 	return c.JSON(http.StatusOK, response)
 }
 
-func validateSessionRequest(request SessionRequest) error {
-	if request.ProtocolVersion != guest.ProtocolVersion ||
-		uuid.Validate(request.MachineSessionID) != nil {
-		return &guest.ControlProblem{Status: http.StatusBadRequest, Code: "GUEST_PROTOCOL_INCOMPATIBLE", Message: "Guest protocol version or features are incompatible"}
-	}
-	return nil
-}
-
-func (s *Server) issueSession(request SessionRequest) (SessionResponse, error) {
-	if err := validateSessionRequest(request); err != nil {
-		return SessionResponse{}, err
+func (s *Server) issueSession(request protocol.SessionRequest) (protocol.SessionResponse, error) {
+	if err := protocol.ValidateSessionRequest(request); err != nil {
+		return protocol.SessionResponse{}, err
 	}
 	bootID, err := readGuestBootID()
 	if err != nil {
-		return SessionResponse{}, err
+		return protocol.SessionResponse{}, err
 	}
 	configIdentity := s.config.Snapshot()
 	now := time.Now().UTC()
 	s.sessionMu.Lock()
 	defer s.sessionMu.Unlock()
-	identity := SessionIdentity{
+	identity := protocol.SessionIdentity{
 		ProtocolVersion:  guest.ProtocolVersion,
 		BuildDigest:      s.buildDigest,
 		BootID:           bootID,
@@ -94,16 +86,16 @@ func (s *Server) issueSession(request SessionRequest) (SessionResponse, error) {
 		MachineSessionID: request.MachineSessionID,
 		GuestSessionID:   uuid.NewString(),
 		GuestPublicKey:   base64.RawURLEncoding.EncodeToString(s.guestPublicKey),
-		GuestKeyID:       guestKeyID(s.guestPublicKey),
+		GuestKeyID:       protocol.GuestKeyID(s.guestPublicKey),
 		ExpiresAt:        now.Add(guestSessionLifetime).Format(time.RFC3339Nano),
 	}
-	message, err := guestSessionSigningMessage(identity)
+	message, err := protocol.GuestSessionSigningMessage(identity)
 	if err != nil {
-		return SessionResponse{}, err
+		return protocol.SessionResponse{}, err
 	}
-	response := SessionResponse{
+	response := protocol.SessionResponse{
 		SessionIdentity: identity,
-		Algorithm:       GuestSessionSignatureAlgorithm,
+		Algorithm:       protocol.GuestSessionSignatureAlgorithm,
 		Signature:       base64.RawURLEncoding.EncodeToString(ed25519.Sign(s.guestPrivateKey, message)),
 	}
 	for id, session := range s.guestSessions {
@@ -111,16 +103,16 @@ func (s *Server) issueSession(request SessionRequest) (SessionResponse, error) {
 			delete(s.guestSessions, id)
 			continue
 		}
-		if session.expires.Sub(now) > SessionRenewalMargin &&
+		if session.expires.Sub(now) > protocol.SessionRenewalMargin &&
 			session.response.MachineSessionID == request.MachineSessionID &&
 			session.response.InstanceID == configIdentity.InstanceID &&
 			session.response.GenerationID == configIdentity.GenerationID &&
-			session.response.GuestKeyID == guestKeyID(s.guestPublicKey) {
+			session.response.GuestKeyID == protocol.GuestKeyID(s.guestPublicKey) {
 			return session.response, nil
 		}
 	}
 	if len(s.guestSessions) >= maximumGuestSessions {
-		return SessionResponse{}, &guest.ControlProblem{
+		return protocol.SessionResponse{}, &guest.ControlProblem{
 			Status: http.StatusServiceUnavailable, Code: "GUEST_SESSION_CAPACITY_EXCEEDED",
 			Message: "Guest session capacity is temporarily exhausted", Retryable: true, Details: retryAfterDetails(),
 		}
@@ -131,14 +123,14 @@ func (s *Server) issueSession(request SessionRequest) (SessionResponse, error) {
 
 func (s *Server) requireSession(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
-		if c.Path() == "" || c.Path() == guest.ProtocolPath(SessionRoute) || c.Path() == guest.ProtocolPath(RestoreRoute) {
+		if c.Path() == "" || c.Path() == guest.ProtocolPath(protocol.SessionRoute) || c.Path() == guest.ProtocolPath(protocol.RestoreRoute) {
 			return next(c)
 		}
-		guestSessionID := c.Request().Header.Get(GuestSessionHeader)
-		machineSessionID := c.Request().Header.Get(MachineSessionHeader)
+		guestSessionID := c.Request().Header.Get(protocol.GuestSessionHeader)
+		machineSessionID := c.Request().Header.Get(protocol.MachineSessionHeader)
 		s.sessionMu.Lock()
 		session, exists := s.guestSessions[guestSessionID]
-		activeGuestKeyID := guestKeyID(s.guestPublicKey)
+		activeGuestKeyID := protocol.GuestKeyID(s.guestPublicKey)
 		if exists && !session.expires.After(time.Now()) {
 			delete(s.guestSessions, guestSessionID)
 			exists = false
@@ -149,7 +141,7 @@ func (s *Server) requireSession(next echo.HandlerFunc) echo.HandlerFunc {
 			session.response.GuestKeyID != activeGuestKeyID ||
 			session.response.InstanceID != identity.InstanceID ||
 			session.response.GenerationID != identity.GenerationID {
-			return writeProblem(c, http.StatusUnauthorized, GuestSessionInvalidCode, "Guest session is missing, expired, or no longer bound to this guest identity", false, nil)
+			return writeProblem(c, http.StatusUnauthorized, protocol.GuestSessionInvalidCode, "Guest session is missing, expired, or no longer bound to this guest identity", false, nil)
 		}
 		return next(c)
 	}
@@ -178,48 +170,4 @@ func executableDigest() (string, error) {
 		return "", fmt.Errorf("read guest init executable: %w", err)
 	}
 	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), nil
-}
-
-func guestKeyID(publicKey ed25519.PublicKey) string {
-	digest := sha256.Sum256(publicKey)
-	return "ed25519:" + hex.EncodeToString(digest[:16])
-}
-
-func VerifyGuestSessionResponse(response SessionResponse) error {
-	if response.Algorithm != GuestSessionSignatureAlgorithm {
-		return fmt.Errorf("guest session signature algorithm is unsupported")
-	}
-	publicKey, err := base64.RawURLEncoding.DecodeString(response.GuestPublicKey)
-	if err != nil || len(publicKey) != ed25519.PublicKeySize {
-		return fmt.Errorf("guest session public key is invalid")
-	}
-	if response.GuestKeyID != guestKeyID(ed25519.PublicKey(publicKey)) {
-		return fmt.Errorf("guest session key identifier does not match its public key")
-	}
-	signature, err := base64.RawURLEncoding.DecodeString(response.Signature)
-	if err != nil || len(signature) != ed25519.SignatureSize {
-		return fmt.Errorf("guest session signature is invalid")
-	}
-	message, err := guestSessionSigningMessage(response.SessionIdentity)
-	if err != nil {
-		return err
-	}
-	if !ed25519.Verify(ed25519.PublicKey(publicKey), message, signature) {
-		return fmt.Errorf("guest session signature verification failed")
-	}
-	return nil
-}
-
-func guestSessionSigningMessage(identity SessionIdentity) ([]byte, error) {
-	payload, err := json.Marshal(identity)
-	if err != nil {
-		return nil, fmt.Errorf("encode guest session identity: %w", err)
-	}
-	digest := sha256.Sum256(payload)
-	return []byte(fmt.Sprintf(
-		"%s.%s.sha256:%s",
-		GuestSessionSignatureAlgorithm,
-		GuestSessionSignatureDomain,
-		hex.EncodeToString(digest[:]),
-	)), nil
 }

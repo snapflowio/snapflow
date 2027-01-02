@@ -22,7 +22,7 @@ import (
 	"slices"
 
 	"github.com/snapflowio/microvm-go"
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init/cgroup"
 	"github.com/snapflowio/microvm-go/internal/guest/init/gpu"
 	"github.com/snapflowio/microvm-go/internal/guest/init/launcher"

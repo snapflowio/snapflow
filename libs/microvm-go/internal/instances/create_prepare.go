@@ -27,8 +27,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -50,7 +53,7 @@ const (
 type createSpec struct {
 	request           microvm.CreateRequest
 	records           []images.Record
-	platform          images.Platform
+	platform          imageref.Platform
 	requiresSecretEnv bool
 	options           createOptions
 }
@@ -82,7 +85,7 @@ func (m *Manager) prepareCreate(ctx context.Context, spec createSpec, timer *vm.
 	}); err != nil {
 		return metadata, vm.Assets{}, m.releasePreparation(ctx, fmt.Errorf("prepare microVM boot assets: %w", err), &metadata)
 	}
-	recordAssets(&metadata, assetsResult.assets)
+	records.RecordAssets(&metadata, assetsResult.assets)
 	if err := timer.Time(prepareMetadataCommitPhase, func() error {
 		return m.writeInstance(metadata)
 	}); err != nil {
@@ -96,8 +99,8 @@ func (m *Manager) releasePreparation(ctx context.Context, cause error, metadata 
 	if len(metadata.GPUAssignments) > 0 {
 		err = errors.Join(err, annotate("release GPU lease after preparation failure", m.releaseGPUDevices(context.WithoutCancel(ctx), metadata)))
 	}
-	if len(mountedVolumes(metadata.VolumeAttachments)) > 0 {
-		err = errors.Join(err, annotate("detach instance volumes after preparation failure", m.volumes.DetachAll(context.WithoutCancel(ctx), metadata.ID, mountedVolumes(metadata.VolumeAttachments))))
+	if len(records.MountedVolumes(metadata.VolumeAttachments)) > 0 {
+		err = errors.Join(err, annotate("detach instance volumes after preparation failure", m.volumes.DetachAll(context.WithoutCancel(ctx), metadata.ID, records.MountedVolumes(metadata.VolumeAttachments))))
 	}
 	if instanceHasNetwork(*metadata) {
 		err = errors.Join(err, annotate("release instance network after preparation failure", m.releaseNetwork(context.WithoutCancel(ctx), *metadata)))
@@ -168,7 +171,7 @@ func (m *Manager) assignGPUs(ctx context.Context, metadata *instancestore.Record
 	if err != nil {
 		return err
 	}
-	metadata.GPUAssignments = gpuAssignmentRecords(gpuAssignments)
+	metadata.GPUAssignments = records.GPUAssignmentRecords(gpuAssignments)
 	metadata.PCIDevices = gpu.DevicePaths(gpuAssignments)
 	disk, err := m.gpuDrivers.Prepare(ctx, gpuAssignments)
 	if err != nil {
@@ -197,7 +200,7 @@ func (m *Manager) instancePreparationSteps(ctx context.Context, spec createSpec,
 			return m.preparePlatformBundles(ctx, metadata, guestAssetPlatform)
 		}},
 		{phase: prepareIdentityPhase, run: func() error {
-			return initializeIdentity(metadata)
+			return records.InitializeIdentity(metadata)
 		}},
 		{phase: prepareNetworkPhase, run: func() error {
 			return m.allocateInstanceNetwork(ctx, metadata)
@@ -206,7 +209,7 @@ func (m *Manager) instancePreparationSteps(ctx context.Context, spec createSpec,
 			return m.applyInstanceEgressPolicy(ctx, *metadata)
 		}},
 		{phase: prepareConfigDrivePhase, run: func() error {
-			return vm.WriteConfigDrive(vmSpec(*metadata), configDriveImages(spec.records))
+			return vmspec.WriteConfigDrive(records.VMSpec(*metadata), configDriveImages(spec.records))
 		}},
 	}
 }

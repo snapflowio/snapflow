@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 )
 
 const (
@@ -45,13 +47,13 @@ func (m *Manager) pauseLocked(ctx context.Context, instanceID string) error {
 	if err != nil {
 		return err
 	}
-	if err := validateRequestedTransition(transitionPause, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionPause, metadata.State); err != nil {
 		return err
 	}
 	if metadata.State == microvm.StatePaused {
 		return nil
 	}
-	instance := m.launcher.VM(vmSpec(metadata))
+	instance := m.launcher.VM(records.VMSpec(metadata))
 	if !instance.Running(ctx) {
 		return microvm.Errorf(microvm.CodeInvalidState, operationPause, "instance must be running before it can be paused")
 	}
@@ -87,7 +89,7 @@ func (m *Manager) resumeLocked(ctx context.Context, instanceID string) error {
 	if err != nil {
 		return err
 	}
-	if err := validateRequestedTransition(transitionResume, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionResume, metadata.State); err != nil {
 		return err
 	}
 	if liveSnapshotSource(metadata) {
@@ -106,7 +108,7 @@ func (m *Manager) resumeLocked(ctx context.Context, instanceID string) error {
 			"instance must be paused or in standby before it can be resumed",
 		)
 	}
-	instance := m.launcher.VM(vmSpec(metadata))
+	instance := m.launcher.VM(records.VMSpec(metadata))
 	if err := instance.Resume(ctx); err != nil {
 		return err
 	}

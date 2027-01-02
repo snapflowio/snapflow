@@ -26,13 +26,17 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/admission"
-	"github.com/snapflowio/microvm-go/internal/builds"
+	"github.com/snapflowio/microvm-go/internal/builds/builder"
 	"github.com/snapflowio/microvm-go/internal/fs/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/rollback"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -43,27 +47,27 @@ type BuilderVMs struct {
 	manager *Manager
 }
 
-func (vms BuilderVMs) Start(ctx context.Context, spec builds.Spec) (phases builds.Phases, returnErr error) {
+func (vms BuilderVMs) Start(ctx context.Context, spec builder.Spec) (phases builder.Phases, returnErr error) {
 	m := vms.manager
 	if spec.ID == "" {
-		return builds.Phases{}, errors.New("builder VM ID is required")
+		return builder.Phases{}, errors.New("builder VM ID is required")
 	}
 	if spec.Tenant == "" {
-		return builds.Phases{}, errors.New("builder tenant is required")
+		return builder.Phases{}, errors.New("builder tenant is required")
 	}
 	guard, err := m.lifecycle.Lock(ctx, spec.ID)
 	if err != nil {
-		return builds.Phases{}, fmt.Errorf("acquire builder lifecycle lock: %w", err)
+		return builder.Phases{}, fmt.Errorf("acquire builder lifecycle lock: %w", err)
 	}
 	defer guard.Release()
 
 	reservation, err := m.reserveBuilderResources(ctx, spec)
 	if err != nil {
-		return builds.Phases{}, err
+		return builder.Phases{}, err
 	}
 	defer reservation.Finish()
 
-	transaction := newRollbackTransaction()
+	transaction := rollback.NewTransaction()
 	defer func() {
 		if rollbackErr := transaction.Rollback(ctx); rollbackErr != nil {
 			returnErr = errors.Join(returnErr, rollbackErr)
@@ -72,26 +76,26 @@ func (vms BuilderVMs) Start(ctx context.Context, spec builds.Spec) (phases build
 	if err := transaction.Defer("builder instance directory", func(context.Context) error {
 		return m.removeInstanceStateDirectories(spec.ID)
 	}); err != nil {
-		return builds.Phases{}, err
+		return builder.Phases{}, err
 	}
 
 	imageStartedAt := time.Now()
 	record, err := m.images.Ensure(ctx, spec.BuilderImage, nil, spec.Platform, microvm.PullIfNotPresent)
 	if err != nil {
-		return builds.Phases{}, fmt.Errorf("materialize builder image: %w", err)
+		return builder.Phases{}, fmt.Errorf("materialize builder image: %w", err)
 	}
 	phases.BuilderImage = time.Since(imageStartedAt)
 	prepareStartedAt := time.Now()
 	metadata, err := m.prepareBuilder(ctx, spec, record, transaction)
 	if err != nil {
-		return builds.Phases{}, err
+		return builder.Phases{}, err
 	}
 	reservation.Finish()
 	phases.Prepare = time.Since(prepareStartedAt)
 
 	launchStartedAt := time.Now()
 	if err := m.launchBuilder(ctx, metadata, transaction); err != nil {
-		return builds.Phases{}, err
+		return builder.Phases{}, err
 	}
 	phases.Launch = time.Since(launchStartedAt)
 	transaction.Commit()
@@ -112,7 +116,7 @@ func (vms BuilderVMs) DiskHeadroom(id string) (int64, error) {
 	return max(0, metadata.StorageQuota+metadata.AdditionalDiskQuota-usedGiB), nil
 }
 
-func (m *Manager) reserveBuilderResources(ctx context.Context, spec builds.Spec) (*admission.Reservation, error) {
+func (m *Manager) reserveBuilderResources(ctx context.Context, spec builder.Spec) (*admission.Reservation, error) {
 	resources := admission.Footprint(spec.CPUVCPUs, spec.MemoryGiB, 0, 0).WithNetwork(m.networks.Capacity() > 0)
 	shape := resources
 	overlayGiB, stateGiB := spec.DiskQuotas()
@@ -125,11 +129,11 @@ func (m *Manager) reserveBuilderResources(ctx context.Context, spec builds.Spec)
 
 func (m *Manager) prepareBuilder(
 	ctx context.Context,
-	spec builds.Spec,
+	spec builder.Spec,
 	record images.Record,
-	transaction *rollbackTransaction,
+	transaction *rollback.Transaction,
 ) (instancestore.Record, error) {
-	platform, err := images.ParsePlatform(record.Platform)
+	platform, err := imageref.ParsePlatform(record.Platform)
 	if err != nil {
 		return instancestore.Record{}, err
 	}
@@ -171,8 +175,8 @@ func (m *Manager) prepareBuilder(
 	return metadata, nil
 }
 
-func (m *Manager) launchBuilder(ctx context.Context, metadata instancestore.Record, transaction *rollbackTransaction) error {
-	process, err := m.launcher.Start(ctx, vmSpec(metadata), vm.Assets{})
+func (m *Manager) launchBuilder(ctx context.Context, metadata instancestore.Record, transaction *rollback.Transaction) error {
+	process, err := m.launcher.Start(ctx, records.VMSpec(metadata), vm.Assets{})
 	if err != nil {
 		return err
 	}
@@ -222,14 +226,14 @@ func (vms BuilderVMs) Dial(ctx context.Context, id string, port uint16) (net.Con
 		return nil, err
 	}
 	connection, err := vmsocket.DialVSock(ctx, metadata.VsockSocket, int(port))
-	if err != nil && !m.launcher.VM(vmSpec(metadata)).Running(ctx) {
-		return nil, errors.Join(builds.ErrBuilderExited, err)
+	if err != nil && !m.launcher.VM(records.VMSpec(metadata)).Running(ctx) {
+		return nil, errors.Join(builder.ErrBuilderExited, err)
 	}
 	return connection, err
 }
 
 func (m *Manager) drainBuilder(ctx context.Context, metadata instancestore.Record) {
-	if _, err := m.launcher.VM(vmSpec(metadata)).DrainWorkload(ctx, guest.WorkloadStopRequest{GraceSeconds: builderStopGraceSeconds, Explicit: true}); err != nil {
+	if _, err := m.launcher.VM(records.VMSpec(metadata)).DrainWorkload(ctx, guest.WorkloadStopRequest{GraceSeconds: builderStopGraceSeconds, Explicit: true}); err != nil {
 		m.logger.WarnContext(ctx, "BuildKit did not shut down cleanly; its build cache may be discarded", "builder_id", metadata.ID, "error", err)
 	}
 }
@@ -239,7 +243,7 @@ func (m *Manager) readBuilder(id string) (instancestore.Record, error) {
 	if err != nil {
 		return instancestore.Record{}, err
 	}
-	if vmKind(metadata) != vm.KindBuilder {
+	if records.VMKind(metadata) != vmspec.KindBuilder {
 		return instancestore.Record{}, microvm.Errorf(
 			microvm.CodeInvalidRequest,
 			operationReadBuilder,
@@ -254,10 +258,10 @@ func (m *Manager) prepareBuilderInstance(
 	ctx context.Context,
 	request microvm.CreateRequest,
 	record images.Record,
-	platform images.Platform,
+	platform imageref.Platform,
 ) (instancestore.Record, error) {
 	metadata := instancestore.NewRecord(request, platform.String(), uuid.NewString())
-	if err := initializeIdentity(&metadata); err != nil {
+	if err := records.InitializeIdentity(&metadata); err != nil {
 		return metadata, err
 	}
 	metadata.ContainerImages = m.containerImageRecords(request.Pod, []images.Record{record})

@@ -30,7 +30,8 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 	"github.com/snapflowio/microvm-go/internal/guest/init/process"
 )
@@ -183,7 +184,7 @@ func (c *runningPlatformComponent) redeliverWorkload(ctx context.Context) error 
 
 func (c *runningPlatformComponent) notifyWorkload(ctx context.Context, workload guest.Workload) error {
 	hook := guest.LifecycleHook{Name: c.manifest.Name, SocketPath: c.manifest.LifecycleSocket, Operations: guest.LifecycleOperationsFor(c.manifest)}
-	if err := guestcontrol.NotifyComponent(ctx, hook, guest.LifecycleOperationWorkload, workload); err != nil {
+	if err := protocol.NotifyComponent(ctx, hook, guest.LifecycleOperationWorkload, workload); err != nil {
 		return fmt.Errorf("deliver workload to platform component %q: %w", c.manifest.Name, err)
 	}
 	return nil
@@ -223,7 +224,7 @@ func writeServiceCredentials(cfg *guestconfig.Boot, manifest guest.Manifest) err
 		if token == "" {
 			return fmt.Errorf("credential for service %q is missing", service.Name)
 		}
-		if err := guestcontrol.WriteServiceCredential(guest.ServiceCredentialRoot, service.Name, token); err != nil {
+		if err := guestsystem.WriteServiceCredential(guest.ServiceCredentialRoot, service.Name, token); err != nil {
 			return fmt.Errorf("write credential for service %q: %w", service.Name, err)
 		}
 	}

@@ -21,66 +21,32 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
 	"strings"
-	"syscall"
 
 	"github.com/docker/go-units"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
-	maxContextRedirects     = 3
-	contextParentDirMode    = 0o755
-	gzipMagic               = "\x1f\x8b"
-	dockerfileName          = "Dockerfile"
-	archiveRootEntry        = "."
-	operationPrepareContext = "prepare build context"
+	maxContextRedirects = 3
 )
-
-func invalidContextf(format string, args ...any) error {
-	return microvm.Errorf(microvm.CodeInvalidBuildContext, operationPrepareContext, format, args...)
-}
-
-func contextEntryError(err error) error {
-	if errors.Is(err, microvm.ErrInvalidBuildContext) {
-		return err
-	}
-	var pathErr *fs.PathError
-	if !errors.As(err, &pathErr) {
-		return err
-	}
-	var errno syscall.Errno
-	if errors.As(pathErr.Err, &errno) && !archiveShapedErrno(errno) {
-		return err
-	}
-	return &microvm.Error{Code: microvm.CodeInvalidBuildContext, Op: operationPrepareContext, Err: err}
-}
-
-func archiveShapedErrno(errno syscall.Errno) bool {
-	switch errno {
-	case syscall.ELOOP, syscall.ENOTDIR, syscall.EEXIST, syscall.EISDIR:
-		return true
-	default:
-		return false
-	}
-}
 
 func (run buildRun) loadContexts(ctx context.Context) error {
 	workspace, config := run.job.workspace, run.config
-	expansion := &archiveExpansion{
-		archiveLimits: archiveLimits{
-			subject: contextSubject, bytes: config.contextBytes(), entries: config.MaxContextEntries, foreignLinks: true,
-			namedTops: topDirectories(run.job.namedPaths),
+	expansion := &sourcetree.ArchiveExpansion{
+		ArchiveLimits: sourcetree.ArchiveLimits{
+			Subject: sourcetree.ContextSubject, Bytes: config.contextBytes(), Entries: config.MaxContextEntries, ForeignLinks: true,
+			NamedTops: topDirectories(run.job.namedPaths),
 		},
-		claim: func(bytes int64) error { return workspace.Claim(ctx, bytes) },
+		Claim: func(bytes int64) error { return workspace.Claim(ctx, bytes) },
 	}
 	for _, archive := range run.job.request.Source.Contexts {
 		if err := run.loadContext(ctx, archive, expansion); err != nil {
@@ -93,7 +59,7 @@ func (run buildRun) loadContexts(ctx context.Context) error {
 func topDirectories(names []string) []string {
 	tops := make([]string, 0, len(names))
 	for _, name := range names {
-		tops = append(tops, topDirectory(strings.TrimPrefix(path.Clean("/"+strings.TrimSpace(name)), "/")))
+		tops = append(tops, sourcetree.TopDirectory(strings.TrimPrefix(path.Clean("/"+strings.TrimSpace(name)), "/")))
 	}
 	return tops
 }
@@ -105,7 +71,7 @@ func definedPaths(definition microvm.BuildDefinition) []string {
 	}
 }
 
-func (run buildRun) loadContext(ctx context.Context, archive microvm.BuildContextArchive, expansion *archiveExpansion) (returnErr error) {
+func (run buildRun) loadContext(ctx context.Context, archive microvm.BuildContextArchive, expansion *sourcetree.ArchiveExpansion) (returnErr error) {
 	expectedHash, err := buildContextSHA256(archive.Hash)
 	if err != nil {
 		return err
@@ -121,7 +87,7 @@ func (run buildRun) loadContext(ctx context.Context, archive microvm.BuildContex
 		return fmt.Errorf("download build context %s: %w", archive.Hash, err)
 	}
 	defer func() { returnErr = errors.Join(returnErr, downloaded.remove(run.job.workspace)) }()
-	return extractArchive(downloaded.path, run.job.workspace.context, expansion)
+	return sourcetree.ExtractArchive(downloaded.path, run.job.workspace.context, expansion)
 }
 
 type contextArchive struct {
@@ -174,7 +140,7 @@ func (run buildRun) downloadContext(ctx context.Context, target *url.URL, expect
 }
 
 func archiveTooLarge(limitBytes int64) error {
-	return invalidContextf("the build context archive exceeds %s", units.BytesSize(float64(limitBytes)))
+	return sourcetree.InvalidContextf("the build context archive exceeds %s", units.BytesSize(float64(limitBytes)))
 }
 
 func fetchContextArchive(ctx context.Context, target *url.URL, transfers transfer.Policy) (*http.Response, error) {

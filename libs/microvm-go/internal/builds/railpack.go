@@ -50,7 +50,7 @@ func (run buildRun) planRailpack(ctx context.Context) (solvePlan, error) {
 		return solvePlan{}, err
 	}
 	if _, chosen := environment[railpackOutputVariable]; definition.PublishDirectory != "" && !chosen {
-		published, err := run.tree().relative(definition.PublishDirectory)
+		published, err := run.tree().Relative(definition.PublishDirectory)
 		if err != nil {
 			return solvePlan{}, err
 		}

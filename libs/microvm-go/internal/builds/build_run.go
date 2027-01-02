@@ -29,7 +29,8 @@ import (
 	"github.com/moby/buildkit/util/progress/progressui"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -40,7 +41,6 @@ const (
 	compressionAttribute   = "compression"
 	zstdLayers             = "zstd"
 	enabledAttribute       = "true"
-	operationBuildImage    = "build image"
 )
 
 type buildRun struct {
@@ -101,7 +101,7 @@ func (run buildRun) plan(ctx context.Context) (solvePlan, error) {
 	case microvm.BuildKindRailpack:
 		return run.planRailpack(ctx)
 	default:
-		return solvePlan{}, microvm.Errorf(microvm.CodeInvalidRequest, operationBuildImage, "unknown build kind %q", kind)
+		return solvePlan{}, microvm.Errorf(microvm.CodeInvalidRequest, sourcetree.OperationBuildImage, "unknown build kind %q", kind)
 	}
 }
 
@@ -126,15 +126,15 @@ func (run buildRun) buildImage(ctx context.Context, plan solvePlan, destination 
 	}, destination, run.imageLimits())
 }
 
-func (run buildRun) imageLimits() archiveLimits {
-	return archiveLimits{
-		subject: imageSubject,
-		bytes:   run.config.imageBytes(),
-		entries: run.config.MaxContextEntries,
+func (run buildRun) imageLimits() sourcetree.ArchiveLimits {
+	return sourcetree.ArchiveLimits{
+		Subject: sourcetree.ImageSubject,
+		Bytes:   run.config.imageBytes(),
+		Entries: run.config.MaxContextEntries,
 	}
 }
 
-func (run buildRun) export(ctx context.Context, state llb.State, options client.SolveOpt, destination string, limits archiveLimits) error {
+func (run buildRun) export(ctx context.Context, state llb.State, options client.SolveOpt, destination string, limits sourcetree.ArchiveLimits) error {
 	definition, err := marshalState(ctx, state)
 	if err != nil {
 		return err
@@ -143,7 +143,7 @@ func (run buildRun) export(ctx context.Context, state llb.State, options client.
 }
 
 func marshalState(ctx context.Context, state llb.State) (*llb.Definition, error) {
-	platform := images.MachinePlatform()
+	platform := imageref.MachinePlatform()
 	definition, err := state.Marshal(ctx, llb.Platform(ocispec.Platform{OS: platform.OS, Architecture: platform.Architecture, Variant: platform.Variant}))
 	if err != nil {
 		return nil, fmt.Errorf("encode the build step: %w", err)
@@ -157,17 +157,17 @@ func (run buildRun) receive(
 	options client.SolveOpt,
 	export client.ExportEntry,
 	destination string,
-	limits archiveLimits,
+	limits sourcetree.ArchiveLimits,
 ) error {
 	reader, writer := io.Pipe()
 	export.Output = func(map[string]string) (io.WriteCloser, error) { return writer, nil }
 	options.Exports = []client.ExportEntry{export}
-	options.Session = append(slices.Clone(options.Session), run.job.credentials.attachable())
+	options.Session = append(slices.Clone(options.Session), run.job.credentials.Attachable())
 	options.Internal = true
-	expansion := &archiveExpansion{archiveLimits: limits, claim: func(bytes int64) error { return run.job.workspace.Claim(ctx, bytes) }}
+	expansion := &sourcetree.ArchiveExpansion{ArchiveLimits: limits, Claim: func(bytes int64) error { return run.job.workspace.Claim(ctx, bytes) }}
 	extracted := make(chan error, 1)
 	go func() {
-		err := extractTarStream(reader, destination, expansion)
+		err := sourcetree.ExtractTarStream(reader, destination, expansion)
 		reader.CloseWithError(err)
 		extracted <- err
 	}()
@@ -212,4 +212,24 @@ func (run buildRun) solve(ctx context.Context, definition *llb.Definition, optio
 		return displayErr
 	})
 	return group.Wait()
+}
+
+func (run buildRun) applyPatches() error {
+	patches := run.job.request.Patches
+	if len(patches) == 0 {
+		return nil
+	}
+	if _, err := fmt.Fprintf(run.log, sourcetree.PatchesNotice, len(patches)); err != nil {
+		return fmt.Errorf("write the patches to the build log: %w", err)
+	}
+	for _, patch := range patches {
+		outcome, err := run.tree().Patch(patch)
+		if err != nil {
+			return err
+		}
+		if _, err := fmt.Fprintf(run.log, sourcetree.PatchNotice, fmt.Sprintf(outcome, patch.Path)); err != nil {
+			return fmt.Errorf("write the patch of %s to the build log: %w", patch.Path, err)
+		}
+	}
+	return nil
 }

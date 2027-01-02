@@ -23,6 +23,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -68,12 +70,12 @@ func NewLauncher(config Config) *Launcher {
 	}
 }
 
-func (l *Launcher) VM(spec Spec) *VM {
+func (l *Launcher) VM(spec vmspec.Spec) *VM {
 	return &VM{launcher: l, spec: spec}
 }
 
 func (l *Launcher) SuperviseCores(ctx context.Context) {
-	jail.SuperviseCores(ctx, l.offeredVCPUs, l.logger)
+	scopes.SuperviseCores(ctx, l.offeredVCPUs, l.logger)
 }
 
 func (l *Launcher) Identities() *jail.IdentityRegistry {

@@ -25,6 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"golang.org/x/sys/unix"
@@ -90,7 +91,7 @@ func start(ctx context.Context, request Request, output, apiSocket *os.File) (*e
 	if err != nil {
 		return nil, err
 	}
-	if err := jail.Place(ctx, config.ID, command.Process.Pid, limits(request), config.Logger); err != nil {
+	if err := scopes.Place(ctx, config.ID, command.Process.Pid, limits(request), config.Logger); err != nil {
 		return nil, errors.Join(err, launch.Abandon(), kill(command), command.Wait())
 	}
 	if err := launch.Exec(ctx, config.Logger); err != nil {
@@ -99,7 +100,7 @@ func start(ctx context.Context, request Request, output, apiSocket *os.File) (*e
 	return command, nil
 }
 
-func limits(request Request) jail.Limits {
+func limits(request Request) scopes.Limits {
 	config := request.Config
 	result := diskLimits(config)
 	result.CPUs = config.VCPUs
@@ -117,12 +118,12 @@ func limits(request Request) jail.Limits {
 	return result
 }
 
-func diskLimits(config vmm.Config) jail.Limits {
+func diskLimits(config vmm.Config) scopes.Limits {
 	paths := []string{config.Jail.Root}
 	for _, disk := range config.Disks {
 		paths = append(paths, disk.Path)
 	}
-	return jail.Limits{
+	return scopes.Limits{
 		DiskPaths:               paths,
 		DiskBytesPerSecond:      config.DiskBytesPerSecond(),
 		DiskOperationsPerSecond: config.DiskOperationsPerSecond(),
@@ -130,11 +131,11 @@ func diskLimits(config vmm.Config) jail.Limits {
 }
 
 func LiftDiskWriteLimits(ctx context.Context, id string) error {
-	return jail.SetDiskWriteLimits(ctx, id, jail.Limits{})
+	return scopes.SetDiskWriteLimits(ctx, id, scopes.Limits{})
 }
 
 func RestoreDiskWriteLimits(ctx context.Context, config vmm.Config) error {
-	return jail.SetDiskWriteLimits(ctx, config.ID, diskLimits(config))
+	return scopes.SetDiskWriteLimits(ctx, config.ID, diskLimits(config))
 }
 
 func kill(command *exec.Cmd) error {

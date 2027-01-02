@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"syscall"
 
+	"github.com/snapflowio/microvm-go/internal/jail/topology"
 	"golang.org/x/sys/unix"
 )
 
@@ -97,7 +98,7 @@ func run() error {
 		return err
 	}
 	if spec.IsolateSiblings {
-		if err := isolateSiblings(); err != nil {
+		if err := topology.IsolateSiblings(); err != nil {
 			return err
 		}
 	}

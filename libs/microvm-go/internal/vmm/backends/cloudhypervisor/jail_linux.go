@@ -25,6 +25,7 @@ import (
 	"strconv"
 
 	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/topology"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/jailed"
 )
@@ -83,7 +84,7 @@ func jailSpec(cfg vmm.Config, spec launchSpec) (jail.Spec, error) {
 	if err != nil {
 		return jail.Spec{}, err
 	}
-	scheduled, err := jail.CoreScheduling()
+	scheduled, err := topology.CoreScheduling()
 	if err != nil {
 		return jail.Spec{}, err
 	}

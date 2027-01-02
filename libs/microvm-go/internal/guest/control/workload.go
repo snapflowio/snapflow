@@ -28,13 +28,14 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const workloadInitMode = 0o600
 
 func (s *Server) workloadReady(c *echo.Context) error {
 	expectedGeneration := s.config.Snapshot().GenerationID
-	startedGeneration, err := os.ReadFile(WorkloadStartedPath)
+	startedGeneration, err := os.ReadFile(protocol.WorkloadStartedPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return writeProblem(c, http.StatusServiceUnavailable, "WORKLOAD_NOT_STARTED", "Workload has not started", true, nil)
@@ -49,7 +50,7 @@ func (s *Server) workloadReady(c *echo.Context) error {
 
 func (s *Server) ready(c *echo.Context) error {
 	if s.config.Snapshot().DeferredWorkload {
-		if _, err := os.Stat(WorkloadGatePath); err != nil {
+		if _, err := os.Stat(protocol.WorkloadGatePath); err != nil {
 			if errors.Is(err, os.ErrNotExist) {
 				return writeProblem(c, http.StatusServiceUnavailable, "WORKLOAD_GATE_NOT_READY", "Workload initialization gate is not ready", true, nil)
 			}
@@ -59,7 +60,7 @@ func (s *Server) ready(c *echo.Context) error {
 	return c.NoContent(http.StatusNoContent)
 }
 
-func (s *Server) initializeWorkload(ctx context.Context, request InitializeWorkloadRequest) error {
+func (s *Server) initializeWorkload(ctx context.Context, request protocol.InitializeWorkloadRequest) error {
 	if err := validateWorkloadInitialization(s.config.Snapshot(), request); err != nil {
 		return err
 	}
@@ -70,7 +71,7 @@ func (s *Server) initializeWorkload(ctx context.Context, request InitializeWorkl
 	digest := sha256.Sum256(data)
 	s.workloadMu.Lock()
 	defer s.workloadMu.Unlock()
-	receipt, err := os.ReadFile(WorkloadAppliedPath)
+	receipt, err := os.ReadFile(protocol.WorkloadAppliedPath)
 	if err == nil {
 		if subtle.ConstantTimeCompare(receipt, digest[:]) == 1 {
 			return nil
@@ -83,7 +84,7 @@ func (s *Server) initializeWorkload(ctx context.Context, request InitializeWorkl
 	return publishWorkloadInitialization(ctx, data, digest[:])
 }
 
-func validateWorkloadInitialization(identity guestconfig.Config, request InitializeWorkloadRequest) error {
+func validateWorkloadInitialization(identity guestconfig.Config, request protocol.InitializeWorkloadRequest) error {
 	if !identity.DeferredWorkload {
 		return &guest.ControlProblem{Status: http.StatusConflict, Code: "WORKLOAD_INITIALIZATION_NOT_DEFERRED", Message: "Workload initialization is not deferred"}
 	}
@@ -97,13 +98,13 @@ func validateWorkloadInitialization(identity guestconfig.Config, request Initial
 }
 
 func publishWorkloadInitialization(ctx context.Context, data, digest []byte) error {
-	if err := fileio.WriteAtomic(WorkloadInitPath, data, workloadInitMode); err != nil {
+	if err := fileio.WriteAtomic(protocol.WorkloadInitPath, data, workloadInitMode); err != nil {
 		return fmt.Errorf("write workload initialization: %w", err)
 	}
-	if err := fileio.SyncPaths(WorkloadInitPath); err != nil {
+	if err := fileio.SyncPaths(protocol.WorkloadInitPath); err != nil {
 		return fmt.Errorf("write workload initialization: %w", err)
 	}
-	if _, err := fileio.WaitRead(ctx, WorkloadAppliedPath, func(applied []byte) error {
+	if _, err := fileio.WaitRead(ctx, protocol.WorkloadAppliedPath, func(applied []byte) error {
 		if subtle.ConstantTimeCompare(applied, digest) != 1 {
 			return errors.New("guest acknowledged a different workload initialization request")
 		}
@@ -111,15 +112,15 @@ func publishWorkloadInitialization(ctx context.Context, data, digest []byte) err
 	}); err != nil {
 		return errors.Join(
 			fmt.Errorf("wait for workload initialization acknowledgement: %w", err),
-			fileio.Remove(WorkloadInitPath, "unacknowledged workload initialization"),
+			fileio.Remove(protocol.WorkloadInitPath, "unacknowledged workload initialization"),
 		)
 	}
 	return nil
 }
 
 func (s *Server) applySecrets(c *echo.Context) error {
-	request := ApplySecretsRequest{}
-	if err := decodeBoundedJSON(c, &request, maxSecretEnvironmentPayloadBytes); err != nil {
+	request := protocol.ApplySecretsRequest{}
+	if err := decodeBoundedJSON(c, &request, protocol.MaxSecretEnvironmentPayloadBytes); err != nil {
 		return writeProblem(c, http.StatusBadRequest, "SECRET_REQUEST_INVALID", "Secret environment request is invalid", false, nil)
 	}
 	if err := request.Validate(); err != nil {

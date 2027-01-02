@@ -27,6 +27,7 @@ import (
 
 	"github.com/mdlayher/vsock"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const (
@@ -55,7 +56,7 @@ func StartService(platform guestconfig.Platform, store *guestconfig.Store, logge
 	if err != nil {
 		return nil, fmt.Errorf("create instance control server: %w", err)
 	}
-	listener, err := Listen(platform, Port)
+	listener, err := Listen(platform, protocol.Port)
 	if err != nil {
 		return nil, fmt.Errorf("listen for instance control: %w", err)
 	}

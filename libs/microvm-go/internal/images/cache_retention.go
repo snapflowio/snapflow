@@ -25,12 +25,10 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
-var (
-	cacheFormatPattern     = regexp.MustCompile(`^v[0-9]+$`)
-	digestDirectoryPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
-)
+var cacheFormatPattern = regexp.MustCompile(`^v[0-9]+$`)
 
 func (s *Store) reclaimStaleCache() error {
 	if err := removeOtherCacheFormats(s.paths); err != nil {
@@ -74,7 +72,7 @@ func (s *Store) removeInterruptedDisks() error {
 		if walkErr != nil {
 			return walkErr
 		}
-		if entry.IsDir() || !strings.HasPrefix(entry.Name(), temporaryDiskPrefix) || !digestDirectoryPattern.MatchString(filepath.Base(filepath.Dir(path))) {
+		if entry.IsDir() || !strings.HasPrefix(entry.Name(), temporaryDiskPrefix) || !imageref.DigestDirectoryPattern.MatchString(filepath.Base(filepath.Dir(path))) {
 			return nil
 		}
 		return fileio.Remove(path, "interrupted rootfs disk "+path)
@@ -94,7 +92,7 @@ func (s *Store) heldDigests() (map[string]struct{}, error) {
 		if walkErr != nil {
 			return walkErr
 		}
-		if entry.IsDir() && digestDirectoryPattern.MatchString(entry.Name()) {
+		if entry.IsDir() && imageref.DigestDirectoryPattern.MatchString(entry.Name()) {
 			held[entry.Name()] = struct{}{}
 			return filepath.SkipDir
 		}
@@ -125,7 +123,7 @@ func (s *Store) releaseUnkept(ctx context.Context, repository string, keep, prot
 	}
 	released := 0
 	for _, entry := range entries {
-		if !entry.IsDir() || !digestDirectoryPattern.MatchString(entry.Name()) {
+		if !entry.IsDir() || !imageref.DigestDirectoryPattern.MatchString(entry.Name()) {
 			continue
 		}
 		removed, err := s.releaseUnkeptDigest(repository, entry.Name(), keep, protected)

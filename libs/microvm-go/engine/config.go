@@ -27,7 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/jail"
-	"github.com/snapflowio/microvm-go/internal/network"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/preflight"
@@ -134,8 +134,8 @@ func (c Config) validated() (validatedConfig, error) {
 	if dataDir == "" || !filepath.IsAbs(dataDir) {
 		return validatedConfig{}, errors.New("microvm data directory must be an absolute path")
 	}
-	if c.Network.PoolSize < 0 || c.Network.PoolSize >= network.SlotCapacity() {
-		return validatedConfig{}, fmt.Errorf("the sandbox network pool size must be between 0 and %d", network.SlotCapacity()-1)
+	if c.Network.PoolSize < 0 || c.Network.PoolSize >= addressing.SlotCapacity() {
+		return validatedConfig{}, fmt.Errorf("the sandbox network pool size must be between 0 and %d", addressing.SlotCapacity()-1)
 	}
 	if c.Builds.WorkspaceGiB <= 0 {
 		return validatedConfig{}, errors.New("the builder workspace size must be positive")

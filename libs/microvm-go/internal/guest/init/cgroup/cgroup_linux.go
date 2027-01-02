@@ -28,7 +28,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
 )

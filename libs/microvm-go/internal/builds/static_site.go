@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 )
 
@@ -47,11 +48,11 @@ func (run buildRun) planStatic() (solvePlan, error) {
 	if err != nil {
 		return solvePlan{}, err
 	}
-	published, err := run.tree().relative(definition.PublishDirectory)
+	published, err := run.tree().Relative(definition.PublishDirectory)
 	if err != nil {
 		return solvePlan{}, err
 	}
-	if _, err := (sourceTree{root: directory}).directory(published); err != nil {
+	if _, err := (sourcetree.Tree{Root: directory}).Directory(published); err != nil {
 		return solvePlan{}, err
 	}
 	stage, err := staticSiteStage("", published, definition.SinglePageApp)
@@ -87,9 +88,9 @@ func (run buildRun) writeDefinition(dockerfile, ignore string) (string, error) {
 	if err := os.MkdirAll(directory, fileio.PrivateDirectory); err != nil {
 		return "", fmt.Errorf("create the build definition directory: %w", err)
 	}
-	files := map[string]string{dockerfileName: dockerfile}
+	files := map[string]string{sourcetree.DockerfileName: dockerfile}
 	if ignore != "" {
-		files[dockerfileName+dockerfileIgnoreSuffix] = ignore
+		files[sourcetree.DockerfileName+dockerfileIgnoreSuffix] = ignore
 	}
 	for name, content := range files {
 		if err := os.WriteFile(filepath.Join(directory, name), []byte(content), fileio.SharedFile); err != nil {

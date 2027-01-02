@@ -24,6 +24,7 @@ import (
 	"strconv"
 
 	"github.com/miekg/dns"
+	"github.com/snapflowio/microvm-go/internal/network/dnsguard"
 	"golang.org/x/net/netutil"
 )
 
@@ -33,13 +34,13 @@ func (m *Manager) resolverServers(ctx context.Context) ([]*dns.Server, error) {
 	}
 	address := net.JoinHostPort("", strconv.Itoa(int(m.scope.ResolverPort)))
 	var listenConfig net.ListenConfig
-	packetConn, err := listenConfig.ListenPacket(ctx, udpNetwork, address)
+	packetConn, err := listenConfig.ListenPacket(ctx, dnsguard.UDPNetwork, address)
 	if err != nil {
 		return nil, fmt.Errorf("listen for sandbox DNS on UDP %s: %w", address, err)
 	}
-	listener, err := listenConfig.Listen(ctx, tcpNetwork, address)
+	listener, err := listenConfig.Listen(ctx, dnsguard.TCPNetwork, address)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("listen for sandbox DNS on TCP %s: %w", address, err), packetConn.Close())
 	}
-	return []*dns.Server{{PacketConn: packetConn}, {Listener: netutil.LimitListener(listener, resolverGuardQueries)}}, nil
+	return []*dns.Server{{PacketConn: packetConn}, {Listener: netutil.LimitListener(listener, dnsguard.ResolverGuardQueries)}}, nil
 }

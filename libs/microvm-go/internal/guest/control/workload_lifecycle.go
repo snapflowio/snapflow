@@ -23,20 +23,21 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const maxWorkloadLifecycleRequestBytes = 4 * 1024
 
 func longRunningControlRoute(path string) bool {
 	return slices.Contains([]string{
-		guest.ProtocolPath(WorkloadStopRoute),
-		guest.ProtocolPath(WorkloadKillRoute),
-		guest.ProtocolPath(WorkloadSaveRoute),
-		guest.ProtocolPath(PodExecRoute),
-		guest.ProtocolPath(PodArchiveRoute),
-		guest.ProtocolPath(PodExtractRoute),
-		guest.ProtocolPath(ContainerRestartRoute),
-		guest.ProtocolPath(LogsStreamRoute),
+		guest.ProtocolPath(protocol.WorkloadStopRoute),
+		guest.ProtocolPath(protocol.WorkloadKillRoute),
+		guest.ProtocolPath(protocol.WorkloadSaveRoute),
+		guest.ProtocolPath(protocol.PodExecRoute),
+		guest.ProtocolPath(protocol.PodArchiveRoute),
+		guest.ProtocolPath(protocol.PodExtractRoute),
+		guest.ProtocolPath(protocol.ContainerRestartRoute),
+		guest.ProtocolPath(protocol.LogsStreamRoute),
 	}, path)
 }
 

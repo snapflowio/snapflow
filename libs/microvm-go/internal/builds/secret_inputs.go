@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 )
 
 const (
@@ -41,7 +42,7 @@ func (run buildRun) refreshSecretSteps(plan *solvePlan, file string) error {
 	if len(definition.Secrets) == 0 || definition.SecretsDigest == "" {
 		return nil
 	}
-	content, err := readPlanFile(run.tree().root, file)
+	content, err := readPlanFile(run.tree().Root, file)
 	if err != nil {
 		return err
 	}
@@ -49,14 +50,14 @@ func (run buildRun) refreshSecretSteps(plan *solvePlan, file string) error {
 	if !changed {
 		return nil
 	}
-	ignore, err := readPlanFile(run.tree().root, file+dockerfileIgnoreSuffix)
+	ignore, err := readPlanFile(run.tree().Root, file+dockerfileIgnoreSuffix)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	if plan.dockerfile, err = run.writeDefinition(dockerfile, string(ignore)); err != nil {
 		return err
 	}
-	plan.attributes[filenameAttribute] = dockerfileName
+	plan.attributes[filenameAttribute] = sourcetree.DockerfileName
 	return nil
 }
 

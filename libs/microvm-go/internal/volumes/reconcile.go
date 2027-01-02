@@ -23,6 +23,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/volumes/blockstore"
 )
 
 const operationVerifyVolumes = "verify instance volumes"
@@ -39,7 +40,7 @@ func (m *Manager) Reconcile(
 	m.warnUnreadable(ctx, stored)
 	failed := make(map[string]error)
 	for _, volume := range stored.volumes {
-		if err := removeInterruptedStaging(m.paths.VolumeData(volume.ID)); err != nil {
+		if err := blockstore.RemoveInterruptedStaging(m.paths.VolumeData(volume.ID)); err != nil {
 			m.logger.WarnContext(ctx, "could not remove the staging data of an interrupted volume operation", "volume_id", volume.ID, "error", err)
 		}
 		if volume.Attachment == nil {

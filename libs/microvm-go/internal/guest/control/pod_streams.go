@@ -27,26 +27,13 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 const (
-	streamContentType       = "application/vnd.snapflow.stream"
-	streamInvalidCode       = "STREAM_REQUEST_INVALID"
 	streamFailedCode        = "STREAM_FAILED"
 	maxProblemMessageLength = 4096
 )
-
-type ExecRequest struct {
-	microvm.ExecRequest
-	StreamCipher
-	Gzip   bool `json:"gzip,omitempty"`
-	Gunzip bool `json:"gunzip,omitempty"`
-}
-
-type VolumeRequest struct {
-	microvm.VolumeArchive
-	StreamCipher
-}
 
 type streamRequest interface {
 	Validate() error
@@ -58,20 +45,15 @@ type podStreams struct {
 	stderr io.Writer
 }
 
-type streamResult struct {
-	microvm.ExecResult
-	Problem *Problem `json:"problem,omitempty"`
-}
-
 func (s *Server) execContainer(c *echo.Context) error {
-	var request ExecRequest
+	var request protocol.ExecRequest
 	return s.servePodStream(c, &request, func(ctx context.Context, streams podStreams) (microvm.ExecResult, error) {
 		return s.runExec(ctx, request, streams)
 	})
 }
 
-func (s *Server) runExec(ctx context.Context, request ExecRequest, streams podStreams) (microvm.ExecResult, error) {
-	input, err := request.decrypt(streams.stdin)
+func (s *Server) runExec(ctx context.Context, request protocol.ExecRequest, streams podStreams) (microvm.ExecResult, error) {
+	input, err := request.Decrypt(streams.stdin)
 	if err != nil {
 		return microvm.ExecResult{}, err
 	}
@@ -82,7 +64,7 @@ func (s *Server) runExec(ctx context.Context, request ExecRequest, streams podSt
 		}
 		input = decompressed
 	}
-	output, err := request.encrypt(streams.stdout)
+	output, err := request.Encrypt(streams.stdout)
 	if err != nil {
 		return microvm.ExecResult{}, err
 	}
@@ -99,12 +81,12 @@ func (s *Server) runExec(ctx context.Context, request ExecRequest, streams podSt
 }
 
 func (s *Server) archiveVolume(c *echo.Context) error {
-	var request VolumeRequest
+	var request protocol.VolumeRequest
 	return s.servePodStream(c, &request, func(ctx context.Context, streams podStreams) (microvm.ExecResult, error) {
 		if _, err := io.Copy(io.Discard, streams.stdin); err != nil {
 			return microvm.ExecResult{}, fmt.Errorf("finish the archive request: %w", err)
 		}
-		output, err := request.encrypt(streams.stdout)
+		output, err := request.Encrypt(streams.stdout)
 		if err != nil {
 			return microvm.ExecResult{}, err
 		}
@@ -117,9 +99,9 @@ func (s *Server) archiveVolume(c *echo.Context) error {
 }
 
 func (s *Server) extractVolume(c *echo.Context) error {
-	var request VolumeRequest
+	var request protocol.VolumeRequest
 	return s.servePodStream(c, &request, func(ctx context.Context, streams podStreams) (microvm.ExecResult, error) {
-		input, err := request.decrypt(streams.stdin)
+		input, err := request.Decrypt(streams.stdin)
 		if err != nil {
 			return microvm.ExecResult{}, err
 		}
@@ -132,7 +114,7 @@ func (s *Server) extractVolume(c *echo.Context) error {
 }
 
 func invalidArchive(err error) error {
-	return undecodable("The input is not a gzip stream", err)
+	return protocol.Undecodable("The input is not a gzip stream", err)
 }
 
 func (s *Server) servePodStream(
@@ -143,35 +125,35 @@ func (s *Server) servePodStream(
 	if s.pod == nil {
 		return workloadControlUnavailable(c)
 	}
-	frames := newFrameReader(bufio.NewReaderSize(c.Request().Body, maxFrameDataBytes))
+	frames := protocol.NewFrameReader(bufio.NewReaderSize(c.Request().Body, protocol.MaxFrameDataBytes))
 	if err := readStreamRequest(frames, request); err != nil {
-		return writeProblem(c, http.StatusBadRequest, streamInvalidCode, "Stream request is invalid", false, nil)
+		return writeProblem(c, http.StatusBadRequest, protocol.StreamInvalidCode, "Stream request is invalid", false, nil)
 	}
 	response := c.Response()
 	controller := http.NewResponseController(response)
 	if err := controller.EnableFullDuplex(); err != nil {
 		return internalError(fmt.Errorf("enable a full duplex stream: %w", err))
 	}
-	response.Header().Set(contentTypeHeader, streamContentType)
+	response.Header().Set(protocol.ContentTypeHeader, protocol.StreamContentType)
 	response.WriteHeader(http.StatusOK)
 	if err := controller.Flush(); err != nil {
 		return fmt.Errorf("flush stream headers: %w", err)
 	}
-	output := newFrameWriter(response, controller.Flush)
+	output := protocol.NewFrameWriter(response, controller.Flush)
 	result, err := operation(c.Request().Context(), podStreams{
-		stdin:  &frameInputReader{frames: frames},
-		stdout: output.data(frameOutput),
-		stderr: output.data(frameErrorOutput),
+		stdin:  &protocol.FrameInputReader{Frames: frames},
+		stdout: output.Data(protocol.FrameOutput),
+		stderr: output.Data(protocol.FrameErrorOutput),
 	})
-	return output.document(frameResult, streamResult{ExecResult: result, Problem: streamProblem(err)})
+	return output.Document(protocol.FrameResult, protocol.StreamResult{ExecResult: result, Problem: streamProblem(err)})
 }
 
-func readStreamRequest(frames *frameReader, request streamRequest) error {
-	kind, payload, err := frames.next()
+func readStreamRequest(frames *protocol.FrameReader, request streamRequest) error {
+	kind, payload, err := frames.Next()
 	if err != nil {
 		return err
 	}
-	if kind != frameRequest {
+	if kind != protocol.FrameRequest {
 		return errors.New("stream must start with its request")
 	}
 	if err := json.Unmarshal(payload, request); err != nil {
@@ -180,15 +162,15 @@ func readStreamRequest(frames *frameReader, request streamRequest) error {
 	return request.Validate()
 }
 
-func streamProblem(err error) *Problem {
+func streamProblem(err error) *protocol.Problem {
 	if err == nil {
 		return nil
 	}
 	var problem *guest.ControlProblem
 	if errors.As(err, &problem) {
-		return &Problem{Code: problem.Code, Message: boundedMessage(problem.Message), Retryable: problem.Retryable, Details: problem.Details}
+		return &protocol.Problem{Code: problem.Code, Message: boundedMessage(problem.Message), Retryable: problem.Retryable, Details: problem.Details}
 	}
-	return &Problem{Code: streamFailedCode, Message: boundedMessage(err.Error())}
+	return &protocol.Problem{Code: streamFailedCode, Message: boundedMessage(err.Error())}
 }
 
 func boundedMessage(message string) string {

@@ -22,6 +22,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/erofs"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 )
 
 type downloadReport func(downloadedBytes, totalBytes int64)
@@ -41,14 +43,14 @@ func (counter *downloadCounter) Write(content []byte) (int, error) {
 }
 
 func (s *Store) ensureDiskArtifact(ctx context.Context, reference string, registry *microvm.Registry, platform string, report downloadReport) (Record, error) {
-	ref, err := ParseReference(reference)
+	ref, err := imageref.ParseReference(reference)
 	if err != nil {
 		return Record{}, err
 	}
 	if !ref.IsDigest() {
-		return Record{}, fmt.Errorf("%w: disk artifact %q must be digest-pinned", ErrInvalidReference, reference)
+		return Record{}, fmt.Errorf("%w: disk artifact %q must be digest-pinned", imageref.ErrInvalidReference, reference)
 	}
-	wanted, err := ResolvePlatform(platform)
+	wanted, err := imageref.ResolvePlatform(platform)
 	if err != nil {
 		return Record{}, err
 	}
@@ -63,15 +65,15 @@ func (s *Store) ensureDiskArtifact(ctx context.Context, reference string, regist
 	})
 }
 
-func (s *Store) installDiskArtifact(ctx context.Context, ref Reference, registry *microvm.Registry, platform Platform, report downloadReport) (Record, error) {
+func (s *Store) installDiskArtifact(ctx context.Context, ref imageref.Reference, registry *microvm.Registry, platform imageref.Platform, report downloadReport) (Record, error) {
 	startedAt := time.Now()
-	registryRef, err := parseRegistryReference(ref.String(), registry)
+	registryRef, err := ociregistry.ParseRegistryReference(ref.String(), registry)
 	if err != nil {
-		return Record{}, fmt.Errorf("%w: parse disk artifact reference: %w", ErrInvalidReference, err)
+		return Record{}, fmt.Errorf("%w: parse disk artifact reference: %w", imageref.ErrInvalidReference, err)
 	}
-	artifact, err := remote.Image(registryRef, remoteOptions(ctx, s.guard, registry, platform, registryAuthenticationAnonymous)...)
+	artifact, err := remote.Image(registryRef, ociregistry.RemoteOptions(ctx, s.guard, registry, platform, ociregistry.RegistryAuthenticationAnonymous)...)
 	if err != nil {
-		return Record{}, classifyRegistryError(fmt.Errorf("fetch disk artifact %s: %w", ref, err))
+		return Record{}, ociregistry.ClassifyRegistryError(fmt.Errorf("fetch disk artifact %s: %w", ref, err))
 	}
 	disk, err := erofs.OpenDiskArtifact(artifact, ref.Digest())
 	if err != nil {

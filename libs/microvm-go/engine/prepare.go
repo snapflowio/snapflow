@@ -19,7 +19,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -37,7 +37,7 @@ func (e *Engine) prepare(ctx context.Context, guestConfig GuestConfig) (microvm.
 	})
 	group.Go(func() error {
 		var err error
-		bundles, err = e.images.PrepareBundles(groupContext, images.MachinePlatform().String(), guestConfig.Capabilities)
+		bundles, err = e.images.PrepareBundles(groupContext, imageref.MachinePlatform().String(), guestConfig.Capabilities)
 		return err
 	})
 	if err := group.Wait(); err != nil {

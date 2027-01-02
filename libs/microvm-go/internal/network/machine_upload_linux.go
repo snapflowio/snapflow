@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/shaping"
 	"github.com/vishvananda/netlink"
 )
 
@@ -35,7 +36,7 @@ func (m *Manager) capVethUpload(veth string) error {
 		return nil
 	}
 	handle := &netlink.Handle{}
-	ifb, err := ensureIFB(handle, machineUploadDevice)
+	ifb, err := shaping.EnsureIFB(handle, machineUploadDevice)
 	if err != nil {
 		return err
 	}
@@ -43,7 +44,7 @@ func (m *Manager) capVethUpload(veth string) error {
 	if err != nil {
 		return fmt.Errorf("find sandbox veth %s for the machine upload cap: %w", veth, err)
 	}
-	return redirectIngress(handle, link, ifb)
+	return shaping.RedirectIngress(handle, link, ifb)
 }
 
 func applyMachineUploadCap(vethPrefix string, policy microvm.TrafficPolicy) error {
@@ -61,20 +62,20 @@ func applyMachineUploadCap(vethPrefix string, policy microvm.TrafficPolicy) erro
 	if policy.MachineUploadBPS == 0 {
 		failures := make([]error, 0, len(veths)+1)
 		for _, veth := range veths {
-			failures = append(failures, removeIngress(handle, veth))
+			failures = append(failures, shaping.RemoveIngress(handle, veth))
 		}
-		return errors.Join(append(failures, deleteLinkWith(handle, machineUploadDevice))...)
+		return errors.Join(append(failures, shaping.DeleteLinkWith(handle, machineUploadDevice))...)
 	}
-	ifb, err := ensureIFB(handle, machineUploadDevice)
+	ifb, err := shaping.EnsureIFB(handle, machineUploadDevice)
 	if err != nil {
 		return err
 	}
-	if err := applyShaper(handle, ifb, policy.MachineUploadBPS, policy.BurstBytes); err != nil {
+	if err := shaping.Apply(handle, ifb, policy.MachineUploadBPS, policy.BurstBytes); err != nil {
 		return err
 	}
 	failures := make([]error, 0, len(veths))
 	for _, veth := range veths {
-		if err := redirectIngress(handle, veth, ifb); err != nil && !isAlreadyGone(err) {
+		if err := shaping.RedirectIngress(handle, veth, ifb); err != nil && !shaping.IsAlreadyGone(err) {
 			failures = append(failures, err)
 		}
 	}

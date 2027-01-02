@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
@@ -91,7 +92,7 @@ func (m *Manager) superviseAll(ctx context.Context, inFlight *sync.WaitGroup) {
 }
 
 func supervisionEligible(metadata instancestore.Record) bool {
-	if vmKind(metadata).Internal() {
+	if records.VMKind(metadata).Internal() {
 		return false
 	}
 	if metadata.State == microvm.StateStarted || metadata.State == microvm.StatePaused {
@@ -131,7 +132,7 @@ func (m *Manager) superviseInstance(ctx context.Context, id string) error {
 	if !supervisionEligible(metadata) {
 		return nil
 	}
-	if (metadata.State == microvm.StateStarted || metadata.State == microvm.StatePaused) && !m.launcher.VM(vmSpec(metadata)).Running(ctx) {
+	if (metadata.State == microvm.StateStarted || metadata.State == microvm.StatePaused) && !m.launcher.VM(records.VMSpec(metadata)).Running(ctx) {
 		if err := m.recordUnexpectedExit(ctx, &metadata); err != nil {
 			return err
 		}

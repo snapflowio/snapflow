@@ -19,7 +19,9 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/rollback"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/internal/vmm"
@@ -35,7 +37,7 @@ const (
 
 func (m *Manager) bootInstance(
 	ctx context.Context,
-	transaction *rollbackTransaction,
+	transaction *rollback.Transaction,
 	metadata *instancestore.Record,
 	assets vm.Assets,
 	secretEnv map[string]string,
@@ -47,7 +49,7 @@ func (m *Manager) bootInstance(
 	}
 	if err := timer.Time(vmmLaunchPhase, func() error {
 		var startErr error
-		process, startErr = m.launcher.Start(ctx, vmSpec(*metadata), assets)
+		process, startErr = m.launcher.Start(ctx, records.VMSpec(*metadata), assets)
 		return startErr
 	}); err != nil {
 		return err
@@ -57,12 +59,12 @@ func (m *Manager) bootInstance(
 	}); err != nil {
 		return err
 	}
-	guestClient, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
+	guestClient, err := controlclient.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
 	if err != nil {
 		return fmt.Errorf("create guest lifecycle client: %w", err)
 	}
 	defer guestClient.Close()
-	boot := guestBoot{instance: m.launcher.VM(vmSpec(*metadata)), process: process}
+	boot := guestBoot{instance: m.launcher.VM(records.VMSpec(*metadata)), process: process}
 	if err := timer.Time(guestReadyPhase, func() error {
 		return boot.instance.WaitForGuestWith(ctx, process, guestClient)
 	}); err != nil {

@@ -22,7 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/log"
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 )
 
 const (
@@ -70,7 +70,7 @@ func explainExit(err error) error {
 }
 
 func recordOutOfMemory(request sandboxRequest, console io.Writer) error {
-	killed, err := jail.WatchOwnScope().Fired()
+	killed, err := scopes.WatchOwnScope().Fired()
 	if err != nil || !killed {
 		return err
 	}

@@ -19,6 +19,7 @@ package vm
 import (
 	"context"
 
+	"github.com/snapflowio/microvm-go/internal/vm/guestmemory"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -27,5 +28,5 @@ func (l *Launcher) Restore(ctx context.Context, config vmm.Config, snapshotPath 
 	if err != nil {
 		return Restored{}, err
 	}
-	return Restored{Process: process, Memory: observeRestoredMemory(ctx, config.Logger, config.ID, process)}, nil
+	return Restored{Process: process, Memory: guestmemory.ObserveRestored(ctx, config.Logger, config.ID, process)}, nil
 }

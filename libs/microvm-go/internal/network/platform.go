@@ -21,6 +21,7 @@ import (
 
 	"github.com/miekg/dns"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 	"github.com/snapflowio/microvm-go/internal/network/netpolicy"
 )
 
@@ -28,13 +29,13 @@ type platformManager interface {
 	Run(ctx context.Context)
 	WaitReleased()
 	Maintain(ctx context.Context) error
-	Allocate(ctx context.Context, id string) (*Allocation, error)
-	Release(ctx context.Context, id string, allocation *Allocation) error
-	Reconcile(ctx context.Context, allocations map[string]Allocation, owners map[string]int) error
-	DialGuest(ctx context.Context, allocation Allocation, networkName string, port int) (net.Conn, error)
-	ReadMeter(ctx context.Context, allocation *Allocation) (MeterReading, error)
-	ReadConnections(ctx context.Context, allocation *Allocation) ([]microvm.ConnectionRecord, error)
-	ReadGuard(ctx context.Context, allocation *Allocation) (microvm.GuardReading, error)
+	Allocate(ctx context.Context, id string) (*addressing.Allocation, error)
+	Release(ctx context.Context, id string, allocation *addressing.Allocation) error
+	Reconcile(ctx context.Context, allocations map[string]addressing.Allocation, owners map[string]int) error
+	DialGuest(ctx context.Context, allocation addressing.Allocation, networkName string, port int) (net.Conn, error)
+	ReadMeter(ctx context.Context, allocation *addressing.Allocation) (addressing.MeterReading, error)
+	ReadConnections(ctx context.Context, allocation *addressing.Allocation) ([]microvm.ConnectionRecord, error)
+	ReadGuard(ctx context.Context, allocation *addressing.Allocation) (microvm.GuardReading, error)
 	enforceBinding(ctx context.Context, binding PolicyBinding, peers []netip.Addr) error
 	admitResolved(binding PolicyBinding, entries []netpolicy.ResolvedAddress) error
 	applyMachine(ctx context.Context, force bool) error

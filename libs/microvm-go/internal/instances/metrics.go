@@ -20,6 +20,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
@@ -46,7 +47,7 @@ func (m *Manager) SupportAllocation(ctx context.Context) (microvm.Allocation, er
 		excluded[allocationID] = struct{}{}
 	}
 	for _, metadata := range listing.Instances {
-		if !vmKind(metadata).Internal() {
+		if !records.VMKind(metadata).Internal() {
 			excluded[metadata.ID] = struct{}{}
 		}
 	}
@@ -90,7 +91,7 @@ func (m *Manager) admissionAllocations(ctx context.Context) ([]admission.Allocat
 		if metadata.State == microvm.StateDestroyed {
 			continue
 		}
-		running := m.launcher.VM(vmSpec(metadata)).Running(ctx)
+		running := m.launcher.VM(records.VMSpec(metadata)).Running(ctx)
 		allocations = append(allocations, admission.Allocation{ID: metadata.ID, Resources: admissionInstance(metadata).Observed(running)})
 	}
 	volumes, err := m.volumes.Allocations(ctx)

@@ -25,6 +25,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
+	"github.com/snapflowio/microvm-go/internal/instances/rollback"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/internal/vmm"
@@ -58,7 +61,7 @@ func (m *Manager) destroyLocked(ctx context.Context, instanceID string) error {
 		}
 		return nil
 	}
-	if err := validateRequestedTransition(transitionDestroy, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionDestroy, metadata.State); err != nil {
 		return err
 	}
 	m.admission.BeginRelease(instanceID)
@@ -68,7 +71,7 @@ func (m *Manager) destroyLocked(ctx context.Context, instanceID string) error {
 		return fmt.Errorf("persist destroying instance state: %w", err)
 	}
 	m.volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), runtimeState, operationDestroyVolumes)
-	instance := m.launcher.VM(vmSpec(metadata))
+	instance := m.launcher.VM(records.VMSpec(metadata))
 	stopErr := instance.Kill(ctx, instance.Process(ctx))
 	if stopErr != nil && instance.Running(ctx) {
 		return fmt.Errorf("stop instance VM before destroy: %w", stopErr)
@@ -78,7 +81,7 @@ func (m *Manager) destroyLocked(ctx context.Context, instanceID string) error {
 		annotate("stop instance VM", stopErr),
 		annotate("release instance GPU lease", m.releaseGPUDevices(ctx, &metadata)),
 		annotate("release instance network", m.releaseNetwork(ctx, metadata)),
-		annotate("detach instance volumes", m.volumes.DetachAll(ctx, metadata.ID, mountedVolumes(metadata.VolumeAttachments))),
+		annotate("detach instance volumes", m.volumes.DetachAll(ctx, metadata.ID, records.MountedVolumes(metadata.VolumeAttachments))),
 	)
 	if cleanupErr != nil {
 		return cleanupErr
@@ -143,7 +146,7 @@ func (m *Manager) startLocked(ctx context.Context, instanceID string, request mi
 	if handled, err := m.startFromCurrentState(ctx, instanceID, metadata, request); handled {
 		return err
 	}
-	if err := m.volumes.VerifyAttached(ctx, instanceID, mountedVolumes(metadata.VolumeAttachments)); err != nil {
+	if err := m.volumes.VerifyAttached(ctx, instanceID, records.MountedVolumes(metadata.VolumeAttachments)); err != nil {
 		return err
 	}
 	if err := m.refreshPlatformBundles(ctx, &metadata); err != nil {
@@ -161,11 +164,11 @@ func (m *Manager) startLocked(ctx context.Context, instanceID string, request mi
 	if err != nil {
 		return err
 	}
-	recordAssets(&metadata, assets)
+	records.RecordAssets(&metadata, assets)
 	if metadata.GPUQuota > 0 {
 		defer m.gpuAllocator.Finish(metadata.ID)
 	}
-	transaction := newRollbackTransaction()
+	transaction := rollback.NewTransaction()
 	defer func() {
 		if returnErr != nil {
 			returnErr = errors.Join(returnErr, transaction.Rollback(ctx))
@@ -195,7 +198,7 @@ func (m *Manager) readStartableInstance(instanceID string) (instancestore.Record
 	if err != nil {
 		return instancestore.Record{}, err
 	}
-	if err := validateRequestedTransition(transitionStart, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionStart, metadata.State); err != nil {
 		return instancestore.Record{}, err
 	}
 	return metadata, nil
@@ -204,7 +207,7 @@ func (m *Manager) readStartableInstance(instanceID string) (instancestore.Record
 func (m *Manager) startFromCurrentState(ctx context.Context, instanceID string, metadata instancestore.Record, request microvm.StartRequest) (bool, error) {
 	switch metadata.State {
 	case microvm.StateStarted:
-		process := m.launcher.VM(vmSpec(metadata)).Process(ctx)
+		process := m.launcher.VM(records.VMSpec(metadata)).Process(ctx)
 		if !process.Running() {
 			return false, nil
 		}
@@ -229,7 +232,7 @@ func (m *Manager) adoptRunningProcess(metadata *instancestore.Record, process vm
 	return nil
 }
 
-func (m *Manager) prepareStart(ctx context.Context, transaction *rollbackTransaction, metadata *instancestore.Record) error {
+func (m *Manager) prepareStart(ctx context.Context, transaction *rollback.Transaction, metadata *instancestore.Record) error {
 	allocatedNetwork, err := m.attachInstanceNetwork(ctx, metadata)
 	if err != nil {
 		return fmt.Errorf("attach instance network before start: %w", err)
@@ -241,7 +244,7 @@ func (m *Manager) prepareStart(ctx context.Context, transaction *rollbackTransac
 			return err
 		}
 	}
-	if err := m.writeInstanceConfigDrive(vmSpec(*metadata), *metadata); err != nil {
+	if err := m.writeInstanceConfigDrive(records.VMSpec(*metadata), *metadata); err != nil {
 		return err
 	}
 	if allocatedNetwork {
@@ -260,7 +263,7 @@ func (m *Manager) prepareStart(ctx context.Context, transaction *rollbackTransac
 	return m.cleanupExitedRuntimeArtifacts(ctx, *metadata)
 }
 
-func (m *Manager) assignStartGPUDevices(ctx context.Context, transaction *rollbackTransaction, metadata *instancestore.Record) error {
+func (m *Manager) assignStartGPUDevices(ctx context.Context, transaction *rollback.Transaction, metadata *instancestore.Record) error {
 	if metadata.GPUQuota <= 0 {
 		return nil
 	}
@@ -286,7 +289,7 @@ func (m *Manager) detachStartNetwork(ctx context.Context, metadata *instancestor
 	return nil
 }
 
-func (m *Manager) persistFailedStart(ctx context.Context, transaction *rollbackTransaction, metadata *instancestore.Record) error {
+func (m *Manager) persistFailedStart(ctx context.Context, transaction *rollback.Transaction, metadata *instancestore.Record) error {
 	rollbackErr := transaction.Rollback(ctx)
 	metadata.PID = 0
 	return errors.Join(

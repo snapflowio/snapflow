@@ -26,8 +26,6 @@ const (
 	maximumConcurrentControlRequests = 32
 	controlHandlerDeadline           = 30 * time.Second
 	maxSessionRequestBytes           = 16 * 1024
-	maximumHostnameLength            = 63
-	componentHookRequestTimeout      = 5 * time.Second
 )
 
 func boundedControlRequests() echo.MiddlewareFunc {

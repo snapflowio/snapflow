@@ -22,6 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/instances/transition"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
@@ -120,7 +121,7 @@ func (m *Manager) loadStopTarget(instanceID string, options microvm.StopRequest)
 	if err := m.admitAssignmentGeneration(&metadata, options.AssignmentGeneration); err != nil {
 		return instancestore.Record{}, false, err
 	}
-	if err := validateRequestedTransition(transitionStop, metadata.State); err != nil {
+	if err := transition.ValidateRequestedTransition(transition.TransitionStop, metadata.State); err != nil {
 		return instancestore.Record{}, false, err
 	}
 	if metadata.State == microvm.StateStopped {

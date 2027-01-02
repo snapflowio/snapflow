@@ -22,7 +22,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/diskusage"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
-	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 )
 
 const diskMargin = 256 << 20
@@ -56,7 +56,7 @@ func CheckMemoryPolicy(metadata instancestore.Record) error {
 	)
 }
 
-func LostSourceReason(oomWatch jail.OOMWatch) string {
+func LostSourceReason(oomWatch scopes.OOMWatch) string {
 	killed, err := oomWatch.Fired()
 	switch {
 	case err != nil:

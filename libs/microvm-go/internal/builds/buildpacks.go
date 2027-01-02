@@ -28,6 +28,7 @@ import (
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/session/secrets/secretsprovider"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/builds/builder"
 )
 
 const (
@@ -57,7 +58,7 @@ type buildpackBuilder struct {
 	user     string
 }
 
-func (run buildRun) buildWithBuildpacks(ctx context.Context, builder buildpackBuilder) (returnErr error) {
+func (run buildRun) buildWithBuildpacks(ctx context.Context, stack buildpackBuilder) (returnErr error) {
 	definition := run.job.request.Definition
 	directory, err := run.buildDirectory()
 	if err != nil {
@@ -68,7 +69,7 @@ func (run buildRun) buildWithBuildpacks(ctx context.Context, builder buildpackBu
 		return err
 	}
 	runImage := filepath.Join(run.job.workspace.Path(), buildpacksRunDirectory)
-	if err := run.saveRunImage(ctx, builder.runImage, runImage); err != nil {
+	if err := run.saveRunImage(ctx, stack.runImage, runImage); err != nil {
 		return err
 	}
 	mounts, err := openLocalMounts(map[string]string{contextMount: directory, buildpacksRunMount: runImage})
@@ -80,7 +81,7 @@ func (run buildRun) buildWithBuildpacks(ctx context.Context, builder buildpackBu
 	for name, value := range environment {
 		secrets[name] = []byte(value)
 	}
-	return run.export(ctx, buildpacksStep(builder, definition, slices.Sorted(maps.Keys(secrets))), client.SolveOpt{
+	return run.export(ctx, buildpacksStep(stack, definition, slices.Sorted(maps.Keys(secrets))), client.SolveOpt{
 		LocalMounts: mounts.trees,
 		Session:     []session.Attachable{secretsprovider.FromMap(secrets)},
 	}, run.job.workspace.oci, run.imageLimits())
@@ -97,13 +98,13 @@ func (run buildRun) saveRunImage(ctx context.Context, image, destination string)
 	return run.buildImage(ctx, plan, destination)
 }
 
-func buildpacksStep(builder buildpackBuilder, definition microvm.BuildDefinition, variables []string) llb.State {
+func buildpacksStep(stack buildpackBuilder, definition microvm.BuildDefinition, variables []string) llb.State {
 	output := path.Join(buildpacksLayouts, buildpacksAppImage, buildpacksLayoutTag)
 	options := []llb.RunOption{
 		llb.WithCustomName("[build] buildpacks"),
 		llb.AddEnv(secretInputsArgument, definition.SecretsDigest),
 		llb.User(buildpacksUser),
-		llb.Args([]string{shellBinary, planningScriptMount + planningScriptFile, builder.user, output, buildpacksRunImage, buildpacksAppImage}),
+		llb.Args([]string{builder.ShellBinary, planningScriptMount + planningScriptFile, stack.user, output, buildpacksRunImage, buildpacksAppImage}),
 	}
 	if definition.CleanCache {
 		options = append(options, llb.IgnoreCache)
@@ -113,7 +114,7 @@ func buildpacksStep(builder buildpackBuilder, definition microvm.BuildDefinition
 			path.Join(buildpacksEnvironment, name), llb.SecretID(name), llb.SecretFileOpt(0, 0, buildpacksEnvironmentMode),
 		))
 	}
-	exec := llb.Image(builder.image).Run(options...)
+	exec := llb.Image(stack.image).Run(options...)
 	exec.AddMount(sourceMount, llb.Local(contextMount, llb.WithCustomName("[build] load the source")), llb.Readonly)
 	exec.AddMount(planningScriptMount, llb.Scratch().File(llb.Mkfile(planningScriptFile, planningScriptMode, []byte(buildpacksScript))), llb.Readonly)
 	exec.AddMount(

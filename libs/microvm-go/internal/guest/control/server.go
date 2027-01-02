@@ -26,6 +26,8 @@ import (
 	"github.com/labstack/echo/v5/middleware"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/guestsystem"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 )
 
 type Server struct {
@@ -34,8 +36,8 @@ type Server struct {
 	secretPaths      secretEnvironmentPaths
 	workloadMu       sync.Mutex
 	quiesceMu        sync.Mutex
-	system           guestSystem
-	filesystem       filesystemQuiescer
+	system           guestsystem.GuestSystem
+	filesystem       guestsystem.FilesystemQuiescer
 	filesystemFrozen bool
 	rootFreeze       rootFreezeGuard
 	volumes          volumeFreeze
@@ -57,9 +59,9 @@ type secretEnvironmentPaths struct {
 
 func defaultSecretEnvironmentPaths() secretEnvironmentPaths {
 	return secretEnvironmentPaths{
-		pending: WorkloadSecretsPath,
-		applied: WorkloadSecretsAppliedPath,
-		started: WorkloadStartedPath,
+		pending: protocol.WorkloadSecretsPath,
+		applied: protocol.WorkloadSecretsAppliedPath,
+		started: protocol.WorkloadStartedPath,
 	}
 }
 
@@ -75,14 +77,14 @@ func NewServer(platform guestconfig.Platform, config *guestconfig.Store, logger 
 	if err != nil {
 		return nil, err
 	}
-	system := platformSystem{platform: platform}
+	system := guestsystem.PlatformSystem{Platform: platform}
 	return &Server{
 		buildDigest:     buildDigest,
 		logger:          logger,
 		config:          config,
 		secretPaths:     defaultSecretEnvironmentPaths(),
 		system:          system,
-		filesystem:      system.quiescer(PodOverlayMountPath),
+		filesystem:      system.Quiescer(guestsystem.PodOverlayMountPath),
 		guestSessions:   make(map[string]guestSession),
 		guestPublicKey:  publicKey,
 		guestPrivateKey: privateKey,
@@ -98,26 +100,26 @@ func (s *Server) Handler() http.Handler {
 	e.Use(boundedControlRequests())
 	e.Use(s.authenticate)
 	e.Use(s.requireSession)
-	e.POST(guest.ProtocolPath(SessionRoute), s.createSession)
-	e.GET(guest.ProtocolPath(ReadyRoute), s.ready)
-	e.GET(guest.ProtocolPath(WorkloadReadyRoute), s.workloadReady)
-	e.POST(guest.ProtocolPath(RestoreRoute), s.restore)
-	e.POST(guest.ProtocolPath(ForkPrepareRoute), s.prepareFork)
-	e.POST(guest.ProtocolPath(ForkResumeRoute), s.resumeFork)
-	e.POST(guest.ProtocolPath(SecretsApplyRoute), s.applySecrets)
-	e.POST(guest.ProtocolPath(VolumesFreezeRoute), s.freezeVolumes)
-	e.POST(guest.ProtocolPath(VolumesThawRoute), s.thawVolumes)
-	e.POST(guest.ProtocolPath(VolumesFreezeRenewRoute), s.renewVolumeFreeze)
-	e.POST(guest.ProtocolPath(WorkloadStopRoute), s.stopWorkload)
-	e.POST(guest.ProtocolPath(WorkloadKillRoute), s.killWorkload)
-	e.POST(guest.ProtocolPath(WorkloadSaveRoute), s.saveWorkload)
-	e.GET(guest.ProtocolPath(PodStatusRoute), s.podStatus)
-	e.POST(guest.ProtocolPath(PodExecRoute), s.execContainer)
-	e.POST(guest.ProtocolPath(PodArchiveRoute), s.archiveVolume)
-	e.POST(guest.ProtocolPath(PodExtractRoute), s.extractVolume)
-	e.GET(guest.ProtocolPath(PodStatsRoute), s.podStats)
-	e.POST(guest.ProtocolPath(ContainerRestartRoute), s.restartContainer)
-	e.GET(guest.ProtocolPath(LogsStreamRoute), logHandler{reader: s.logs}.serve)
+	e.POST(guest.ProtocolPath(protocol.SessionRoute), s.createSession)
+	e.GET(guest.ProtocolPath(protocol.ReadyRoute), s.ready)
+	e.GET(guest.ProtocolPath(protocol.WorkloadReadyRoute), s.workloadReady)
+	e.POST(guest.ProtocolPath(protocol.RestoreRoute), s.restore)
+	e.POST(guest.ProtocolPath(protocol.ForkPrepareRoute), s.prepareFork)
+	e.POST(guest.ProtocolPath(protocol.ForkResumeRoute), s.resumeFork)
+	e.POST(guest.ProtocolPath(protocol.SecretsApplyRoute), s.applySecrets)
+	e.POST(guest.ProtocolPath(protocol.VolumesFreezeRoute), s.freezeVolumes)
+	e.POST(guest.ProtocolPath(protocol.VolumesThawRoute), s.thawVolumes)
+	e.POST(guest.ProtocolPath(protocol.VolumesFreezeRenewRoute), s.renewVolumeFreeze)
+	e.POST(guest.ProtocolPath(protocol.WorkloadStopRoute), s.stopWorkload)
+	e.POST(guest.ProtocolPath(protocol.WorkloadKillRoute), s.killWorkload)
+	e.POST(guest.ProtocolPath(protocol.WorkloadSaveRoute), s.saveWorkload)
+	e.GET(guest.ProtocolPath(protocol.PodStatusRoute), s.podStatus)
+	e.POST(guest.ProtocolPath(protocol.PodExecRoute), s.execContainer)
+	e.POST(guest.ProtocolPath(protocol.PodArchiveRoute), s.archiveVolume)
+	e.POST(guest.ProtocolPath(protocol.PodExtractRoute), s.extractVolume)
+	e.GET(guest.ProtocolPath(protocol.PodStatsRoute), s.podStats)
+	e.POST(guest.ProtocolPath(protocol.ContainerRestartRoute), s.restartContainer)
+	e.GET(guest.ProtocolPath(protocol.LogsStreamRoute), logHandler{reader: s.logs}.serve)
 	return e
 }
 
@@ -151,7 +153,7 @@ func (s *Server) typedHTTPErrorHandler(c *echo.Context, err error) {
 func (s *Server) authenticate(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		expected := s.config.Snapshot().ControlAuthToken
-		actual := c.Request().Header.Get(TokenHeader)
+		actual := c.Request().Header.Get(protocol.TokenHeader)
 		if len(expected) == 0 || len(actual) != len(expected) || subtle.ConstantTimeCompare([]byte(actual), []byte(expected)) != 1 {
 			return writeProblem(c, http.StatusUnauthorized, "CONTROL_CREDENTIAL_INVALID", "Instance control credential is invalid", false, nil)
 		}

@@ -21,20 +21,21 @@ import (
 	"time"
 
 	"github.com/docker/go-units"
+	"github.com/snapflowio/microvm-go/internal/volumes/backup"
 )
 
-func (m *Manager) captureAttached(ctx context.Context, item *backupWork) error {
+func (m *Manager) captureAttached(ctx context.Context, item *backup.Work) error {
 	if err := context.Cause(ctx); err != nil {
 		return err
 	}
-	lock := m.lock(item.volumeID)
+	lock := m.lock(item.VolumeID)
 	lock.RLock()
 	defer lock.RUnlock()
-	if _, err := m.load(item.volumeID); err != nil {
+	if _, err := m.load(item.VolumeID); err != nil {
 		return err
 	}
 	if err := m.capture(ctx, item); err != nil {
-		return fmt.Errorf("capture volume %s: %w", item.volumeID, err)
+		return fmt.Errorf("capture volume %s: %w", item.VolumeID, err)
 	}
 	return nil
 }
@@ -65,7 +66,7 @@ func (m *Manager) restore(ctx context.Context, volumeID string, request restoreR
 		return fmt.Errorf("restored volume has size %d, larger than the volume size %d", info.Size(), volumeSize)
 	}
 	if info.Size() < volumeSize {
-		if err := m.filesystems.growInPlace(ctx, request.Source, volumeSize); err != nil {
+		if err := m.filesystems.GrowInPlace(ctx, request.Source, volumeSize); err != nil {
 			return fmt.Errorf("grow restored volume image to %d bytes: %w", volumeSize, err)
 		}
 	}

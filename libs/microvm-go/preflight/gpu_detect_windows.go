@@ -60,7 +60,7 @@ func GPUUsage(ctx context.Context) (map[string]int, error) {
 }
 
 func DetectGPUs(ctx context.Context, logger *slog.Logger) ([]microvm.GPU, error) {
-	logger = loggerOrDiscard(logger)
+	logger = LoggerOrDiscard(logger)
 	output, err := queryGPUs(ctx, gpuInventoryFields)
 	for attempt := 1; err != nil && attempt < gpuQueryAttempts && driverStarting(); attempt++ {
 		logger.Info("the NVIDIA driver does not answer yet", "attempt", attempt, "error", err, "stderr", commandStderr(err))

@@ -30,8 +30,9 @@ import (
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/instances/records"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
-	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 )
 
 type Records struct {
@@ -54,7 +55,7 @@ func (r Records) GPUHolders() (gpu.Holders, error) {
 			InstanceID:  metadata.ID,
 			State:       metadata.State,
 			ScreenGPU:   metadata.RawRequest.ScreenGPU,
-			Assignments: gpuAssignments(metadata.GPUAssignments),
+			Assignments: records.GPUAssignments(metadata.GPUAssignments),
 		})
 	}
 	return holders, nil
@@ -164,7 +165,7 @@ func (r Records) support(instances []instancestore.Record) (diskusage.Support, e
 		switch {
 		case metadata.TemplateSeed:
 			support.TemplateSeeds = append(support.TemplateSeeds, metadata.ID)
-		case vmKind(metadata) == vm.KindBuilder:
+		case records.VMKind(metadata) == vmspec.KindBuilder:
 			support.Builders = append(support.Builders, metadata.ID)
 		}
 	}
@@ -183,7 +184,7 @@ func admissionInstance(metadata instancestore.Record) admission.Instance {
 		MemoryGiB:      memory,
 		DiskGiB:        metadata.StorageQuota + metadata.AdditionalDiskQuota,
 		GPUCount:       metadata.GPUQuota,
-		SupportDisk:    metadata.TemplateSeed || vmKind(metadata) == vm.KindBuilder,
+		SupportDisk:    metadata.TemplateSeed || records.VMKind(metadata) == vmspec.KindBuilder,
 		HasNetwork:     instanceHasNetwork(metadata),
 		NetworkEnabled: instanceNetworkEnabled(metadata),
 	}

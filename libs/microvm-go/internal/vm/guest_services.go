@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/tunnel-go/stallwatch"
@@ -81,7 +82,7 @@ func healthCheckedServices(services []guest.Service) []guest.Service {
 	return result
 }
 
-func probeGuestServices(ctx context.Context, spec Spec, services []guest.Service) error {
+func probeGuestServices(ctx context.Context, spec vmspec.Spec, services []guest.Service) error {
 	for _, service := range services {
 		if err := probeGuestService(ctx, spec, service); err != nil {
 			return fmt.Errorf("probe guest service %q: %w", service.Name, err)
@@ -90,7 +91,7 @@ func probeGuestServices(ctx context.Context, spec Spec, services []guest.Service
 	return nil
 }
 
-func probeGuestService(ctx context.Context, spec Spec, service guest.Service) error {
+func probeGuestService(ctx context.Context, spec vmspec.Spec, service guest.Service) error {
 	client := &http.Client{Transport: vmsocket.HTTPTransport(vmsocket.VSockEndpoint(spec.VsockSocket, int(service.Port)))}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+service.Name+".guest.internal"+service.HealthPath, nil)
 	if err != nil {

@@ -29,6 +29,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/jail/scopes"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"golang.org/x/sys/unix"
 )
@@ -66,7 +67,7 @@ type processConfinement struct {
 }
 
 func (b Backend) InspectConfinement(process vmm.Process, identity jail.Identity) error {
-	processes, err := jail.ScopeProcesses(process.PID)
+	processes, err := scopes.ScopeProcesses(process.PID)
 	if err != nil {
 		return err
 	}
@@ -100,7 +101,7 @@ func requireProcesses(found map[string]bool) error {
 }
 
 func confirmFailure(sandbox, pid int, failure error) error {
-	processes, err := jail.ScopeProcesses(sandbox)
+	processes, err := scopes.ScopeProcesses(sandbox)
 	if err != nil {
 		return fmt.Errorf("check again whether the process belongs to the sandbox: %w", err)
 	}

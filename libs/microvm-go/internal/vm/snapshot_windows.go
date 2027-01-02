@@ -19,6 +19,7 @@ package vm
 import (
 	"context"
 
+	"github.com/snapflowio/microvm-go/internal/vm/guestmemory"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
@@ -30,5 +31,5 @@ func (v *VM) RestoreSnapshotWriteLimits(context.Context) error { return nil }
 
 func (l *Launcher) Restore(ctx context.Context, config vmm.Config, snapshotPath string) (Restored, error) {
 	process, err := l.backend.Restore(ctx, config, snapshotPath)
-	return Restored{Process: process, Memory: memoryUnknown}, err
+	return Restored{Process: process, Memory: guestmemory.Unknown}, err
 }

@@ -33,6 +33,7 @@ import (
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 )
 
 const (
@@ -157,7 +158,7 @@ func nixpacksVariables(generated string) (map[string]string, error) {
 
 func (run buildRun) nixpacksDockerfile(generated string, secrets map[string]string) (string, error) {
 	definition := run.job.request.Definition
-	content, err := readPlanFile(generated, dockerfileName)
+	content, err := readPlanFile(generated, sourcetree.DockerfileName)
 	if err != nil {
 		return "", err
 	}
@@ -165,7 +166,7 @@ func (run buildRun) nixpacksDockerfile(generated string, secrets map[string]stri
 	if err != nil || definition.PublishDirectory == "" {
 		return dockerfile, err
 	}
-	published, err := run.tree().relative(definition.PublishDirectory)
+	published, err := run.tree().Relative(definition.PublishDirectory)
 	if err != nil {
 		return "", err
 	}

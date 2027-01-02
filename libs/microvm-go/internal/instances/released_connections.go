@@ -21,7 +21,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
-	"github.com/snapflowio/microvm-go/internal/network"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 )
 
 const maximumReleasedConnectionReadings = 1024
@@ -55,7 +55,7 @@ func (m *Manager) captureReleasedConnections(ctx context.Context, metadata insta
 	if metadata.Network == nil || metadata.TemplateSeed {
 		return
 	}
-	connections, err := m.networks.ReadConnections(ctx, (*network.Allocation)(metadata.Network))
+	connections, err := m.networks.ReadConnections(ctx, (*addressing.Allocation)(metadata.Network))
 	if err != nil {
 		m.logger.WarnContext(ctx, "could not take the final connection sample before network release",
 			"instance_id", metadata.ID, "error", err)

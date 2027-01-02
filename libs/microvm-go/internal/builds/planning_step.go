@@ -29,6 +29,8 @@ import (
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/session/secrets/secretsprovider"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/builds/builder"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 )
 
@@ -68,7 +70,7 @@ func (run buildRun) planInBuilder(ctx context.Context, step planningStep) (retur
 	}
 	defer func() { returnErr = errors.Join(returnErr, mounts.close()) }()
 	names := slices.Sorted(maps.Keys(step.environment))
-	arguments := append([]string{shellBinary, planningScriptMount + planningScriptFile}, step.flags...)
+	arguments := append([]string{builder.ShellBinary, planningScriptMount + planningScriptFile}, step.flags...)
 	options := []llb.RunOption{llb.IgnoreCache, llb.WithCustomName(step.title)}
 	secrets := make(map[string][]byte, len(names))
 	for _, name := range names {
@@ -89,7 +91,7 @@ func (run buildRun) planInBuilder(ctx context.Context, step planningStep) (retur
 	return run.export(ctx, planned, client.SolveOpt{
 		LocalMounts: mounts.trees,
 		Session:     []session.Attachable{secretsprovider.FromMap(secrets)},
-	}, step.destination, archiveLimits{subject: planSubject, bytes: maximumPlanBytes, entries: maximumPlanEntries})
+	}, step.destination, sourcetree.ArchiveLimits{Subject: sourcetree.PlanSubject, Bytes: maximumPlanBytes, Entries: maximumPlanEntries})
 }
 
 func (run buildRun) noteSkippedVariables(skipped []string) error {
@@ -103,12 +105,12 @@ func (run buildRun) noteSkippedVariables(skipped []string) error {
 
 func (run buildRun) noteDockerfile() error {
 	tree := run.tree()
-	directory, err := tree.relative(run.job.request.Definition.Directory)
+	directory, err := tree.Relative(run.job.request.Definition.Directory)
 	if err != nil {
 		return err
 	}
-	file := path.Join(directory, dockerfileName)
-	if err := tree.requireFile(file); errors.Is(err, microvm.ErrInvalidBuildContext) {
+	file := path.Join(directory, sourcetree.DockerfileName)
+	if err := tree.RequireFile(file); errors.Is(err, microvm.ErrInvalidBuildContext) {
 		return nil
 	} else if err != nil {
 		return err
@@ -122,12 +124,12 @@ func readPlanFile(directory, name string) (_ []byte, returnErr error) {
 	if err != nil {
 		return nil, fmt.Errorf("open the build plan: %w", err)
 	}
-	defer func() { returnErr = joinClose(returnErr, root, "build plan") }()
+	defer func() { returnErr = sourcetree.JoinClose(returnErr, root, "build plan") }()
 	file, err := root.Open(name)
 	if err != nil {
 		return nil, fmt.Errorf("open the build plan file %s: %w", name, err)
 	}
-	defer func() { returnErr = joinClose(returnErr, file, "build plan file") }()
+	defer func() { returnErr = sourcetree.JoinClose(returnErr, file, "build plan file") }()
 	content, err := io.ReadAll(io.LimitReader(file, maximumPlanBytes))
 	if err != nil {
 		return nil, fmt.Errorf("read the build plan file %s: %w", name, err)

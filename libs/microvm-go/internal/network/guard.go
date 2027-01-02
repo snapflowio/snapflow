@@ -24,6 +24,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
+	"github.com/snapflowio/microvm-go/internal/network/dnsguard"
 )
 
 const (
@@ -64,7 +66,7 @@ func (m *Manager) ensureResolver(ctx context.Context) error {
 	if running {
 		return nil
 	}
-	resolver, err := newResolverGuard(upstreamResolverAddresses(), m.identify, m.lookupEnvironment, m.allowResolved, m.resolverStopped, m.config.Logger)
+	resolver, err := dnsguard.New(addressing.UpstreamResolverAddresses(), m.identify, m.lookupEnvironment, m.allowResolved, m.resolverStopped, m.config.Logger)
 	if err != nil {
 		return err
 	}
@@ -75,11 +77,11 @@ func (m *Manager) ensureResolver(ctx context.Context) error {
 	m.mu.Lock()
 	m.resolver = resolver
 	m.mu.Unlock()
-	resolver.start(ctx, servers)
+	resolver.Start(ctx, servers)
 	return nil
 }
 
-func (m *Manager) resolverStopped(resolver *resolverGuard) {
+func (m *Manager) resolverStopped(resolver *dnsguard.Guard) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.resolver == resolver {
@@ -95,7 +97,7 @@ func (m *Manager) stopResolver(ctx context.Context) {
 	m.resolver = nil
 	m.mu.Unlock()
 	if resolver != nil {
-		resolver.stop(ctx)
+		resolver.Stop(ctx)
 	}
 }
 
@@ -113,7 +115,7 @@ func (m *Manager) refreshPool(ctx context.Context) {
 	fullRefresh := time.Since(m.poolCheckedAt) >= poolRefreshInterval
 	m.mu.Unlock()
 	if fullRefresh {
-		hosts = slices.Concat(miningPoolHosts(), encryptedDNSHosts())
+		hosts = slices.Concat(dnsguard.MiningPoolHosts(), dnsguard.EncryptedDNSHosts())
 	}
 	if resolver == nil || len(hosts) == 0 {
 		return
@@ -121,7 +123,7 @@ func (m *Manager) refreshPool(ctx context.Context) {
 	resolveContext, cancel := context.WithTimeout(ctx, poolResolveTimeout)
 	defer cancel()
 	startedAt := time.Now()
-	resolved, failures := resolver.resolveHosts(resolveContext, hosts)
+	resolved, failures := resolver.ResolveHosts(resolveContext, hosts)
 	if len(failures) > 0 {
 		m.config.Logger.WarnContext(ctx, "blocked hosts did not resolve; keeping their last addresses and retrying", "hosts", len(failures), "error", joinHostErrors(failures))
 	}
@@ -134,8 +136,8 @@ func (m *Manager) refreshPool(ctx context.Context) {
 	}
 	m.unresolvedBlockedHosts = slices.Sorted(maps.Keys(failures))
 	maps.Copy(m.blockedHostAddresses, resolved)
-	pool := m.blockedAddresses(miningPoolHosts())
-	resolvers := mergeAddresses(publicResolverAddresses(), m.blockedAddresses(encryptedDNSHosts()))
+	pool := m.blockedAddresses(dnsguard.MiningPoolHosts())
+	resolvers := mergeAddresses(dnsguard.PublicResolverAddresses(), m.blockedAddresses(dnsguard.EncryptedDNSHosts()))
 	if !slices.Equal(pool, m.pool) || !slices.Equal(resolvers, m.resolvers) {
 		m.pool, m.resolvers = pool, resolvers
 		m.markUnenforcedLocked()

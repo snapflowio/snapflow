@@ -14,17 +14,12 @@
 
 package vm
 
-import "github.com/snapflowio/microvm-go/internal/vmm"
-
-type MemoryMode string
-
-const (
-	MemoryCopyOnWrite MemoryMode = "copyonwrite"
-	memoryCopy        MemoryMode = "copy"
-	memoryUnknown     MemoryMode = "unknown"
+import (
+	"github.com/snapflowio/microvm-go/internal/vm/guestmemory"
+	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
 type Restored struct {
 	Process vmm.Process
-	Memory  MemoryMode
+	Memory  guestmemory.Mode
 }

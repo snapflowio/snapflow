@@ -56,7 +56,7 @@ func (v *VM) Snapshot(ctx context.Context, path string) (returnErr error) {
 }
 
 func (v *VM) RestoreSnapshotWriteLimits(ctx context.Context) error {
-	disks, err := v.spec.disks()
+	disks, err := v.spec.Disks()
 	if err != nil {
 		return err
 	}

@@ -21,7 +21,8 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 const (
@@ -47,7 +48,7 @@ type solvePlan struct {
 }
 
 func newSolvePlan(frontend string, definition microvm.BuildDefinition) solvePlan {
-	attributes := map[string]string{platformAttribute: images.MachinePlatform().String()}
+	attributes := map[string]string{platformAttribute: imageref.MachinePlatform().String()}
 	if definition.CleanCache {
 		attributes[noCacheAttribute] = ""
 	}
@@ -72,15 +73,15 @@ func (plan solvePlan) localMounts() (localMounts, error) {
 
 func (run buildRun) dockerfilePath() (string, error) {
 	definition, tree := run.job.request.Definition, run.tree()
-	directory, err := tree.relative(definition.Directory)
+	directory, err := tree.Relative(definition.Directory)
 	if err != nil {
 		return "", err
 	}
 	name := definition.DockerfilePath
 	if name == "" {
-		name = dockerfileName
+		name = sourcetree.DockerfileName
 	}
-	return tree.relative(path.Join(directory, name))
+	return tree.Relative(path.Join(directory, name))
 }
 
 func (run buildRun) saveDockerfile() error {
@@ -92,7 +93,7 @@ func (run buildRun) saveDockerfile() error {
 	if err != nil {
 		return err
 	}
-	return run.tree().replaceFile(file, content)
+	return run.tree().ReplaceFile(file, content)
 }
 
 func (run buildRun) planDockerfile() (solvePlan, error) {
@@ -101,25 +102,25 @@ func (run buildRun) planDockerfile() (solvePlan, error) {
 	if err != nil {
 		return solvePlan{}, err
 	}
-	if err := tree.requireFile(file); err != nil {
+	if err := tree.RequireFile(file); err != nil {
 		return solvePlan{}, err
 	}
 	if definition.EnvironmentFile != "" {
-		if err := tree.replaceFile(path.Join(path.Dir(file), environmentFileName), definition.EnvironmentFile); err != nil {
+		if err := tree.ReplaceFile(path.Join(path.Dir(file), environmentFileName), definition.EnvironmentFile); err != nil {
 			return solvePlan{}, err
 		}
 	}
 	contextPath := path.Dir(file)
 	if definition.ContextPath != "" {
-		if contextPath, err = tree.relative(definition.ContextPath); err != nil {
+		if contextPath, err = tree.Relative(definition.ContextPath); err != nil {
 			return solvePlan{}, err
 		}
 	}
 	plan := newSolvePlan(dockerfileFrontend, definition)
-	if plan.context, err = tree.directory(contextPath); err != nil {
+	if plan.context, err = tree.Directory(contextPath); err != nil {
 		return solvePlan{}, err
 	}
-	plan.dockerfile = tree.root
+	plan.dockerfile = tree.Root
 	plan.attributes[filenameAttribute] = file
 	if definition.Target != "" {
 		plan.attributes[targetAttribute] = definition.Target
@@ -130,17 +131,17 @@ func (run buildRun) planDockerfile() (solvePlan, error) {
 	return plan, run.refreshSecretSteps(&plan, file)
 }
 
-func (run buildRun) tree() sourceTree {
-	return sourceTree{root: run.job.workspace.context}
+func (run buildRun) tree() sourcetree.Tree {
+	return sourcetree.Tree{Root: run.job.workspace.context}
 }
 
 func (run buildRun) buildDirectory() (string, error) {
 	tree := run.tree()
-	relative, err := tree.relative(run.job.request.Definition.Directory)
+	relative, err := tree.Relative(run.job.request.Definition.Directory)
 	if err != nil {
 		return "", err
 	}
-	return tree.directory(relative)
+	return tree.Directory(relative)
 }
 
 func buildEnvironment(definition microvm.BuildDefinition) (environment map[string]string, skipped []string) {

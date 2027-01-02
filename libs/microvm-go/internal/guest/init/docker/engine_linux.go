@@ -29,7 +29,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init/cgroup"
 	"github.com/snapflowio/microvm-go/internal/guest/init/components"
 	"github.com/snapflowio/microvm-go/internal/guest/init/launcher"

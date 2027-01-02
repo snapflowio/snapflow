@@ -25,7 +25,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init/network"
 	"github.com/snapflowio/microvm-go/internal/guest/init/process"
 	"golang.org/x/sys/unix"

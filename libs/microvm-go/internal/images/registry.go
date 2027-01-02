@@ -23,18 +23,19 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/images/ociregistry"
 )
 
 func (s *Store) Push(ctx context.Context, image v1.Image, imageRef string, registry *microvm.Registry) error {
-	ref, err := parseRegistryReference(imageRef, registry)
+	ref, err := ociregistry.ParseRegistryReference(imageRef, registry)
 	if err != nil {
 		return fmt.Errorf("parse push image reference: %w", err)
 	}
-	transport := s.guard.transport()
-	if err := s.pushBlobsDirect(ctx, image, ref, registry, transport); err != nil && !errors.Is(err, errDirectBlobUnavailable) {
+	transport := s.guard.Transport()
+	if err := s.pushBlobsDirect(ctx, image, ref, registry, transport); err != nil && !errors.Is(err, ociregistry.ErrDirectBlobUnavailable) {
 		return fmt.Errorf("push image %s content: %w", imageRef, err)
 	}
-	options := []remote.Option{remote.WithContext(ctx), remote.WithTransport(transport), registryAuth(registry)}
+	options := []remote.Option{remote.WithContext(ctx), remote.WithTransport(transport), ociregistry.RegistryAuth(registry)}
 	if err := remote.Write(ref, image, options...); err != nil {
 		return fmt.Errorf("push image %s: %w", imageRef, err)
 	}

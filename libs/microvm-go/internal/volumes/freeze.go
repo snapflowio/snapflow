@@ -25,6 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control/controlclient"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -48,8 +49,8 @@ type Instance struct {
 	VM               VM
 }
 
-func (instance Instance) controlClient() (*guestcontrol.Client, error) {
-	return guestcontrol.NewClient(instance.VsockSocket, instance.ControlAuthToken)
+func (instance Instance) controlClient() (*controlclient.Client, error) {
+	return controlclient.NewClient(instance.VsockSocket, instance.ControlAuthToken)
 }
 
 func (m *Manager) freeze(ctx context.Context, instance Instance, mountPaths []string) (context.Context, func() error, error) {
@@ -121,7 +122,7 @@ func (m *Manager) renewFreeze(ctx context.Context, frozen frozenVolumes, heldUnt
 }
 
 type frozenVolumes struct {
-	client *guestcontrol.Client
+	client *controlclient.Client
 	disks  vmm.DiskFreeze
 }
 
@@ -141,7 +142,7 @@ func (frozen frozenVolumes) thaw(ctx context.Context) error {
 	return errors.Join(diskErr, frozen.client.ThawVolumes(context.WithoutCancel(ctx)))
 }
 
-func ThawAfterSnapshot(ctx context.Context, client *guestcontrol.Client) error {
+func ThawAfterSnapshot(ctx context.Context, client *controlclient.Client) error {
 	if err := client.ThawVolumes(ctx); err != nil && !freezeLapsed(err) {
 		return fmt.Errorf("thaw guest volumes: %w", err)
 	}

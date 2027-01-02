@@ -32,6 +32,9 @@ import (
 
 	"github.com/moby/buildkit/client/llb"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/builds/output"
+	"github.com/snapflowio/microvm-go/internal/builds/registry"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/images"
 )
@@ -97,15 +100,15 @@ func (m *Manager) PrepareCompose(ctx context.Context, request microvm.ComposeReq
 	if strings.TrimSpace(request.FilesImage) == "" || request.Registry == nil {
 		return microvm.ComposeProject{}, errors.New("an image and a registry for the mounted files are required")
 	}
-	mirror, err := resolveMirrorRegistry(request.MirrorRegistry, m.config.MachineGateway)
+	mirror, err := registry.ResolveMirror(request.MirrorRegistry, m.config.MachineGateway)
 	if err != nil {
 		return microvm.ComposeProject{}, err
 	}
-	daemonConfig, err := mirror.daemonConfig()
+	daemonConfig, err := mirror.DaemonConfig()
 	if err != nil {
 		return microvm.ComposeProject{}, err
 	}
-	credentials, err := newRegistryCredentials(nil, mirror)
+	credentials, err := registry.NewCredentials(nil, mirror)
 	if err != nil {
 		return microvm.ComposeProject{}, err
 	}
@@ -143,7 +146,7 @@ func (m *Manager) readCompose(ctx context.Context, job buildJob, request microvm
 		return microvm.ComposeProject{}, err
 	}
 	defer releaseSlot()
-	logs := newLiveLog(job.request)
+	logs := output.NewLiveLog(job.request)
 	defer m.finishLog(ctx, job, logs)
 	readCtx, cancel := context.WithTimeoutCause(ctx, m.timeout(job.request), errBuildTimedOut)
 	defer cancel()
@@ -154,15 +157,15 @@ func (m *Manager) readCompose(ctx context.Context, job buildJob, request microvm
 	return project, m.solveFailure(readCtx, job.request, err)
 }
 
-func (m *Manager) composeInBuilder(ctx context.Context, job buildJob, logs liveLog, request microvm.ComposeRequest) (microvm.ComposeProject, error) {
+func (m *Manager) composeInBuilder(ctx context.Context, job buildJob, logs output.LiveLog, request microvm.ComposeRequest) (microvm.ComposeProject, error) {
 	lease, err := m.awaitBuilder(ctx, job, logs)
 	if err != nil {
 		m.reportBuilderStart(ctx, err)
 		return microvm.ComposeProject{}, err
 	}
-	project, err := buildRun{config: m.config, daemon: lease.client(), job: job, log: logs, phases: &buildPhases{}}.composeProject(ctx, request)
-	m.releaseDisk(lease.builder.id)
-	lease.finish(ctx, err)
+	project, err := buildRun{config: m.config, daemon: lease.Client(), job: job, log: logs, phases: &buildPhases{}}.composeProject(ctx, request)
+	m.releaseDisk(lease.Builder.ID)
+	lease.Finish(ctx, err)
 	return project, err
 }
 
@@ -183,23 +186,23 @@ func (w buildWorkspace) filesLayer() string {
 
 func (run buildRun) composeProject(ctx context.Context, request microvm.ComposeRequest) (microvm.ComposeProject, error) {
 	tree := run.tree()
-	file, err := tree.relative(request.Path)
+	file, err := tree.Relative(request.Path)
 	if err != nil {
 		return microvm.ComposeProject{}, err
 	}
 	if request.Source.Git == nil && len(request.Source.Contexts) == 0 {
-		if err := tree.replaceFile(file, request.File); err != nil {
+		if err := tree.ReplaceFile(file, request.File); err != nil {
 			return microvm.ComposeProject{}, err
 		}
 	}
 	if err := run.loadSource(ctx); err != nil {
 		return microvm.ComposeProject{}, err
 	}
-	if err := tree.requireFile(file); err != nil {
+	if err := tree.RequireFile(file); err != nil {
 		return microvm.ComposeProject{}, err
 	}
 	if request.EnvironmentFile != "" {
-		if err := tree.replaceFile(path.Join(path.Dir(file), environmentFileName), request.EnvironmentFile); err != nil {
+		if err := tree.ReplaceFile(path.Join(path.Dir(file), environmentFileName), request.EnvironmentFile); err != nil {
 			return microvm.ComposeProject{}, err
 		}
 	}
@@ -217,7 +220,7 @@ func (run buildRun) composeProject(ctx context.Context, request microvm.ComposeR
 		script:      composeConfigScript,
 		flags:       []string{path.Join(sourceMount, file), request.ProjectName},
 		environment: environment,
-		source:      tree.root,
+		source:      tree.Root,
 		files:       files,
 		destination: run.job.workspace.definition,
 	}); err != nil {
@@ -234,13 +237,13 @@ func (run buildRun) writeMountedFiles(files []microvm.ComposeFile) (string, erro
 	if err := os.Mkdir(directory, fileio.PrivateDirectory); err != nil {
 		return "", fmt.Errorf("create the directory of the mounted files: %w", err)
 	}
-	tree := sourceTree{root: directory}
+	tree := sourcetree.Tree{Root: directory}
 	for _, file := range files {
-		name, err := tree.relative(file.Path)
+		name, err := tree.Relative(file.Path)
 		if err != nil {
 			return "", err
 		}
-		if err := tree.replaceFile(name, file.Content); err != nil {
+		if err := tree.ReplaceFile(name, file.Content); err != nil {
 			return "", err
 		}
 	}
@@ -267,28 +270,28 @@ func (run buildRun) readComposeProject(ctx context.Context, request microvm.Comp
 	if err := json.Unmarshal(content, &config); err != nil {
 		return microvm.ComposeProject{}, fmt.Errorf("decode the Compose configuration: %w", err)
 	}
-	collected, err := run.archiveSources(ctx, config.sources(), sourceLimits{
-		bytes: request.MaximumFileBytes, entries: run.config.MaxContextEntries, secretBytes: request.MaximumSecretBytes,
+	collected, err := run.archiveSources(ctx, config.sources(), sourcetree.Limits{
+		Bytes: request.MaximumFileBytes, Entries: run.config.MaxContextEntries, SecretBytes: request.MaximumSecretBytes,
 	})
 	if err != nil {
 		return microvm.ComposeProject{}, err
 	}
 	project := microvm.ComposeProject{
-		Config: content, SourceRoot: sourceMount, Sources: collected.sources, Warnings: append(messages, collected.warnings...),
+		Config: content, SourceRoot: sourceMount, Sources: collected.Sources, Warnings: append(messages, collected.Warnings...),
 	}
-	if collected.archived {
+	if collected.Archived {
 		project.FilesImage = request.FilesImage
 	}
 	return project, nil
 }
 
-func (run buildRun) archiveSources(ctx context.Context, uses []sourceUse, limits sourceLimits) (collectedSources, error) {
+func (run buildRun) archiveSources(ctx context.Context, uses []sourcetree.Use, limits sourcetree.Limits) (sourcetree.Collected, error) {
 	file, err := os.OpenFile(run.job.workspace.filesLayer(), os.O_CREATE|os.O_EXCL|os.O_WRONLY, fileio.PrivateFile)
 	if err != nil {
-		return collectedSources{}, fmt.Errorf("create the archive of the mounted files: %w", err)
+		return sourcetree.Collected{}, fmt.Errorf("create the archive of the mounted files: %w", err)
 	}
 	claim := func(bytes int64) error { return run.job.workspace.Claim(ctx, bytes) }
-	collected, err := run.tree().collect(ctx, uses, limits, claim, file)
+	collected, err := run.tree().Collect(ctx, uses, limits, claim, file)
 	return collected, errors.Join(err, fileio.Close(file, "the archive of the mounted files"))
 }
 
@@ -308,21 +311,21 @@ func composeMessages(output []byte) []string {
 	return messages
 }
 
-func (config composeConfig) sources() []sourceUse {
-	uses := make(map[string]sourceUse)
+func (config composeConfig) sources() []sourcetree.Use {
+	uses := make(map[string]sourcetree.Use)
 	for _, service := range config.Services {
 		for _, location := range service.mountedFiles(config) {
 			if name, inside := composeSourcePath(location); inside {
-				uses[name] = sourceUse{path: name, mounted: true, buildSecret: uses[name].buildSecret}
+				uses[name] = sourcetree.Use{Path: name, Mounted: true, BuildSecret: uses[name].BuildSecret}
 			}
 		}
 		for _, reference := range service.Build.Secrets {
 			if name, inside := composeSourcePath(config.Secrets[reference.Source].File); inside {
-				uses[name] = sourceUse{path: name, mounted: uses[name].mounted, buildSecret: true}
+				uses[name] = sourcetree.Use{Path: name, Mounted: uses[name].Mounted, BuildSecret: true}
 			}
 		}
 	}
-	return slices.SortedFunc(maps.Values(uses), func(left, right sourceUse) int { return strings.Compare(left.path, right.path) })
+	return slices.SortedFunc(maps.Values(uses), func(left, right sourcetree.Use) int { return strings.Compare(left.Path, right.Path) })
 }
 
 func (service composeService) mountedFiles(config composeConfig) []string {
@@ -344,7 +347,7 @@ func (service composeService) mountedFiles(config composeConfig) []string {
 func composeSourcePath(location string) (string, bool) {
 	name, inside := strings.CutPrefix(strings.ReplaceAll(location, composeEscapedDollar, composeDollar), sourceMount)
 	if !inside || name == "" {
-		return archiveRootEntry, inside
+		return sourcetree.ArchiveRootEntry, inside
 	}
 	return strings.CutPrefix(name, "/")
 }

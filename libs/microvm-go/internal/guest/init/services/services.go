@@ -24,12 +24,13 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 
-	guestconfig "github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control/protocol"
 	"github.com/snapflowio/microvm-go/internal/guest/init/components"
 	"github.com/snapflowio/microvm-go/internal/guest/init/process"
 	"github.com/snapflowio/microvm-go/internal/guest/init/report"
 
-	guestcontrol "github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/control"
 )
 
 type Services struct {
@@ -143,7 +144,7 @@ func (services *Services) Close(runErr error) error {
 
 func applyDeferredWorkloadConfiguration(
 	cfg *guestconfig.Boot,
-	initialization guestcontrol.InitializeWorkloadRequest,
+	initialization protocol.InitializeWorkloadRequest,
 	restoredGuest guestconfig.Config,
 ) {
 	cfg.Pod = initialization.Pod

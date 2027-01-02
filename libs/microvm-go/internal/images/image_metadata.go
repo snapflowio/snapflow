@@ -25,6 +25,7 @@ import (
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/images/imageref"
 )
 
 const imageMetadataFile = "metadata.json"
@@ -67,7 +68,7 @@ func (s *Store) Read(repository, digest string) (Record, error) {
 }
 
 func (s *Store) ReadReference(imageRef string) (Record, error) {
-	ref, err := ParseReference(imageRef)
+	ref, err := imageref.ParseReference(imageRef)
 	if err != nil {
 		return Record{}, err
 	}
@@ -176,7 +177,7 @@ func (s *Store) readyRecordAt(path string) (Record, bool, error) {
 	if record.Status != StatusReady {
 		return record, false, nil
 	}
-	platform, err := ParsePlatform(record.Platform)
+	platform, err := imageref.ParsePlatform(record.Platform)
 	if err != nil {
 		s.logger.Error("a prepared image record names an invalid platform; the image is not offered", "path", path, "error", err)
 		return Record{}, false, nil
@@ -189,7 +190,7 @@ func (s *Store) readyRecordAt(path string) (Record, bool, error) {
 }
 
 func (s *Store) unlinkReference(imageRef string) error {
-	ref, err := ParseReference(imageRef)
+	ref, err := imageref.ParseReference(imageRef)
 	if err != nil {
 		return err
 	}
@@ -208,10 +209,10 @@ func (s *Store) LinkTag(repository, tag, digestHexValue string) error {
 }
 
 func (s *Store) linkReference(reference string, record Record) error {
-	if tag := tagFromReference(reference); tag != "" {
+	if tag := imageref.TagFromReference(reference); tag != "" {
 		return s.LinkTag(record.Repository, tag, record.DigestHex())
 	}
-	ref, err := ParseReference(reference)
+	ref, err := imageref.ParseReference(reference)
 	if err != nil {
 		return err
 	}
@@ -239,14 +240,14 @@ func (s *Store) cachedReady(imageRef, platform string) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	wanted, err := ResolvePlatform(platform)
+	wanted, err := imageref.ResolvePlatform(platform)
 	if err != nil {
 		return Record{}, err
 	}
 	return s.validateReady(record, wanted)
 }
 
-func (s *Store) cachedDigest(repository, digest string, platform Platform) (Record, error) {
+func (s *Store) cachedDigest(repository, digest string, platform imageref.Platform) (Record, error) {
 	record, err := s.Read(repository, digest)
 	if err != nil {
 		return Record{}, err
@@ -254,16 +255,16 @@ func (s *Store) cachedDigest(repository, digest string, platform Platform) (Reco
 	return s.validateReady(record, platform)
 }
 
-func (s *Store) validateReady(record Record, wanted Platform) (Record, error) {
+func (s *Store) validateReady(record Record, wanted imageref.Platform) (Record, error) {
 	if record.Status != StatusReady {
 		return Record{}, fmt.Errorf("image %s is %s, not ready: %w", record.Digest, record.Status, os.ErrNotExist)
 	}
-	actual, err := ParsePlatform(record.Platform)
+	actual, err := imageref.ParsePlatform(record.Platform)
 	if err != nil {
 		return Record{}, fmt.Errorf("cached image %s has invalid platform: %w", record.Digest, err)
 	}
 	if !wanted.Matches(actual) {
-		return Record{}, fmt.Errorf("cached image platform is %s, requested %s: %w", actual, wanted, ErrInvalidPlatform)
+		return Record{}, fmt.Errorf("cached image platform is %s, requested %s: %w", actual, wanted, imageref.ErrInvalidPlatform)
 	}
 	diskPath := s.paths.ImageDisk(record.Repository, record.DigestHex())
 	info, err := os.Stat(diskPath)

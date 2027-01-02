@@ -21,6 +21,7 @@ import (
 	"net"
 
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/vm/vmspec"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -36,7 +37,7 @@ type UtilityBoot struct {
 }
 
 type UtilitySpec struct {
-	Spec
+	vmspec.Spec
 	UtilityBoot
 }
 
@@ -44,8 +45,8 @@ func WriteUtilityConfig(spec UtilitySpec) error {
 	if err := guestconfig.WriteDrive(spec.ConfigDisk, guestconfig.Boot{
 		InitMode:        spec.InitMode,
 		ExportContainer: spec.ExportContainer,
-		Hostname:        Hostname(spec.ID),
-		MachineID:       MachineID(spec.ID),
+		Hostname:        vmspec.Hostname(spec.ID),
+		MachineID:       vmspec.MachineID(spec.ID),
 		PlatformBundles: spec.PlatformBundles,
 		GPUConnection:   spec.GPUConnection,
 	}); err != nil {
@@ -54,7 +55,7 @@ func WriteUtilityConfig(spec UtilitySpec) error {
 	return nil
 }
 
-func (l *Launcher) StartUtility(ctx context.Context, spec Spec) (vmm.Process, error) {
+func (l *Launcher) StartUtility(ctx context.Context, spec vmspec.Spec) (vmm.Process, error) {
 	process, err := l.Start(ctx, spec, Assets{})
 	if err != nil {
 		return vmm.Process{}, l.VM(spec).WithGuestConsole(ctx, fmt.Errorf("start utility VM: %w", err))

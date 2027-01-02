@@ -17,7 +17,6 @@ package builds
 import (
 	"context"
 	_ "embed"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/url"
@@ -33,20 +32,21 @@ import (
 	"github.com/moby/buildkit/util/gitutil"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/builds/builder"
+	"github.com/snapflowio/microvm-go/internal/builds/output"
+	"github.com/snapflowio/microvm-go/internal/builds/sourcetree"
 )
 
 const (
-	gitHeaderSecret       = "snapflow-git-header"
-	gitCredentialSecret   = "snapflow-git-credential"
 	gitScriptMount        = "/snapflow"
 	gitExtrasFile         = "/git-extras.sh"
 	gitCredentialPath     = "/run/secrets/git-credential"
 	gitOriginVariable     = "GIT_ORIGIN"
 	gitSubmodulesVariable = "GIT_SUBMODULES"
 	gitLFSVariable        = "GIT_LFS"
-	shellBinary           = "/bin/sh"
-	sourceMount           = "/source"
-	operationFetchSource  = "fetch the build source"
+
+	sourceMount          = "/source"
+	operationFetchSource = "fetch the build source"
 )
 
 //go:embed scripts/git-extras.sh
@@ -82,15 +82,11 @@ func newGitSource(request microvm.BuildGitSource) (gitSource, error) {
 	return gitSource{BuildGitSource: request, remote: remote}, nil
 }
 
-func basicCredential(basic microvm.BuildGitHTTPAuthentication) string {
-	return base64.StdEncoding.EncodeToString([]byte(basic.Username + ":" + basic.Password))
-}
-
 func (source gitSource) attachables() []session.Attachable {
 	values := make(map[string][]byte)
 	if basic := source.Authentication; basic != nil {
-		values[gitHeaderSecret] = []byte("Basic " + basicCredential(*basic))
-		values[gitCredentialSecret] = []byte("username=" + basic.Username + "\npassword=" + basic.Password + "\n")
+		values[output.GitHeaderSecret] = []byte("Basic " + output.BasicCredential(*basic))
+		values[output.GitCredentialSecret] = []byte("username=" + basic.Username + "\npassword=" + basic.Password + "\n")
 	}
 	return []session.Attachable{secretsprovider.FromMap(values)}
 }
@@ -104,7 +100,7 @@ func (source gitSource) state() llb.State {
 		llb.WithCustomName("[source] fetch " + source.Commit),
 	}
 	if source.Authentication != nil {
-		options = append(options, llb.AuthHeaderSecret(gitHeaderSecret))
+		options = append(options, llb.AuthHeaderSecret(output.GitHeaderSecret))
 	}
 	if extras {
 		options = append(options, llb.KeepGitDir())
@@ -118,7 +114,7 @@ func (source gitSource) state() llb.State {
 
 func (source gitSource) withExtras(checkout llb.State) llb.State {
 	options := []llb.RunOption{
-		llb.Args([]string{shellBinary, gitScriptMount + gitExtrasFile}),
+		llb.Args([]string{builder.ShellBinary, gitScriptMount + gitExtrasFile}),
 		llb.AddEnv(gitSubmodulesVariable, strconv.FormatBool(source.Submodules)),
 		llb.AddEnv(gitLFSVariable, strconv.FormatBool(source.LFS)),
 		llb.WithCustomName("[source] fetch submodules and large files"),
@@ -127,7 +123,7 @@ func (source gitSource) withExtras(checkout llb.State) llb.State {
 		origin := url.URL{Scheme: source.remote.Scheme, Host: source.remote.Host}
 		options = append(options,
 			llb.AddEnv(gitOriginVariable, origin.String()),
-			llb.AddSecret(gitCredentialPath, llb.SecretID(gitCredentialSecret)),
+			llb.AddSecret(gitCredentialPath, llb.SecretID(output.GitCredentialSecret)),
 		)
 	}
 	exec := llb.Image(microvm.BuildGitImage).Run(options...)
@@ -192,11 +188,11 @@ func (run buildRun) fetchGit(ctx context.Context, request microvm.BuildGitSource
 	if err != nil {
 		return err
 	}
-	err = run.export(ctx, source.state(), client.SolveOpt{Session: attached}, run.job.workspace.context, archiveLimits{
-		subject:      contextSubject,
-		bytes:        run.config.contextBytes(),
-		entries:      run.config.MaxContextEntries,
-		foreignLinks: true,
+	err = run.export(ctx, source.state(), client.SolveOpt{Session: attached}, run.job.workspace.context, sourcetree.ArchiveLimits{
+		Subject:      sourcetree.ContextSubject,
+		Bytes:        run.config.contextBytes(),
+		Entries:      run.config.MaxContextEntries,
+		ForeignLinks: true,
 	})
 	return source.fetchError(ctx, err)
 }

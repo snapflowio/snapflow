@@ -22,6 +22,7 @@ import (
 	"slices"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network/addressing"
 )
 
 type environmentMembership struct {
@@ -140,7 +141,7 @@ func (m *Manager) lookupEnvironment(instanceID, name string) ([]netip.Addr, bool
 		}
 		known = true
 		if peerID == instanceID {
-			addresses = append(addresses, netip.MustParseAddr(GuestIP))
+			addresses = append(addresses, netip.MustParseAddr(addressing.GuestIP))
 			continue
 		}
 		if address, reachable := m.environmentAddressLocked(peerID); reachable {

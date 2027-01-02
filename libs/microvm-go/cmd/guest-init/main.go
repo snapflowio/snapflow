@@ -33,7 +33,7 @@ func main() {
 		err = guestinit.Run(platform)
 	}
 	if err != nil {
-		report.ReportFailure(platform, err)
+		report.Failure(platform, err)
 		guestinit.Poweroff(platform)
 	}
 }
