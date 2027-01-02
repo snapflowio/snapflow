@@ -144,9 +144,9 @@ export class MachineTierService {
 			machineId
 		);
 		const settings = await this.settings.get();
-		const [facts, blocker] = await Promise.all([
+		const [facts, benchmarkBlock] = await Promise.all([
 			this.facts(manager, machine, settings, await databaseNow(manager)),
-			this.benchmarks.blocker(manager, machine),
+			this.benchmarks.block(manager, machine),
 		]);
 		return {
 			tier: machine.tier,
@@ -169,7 +169,7 @@ export class MachineTierService {
 				? toMachineBenchmarkDto(facts.latestBenchmark)
 				: null,
 			benchmarkExpiresAt: toIsoStringOrNull(facts.passedBenchmark?.validUntil),
-			benchmarkRequest: toBenchmarkRequestAvailabilityDto(blocker),
+			benchmarkRequest: toBenchmarkRequestAvailabilityDto(benchmarkBlock),
 		};
 	}
 
